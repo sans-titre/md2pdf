@@ -6,7 +6,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 source "$(dirname "$0")/test-lib.sh"
 
-trap 'echo "— server log —"; cat /tmp/tampon.log 2>/dev/null' ERR
+trap 'echo "✗ line $LINENO: $BASH_COMMAND"; echo "— server log —"; cat /tmp/tampon.log 2>/dev/null' ERR
 
 echo "— installing"
 apt-get update -qq > /dev/null
@@ -16,7 +16,8 @@ desktop-file-validate /usr/share/applications/tampon.desktop
 [ -f /usr/share/icons/hicolor/scalable/apps/tampon.svg ]
 [ -f /usr/share/doc/tampon/copyright ]
 grep -q "Baptiste Laporte" /usr/share/doc/tampon/copyright
-[ -f /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md ]
+# Minimal Ubuntu images drop /usr/share/doc/* except copyright, so check the package itself.
+dpkg-deb -c /tmp/tampon.deb | grep -q '/usr/share/doc/tampon/THIRD-PARTY-NOTICES.md$'
 [ -f /usr/lib/tampon/chrome-headless-shell/LICENSE.headless_shell ]
 echo "✓ Desktop entry, icon and copyright"
 
