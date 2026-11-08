@@ -1,0 +1,24 @@
+name: tampon
+
+services:
+  app:
+    container_name: tampon-dev
+    build:
+      context: ..
+      dockerfile: docker/app/Dockerfile
+      args:
+        BUN_VERSION: ${BUN_VERSION}
+        BUN_DIGEST: ${BUN_DIGEST}
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    command: ["bun", "--watch", "src/server.ts"]
+    volumes:
+      - ../src:/app/src:ro
+      - ../ui:/app/ui:ro
+      - ../templates:/app/templates:ro
+      - ../examples:/app/examples:ro
+      - ../output:/app/output
+    restart: unless-stopped

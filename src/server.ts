@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Baptiste Laporte
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { file, serve } from "bun";
+import { seedUserSpace } from "./bootstrap";
+import { compose, getPrintPage } from "./compose";
+import { BASE, EXAMPLES_DIR, OUTPUT_DIR, TEMPLATES_DIR, UI_DIR } from "./config";
+import { checkRequest } from "./guard";
+import { log } from "./log";
+import { type Metadata, renderPage } from "./renderer";
+
+const HOST = process.env.TAMPON_HOST ?? "127.0.0.1";
+const OPEN_BROWSER = !process.env.TAMPON_NO_BROWSER;
+const PORT_RANGE = Array.from({ length: 20 }, (_, i) => 3000 + i);
+
+const MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".pdf": "application/pdf",
+};
+
+function mimeType(path: string): string {
+  return MIME_TYPES[path.slice(path.lastIndexOf("."))] ?? "application/octet-stream";
+}
+
+function serveFile(dir: string, name: string): Response {
+  if (name.includes("..")) return new Response("Invalid path", { status: 400 });
+  const path = join(dir, name);
+  if (!existsSync(path)) return new Response("File not found", { status: 404 });
+  return new Response(file(path), { headers: { "Content-Type": mimeType(path) } });
+}
+
+function listTemplates(): string[] {
+  return readdirSync(TEMPLATES_DIR)
+    .filter((name) => name.startsWith("template-") && name.endsWith(".css"))
+    .map((name) => name.slice("template-".length, -".css".length))
+    .sort();
+}
+
+// Uses the template's own example when there is one, so designers can iterate on it.
+function previewPage(template: string): string {
+  const example = [`${template}.md`, "report.md"]
+    .map((name) => join(EXAMPLES_DIR, name))
+    .find((path) => existsSync(path));
+  const markdown = example ? readFileSync(example, "utf-8") : `# ${template}`;
+  const date = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const meta = { title: "Preview", date, author: "Jane Doe" };
+  return renderPage(markdown, template, meta, { preview: true });
+}
+
+function openInBrowser(url: string) {
+  try {
+    Bun.spawn(["xdg-open", url], { stdout: "ignore", stderr: "ignore" });
+  } catch {}
+}
+
+async function handle(req: Request, port: number): Promise<Response> {
+  const rejection = checkRequest({
+    method: req.method,
+    host: req.headers.get("host"),
+    origin: req.headers.get("origin"),
+    contentType: req.headers.get("content-type"),
+  });
+  if (rejection) return new Response(rejection.message, { status: rejection.status });
+
+  const { pathname } = new URL(req.url);
+  const route = pathname.startsWith(BASE) ? pathname.slice(BASE.length) : null;
+
+  if (req.method === "GET") {
+    if (route === "" || route === "/") return serveFile(UI_DIR, "index.html");
+    if (route === "/templates") return Response.json(listTemplates());
+    if (route === "/health") return Response.json({ application: "tampon" });
+    if (route?.startsWith("/ui/")) return serveFile(UI_DIR, route.slice("/ui/".length));
+    if (route?.startsWith("/templates/")) {
+      return serveFile(TEMPLATES_DIR, route.slice("/templates/".length));
+    }
+    if (route?.startsWith("/output/")) return serveFile(OUTPUT_DIR, route.slice("/output/".length));
+    if (route?.startsWith("/preview/")) {
+      const template = route.slice("/preview/".length);
+      if (!listTemplates().includes(template)) {
+        return new Response("Unknown template", { status: 404 });
+      }
+      return new Response(previewPage(template), {
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+    if (route?.startsWith("/print/")) {
+      const html = getPrintPage(route.slice("/print/".length));
+      if (!html) return new Response("Print page expired", { status: 404 });
+      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+  }
+
+  if (req.method === "POST" && route === "/compose") {
+    let body: { markdown?: unknown; template?: unknown; meta?: Metadata; filename?: string | null };
+    try {
+      body = await req.json();
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const { markdown, template, meta = {}, filename } = body;
+    if (typeof markdown !== "string" || !markdown.trim()) {
+      return Response.json({ error: "Empty content" }, { status: 400 });
+    }
+    if (typeof template !== "string" || !listTemplates().includes(template)) {
+      return Response.json({ error: "Unknown template" }, { status: 400 });
+    }
+
+    log.info(`Compose request: template=${template} title="${meta.title ?? ""}"`);
+    try {
+      const output = await compose(markdown, template, meta, filename ?? null, port);
+      log.info(`Ready: ${output}`);
+      return Response.json({ file: output });
+    } catch (err) {
+      log.error("Compose failed:", err);
+      return Response.json({ error: String(err) }, { status: 500 });
+    }
+  }
+
+  return new Response("Not found", { status: 404 });
+}
+
+function start() {
+  const ports = process.env.PORT ? [Number(process.env.PORT)] : PORT_RANGE;
+
+  let lastError: unknown;
+  for (const port of ports) {
+    try {
+      return serve({
+        port,
+        hostname: HOST,
+        fetch: async (req) => {
+          try {
+            return await handle(req, port);
+          } catch (err) {
+            log.error("Request failed:", err);
+            return Response.json({ error: String(err) }, { status: 500 });
+          }
+        },
+      });
+    } catch (err) {
+      if ((err as { code?: string })?.code !== "EADDRINUSE") throw err;
+      lastError = err;
+    }
+  }
+  throw lastError ?? new Error("No port available");
+}
+
+async function findRunningInstance(): Promise<string | null> {
+  const probes = PORT_RANGE.map(async (port) => {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}${BASE}/health`, {
+        signal: AbortSignal.timeout(300),
+      });
+      const body = (await response.json()) as { application?: string };
+      return body.application === "tampon" ? `http://localhost:${port}${BASE}` : null;
+    } catch {
+      return null;
+    }
+  });
+  return (await Promise.all(probes)).find((url) => url) ?? null;
+}
+
+// Launching Tampon again from the desktop menu reopens the running instance.
+if (!process.env.PORT && OPEN_BROWSER) {
+  const running = await findRunningInstance();
+  if (running) {
+    log.info(`Tampon is already running at ${running}, reopening it`);
+    openInBrowser(running);
+    process.exit(0);
+  }
+}
+
+seedUserSpace();
+
+const server = start();
+const url = `http://localhost:${server.port}${BASE}`;
+log.info(`Tampon running at ${url}`);
+if (OPEN_BROWSER) openInBrowser(url);

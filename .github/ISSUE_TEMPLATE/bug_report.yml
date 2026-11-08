@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Markdown and template
+      description: The smallest Markdown input and the template that reproduce the problem.
+      render: markdown
+  - type: input
+    id: version
+    attributes:
+      label: Tampon version
+      description: Output of `dpkg -s tampon | grep Version`, or the commit if running from source.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution
+      placeholder: Ubuntu 24.04
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from `~/.local/state/tampon/tampon.log`.
+      render: text

@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (c) 2026 Baptiste Laporte */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+:root {
+  /* Fonts */
+  --font-body: "Atkinson Hyperlegible", Arial, sans-serif;
+  --font-heading: "Atkinson Hyperlegible", Arial, sans-serif;
+  --font-mono: "Courier New", monospace;
+
+  /* Sizes */
+  --size-body: 10.5pt;
+  --size-caption: 8.5pt;
+  --size-header: 8pt;
+  --size-footer: 7pt;
+
+  --line-height: 1.55;
+
+  --weight-regular: 400;
+  --weight-bold: 700;
+
+  /* Colors */
+  --ink: #1a1a1a;
+  --ink-muted: #666666;
+
+  --rule-light: #dddddd;
+  --rule-strong: #999999;
+
+  /* Page margins */
+  --margin-x: 2.2cm;
+  --margin-top: 2.8cm;
+  --margin-bottom: 2.5cm;
+
+  /* Vertical rhythm */
+  --space-section: 2em;
+  --space-heading: 0.6em;
+}

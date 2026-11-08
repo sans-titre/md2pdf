@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (c) 2026 Baptiste Laporte */
+
+@import "tokens.css";
+@import "base.css";
+
+h1 {
+  font-family: var(--font-heading);
+  font-size: 22pt;
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+  margin-top: 0;
+  margin-bottom: 1.8em;
+  color: var(--ink);
+}
+
+h2 {
+  font-family: var(--font-heading);
+  font-size: 13pt;
+  font-weight: var(--weight-bold);
+  margin-top: var(--space-section);
+  margin-bottom: var(--space-heading);
+  padding-bottom: 3pt;
+  border-bottom: 0.5pt solid var(--rule-light);
+  color: var(--ink);
+}
+
+h3 {
+  font-family: var(--font-heading);
+  font-size: 10.5pt;
+  font-weight: var(--weight-bold);
+  margin-top: 1.5em;
+  margin-bottom: 0.4em;
+  color: var(--ink);
+}
+
+p {
+  margin-top: 0;
+  margin-bottom: 0.8em;
+  text-align: justify;
+  hyphens: auto;
+  orphans: 3;
+  widows: 3;
+}
+
+blockquote {
+  margin: 1em 0 1em 1.5em;
+  padding-left: 1em;
+  border-left: 2pt solid var(--rule-strong);
+  color: var(--ink-muted);
+  font-style: italic;
+}

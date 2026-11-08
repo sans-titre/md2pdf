@@ -1,0 +1,5 @@
+[test]
+coverage = true
+
+# The floor a file must reach, it goes up with the tests and never down.
+coverageThreshold = 0

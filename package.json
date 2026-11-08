@@ -1,0 +1,21 @@
+{
+  "name": "tampon",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "author": "Baptiste Laporte <contact@baptistelaporte.fr>",
+  "scripts": {
+    "dev": "bun run src/server.ts",
+    "test": "bun test",
+    "lint": "biome ci . && tsc",
+    "format": "biome check --write .",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "marked": "^15.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.0.0",
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  }
+}

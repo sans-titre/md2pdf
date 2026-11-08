@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 Baptiste Laporte
+# Runs inside a clean container, called by test-deb.sh.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+source "$(dirname "$0")/test-lib.sh"
+
+trap 'echo "— server log —"; cat /tmp/tampon.log 2>/dev/null' ERR
+
+echo "— installing"
+apt-get update -qq > /dev/null
+apt-get install -y -qq /tmp/tampon.deb curl jq poppler-utils desktop-file-utils > /dev/null 2>&1
+
+desktop-file-validate /usr/share/applications/tampon.desktop
+[ -f /usr/share/icons/hicolor/scalable/apps/tampon.svg ]
+[ -f /usr/share/doc/tampon/copyright ]
+grep -q "Baptiste Laporte" /usr/share/doc/tampon/copyright
+[ -f /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md ]
+[ -f /usr/lib/tampon/chrome-headless-shell/LICENSE.headless_shell ]
+echo "✓ Desktop entry, icon and copyright"
+
+echo "— starting tampon"
+TAMPON_NO_BROWSER=1 tampon > /tmp/tampon.log 2>&1 &
+SERVER_PID=$!
+wait_for_server 30 0.5
+echo "✓ UI is served"
+
+USER_SPACE="$HOME/Documents/Tampon"
+[ -f "$USER_SPACE/templates/template-report.css" ]
+[ -f "$USER_SPACE/templates/template-letter.css" ]
+[ -f "$USER_SPACE/templates/tokens.css" ]
+[ -f "$USER_SPACE/templates/README.md" ]
+[ -n "$(ls -A "$USER_SPACE/templates/fonts"/*.ttf 2>/dev/null)" ]
+[ -f "$USER_SPACE/examples/report.md" ]
+[ -f "$USER_SPACE/examples/letter.md" ]
+echo "✓ Templates, examples and guide seeded into ~/Documents/Tampon"
+[ -w "$USER_SPACE/templates/template-report.css" ]
+echo "✓ Seeded files are writable"
+
+curl -sf "$BASE_URL/preview/letter" | grep -q "Partnership request"
+echo "✓ Previews a seeded template with its example"
+
+for job in "Report test:report:$USER_SPACE/examples/report.md" \
+           "Letter test:letter:$USER_SPACE/examples/letter.md"; do
+  IFS=: read -r title template markdown <<< "$job"
+  pdf=$(compose "$title" "$template" "$markdown" | jq -re .file)
+  pages=$(pdfinfo "$USER_SPACE/$pdf" | awk '/^Pages:/{print $2}')
+  [ "$pages" -ge 1 ]
+  echo "✓ Composes $template → $pdf ($pages pages)"
+done
+
+curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
+  -d '{"markdown": "", "template": "report"}' | jq -e '.error' > /dev/null
+echo "✓ Rejects empty content"
+
+# Without TAMPON_NO_BROWSER, as when launched from the desktop menu.
+tampon > /tmp/tampon2.log 2>&1
+grep -q "already running" /tmp/tampon2.log
+echo "✓ A second launch reuses the running instance"
+
+# A second launch exits before seeding, so restart cold to exercise it.
+echo "/* user-edit */" >> "$USER_SPACE/templates/template-report.css"
+kill "$SERVER_PID" 2>/dev/null || true
+wait "$SERVER_PID" 2>/dev/null || true
+TAMPON_NO_BROWSER=1 tampon > /tmp/tampon3.log 2>&1 &
+SERVER_PID=$!
+wait_for_server 30 0.5
+grep -q "user-edit" "$USER_SPACE/templates/template-report.css"
+echo "✓ Seeding does not overwrite user edits"
+
+echo "— uninstalling"
+kill "$SERVER_PID" 2>/dev/null || true
+wait "$SERVER_PID" 2>/dev/null || true
+apt-get purge -y -qq tampon > /dev/null
+hash -r
+! command -v tampon > /dev/null 2>&1
+[ ! -e /usr/bin/tampon ]
+[ ! -e /usr/lib/tampon ]
+[ ! -e /usr/share/applications/tampon.desktop ]
+[ ! -e /usr/share/icons/hicolor/scalable/apps/tampon.svg ]
+[ ! -e /usr/share/doc/tampon ]
+! dpkg -s tampon > /dev/null 2>&1
+echo "✓ Clean uninstall, nothing left under /usr"
+
+[ -d "$USER_SPACE/templates" ] && [ -f "$USER_SPACE/examples/report.md" ]
+grep -q "user-edit" "$USER_SPACE/templates/template-report.css"
+echo "✓ User data in ~/Documents/Tampon is preserved"
