@@ -67,7 +67,9 @@ make package test-deb
 
 `make try-deb` runs the built package in a clean container so you can try it
 from your browser. `make clean` removes built packages, generated PDFs and
-`node_modules/`, and keeps the downloaded Chromium in `dist/cache`.
+`node_modules/`, and keeps the downloaded Chromium in `dist/cache`. `make docker list`
+shows the images Tampon built on this host, and for which clone; `make docker
+remove` removes this clone's and the orphans.
 
 ### Tests
 

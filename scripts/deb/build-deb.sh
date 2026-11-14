@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-docker build -q --build-arg BUN_VERSION="$(cat docker/bun-version)" --build-arg BUN_DIGEST="$(cat docker/bun-digest)" -t tampon-build docker/build > /dev/null
+docker build -q --build-arg BUN_VERSION="$(cat docker/bun-version)" --build-arg BUN_DIGEST="$(cat docker/bun-digest)" --label tampon.repo="$PWD" -t tampon-build docker/build > /dev/null
 
 mkdir -p dist/cache
 docker run --rm \

@@ -6,6 +6,8 @@ services:
     build:
       context: ..
       dockerfile: docker/app/Dockerfile
+      labels:
+        tampon.repo: ${TAMPON_REPO:-}
       args:
         BUN_VERSION: ${BUN_VERSION}
         BUN_DIGEST: ${BUN_DIGEST}

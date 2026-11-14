@@ -12,6 +12,14 @@ HOST_UID    := $(shell id -u)
 HOST_GID    := $(shell id -g)
 export BUN_VERSION BUN_DIGEST HOST_UID HOST_GID
 
+# Every image this repository builds carries its folder as a label: found by
+# it, not by name, so a moved or deleted clone leaves orphans that can be told
+# apart. The base images (bun, debian, ubuntu) carry none and are never touched.
+LABEL       := tampon.repo
+TAMPON_REPO := $(CURDIR)
+export TAMPON_REPO
+comma       := ,
+
 COMPOSE := docker compose -f docker/docker-compose.yml
 BUN_RUN := docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$$PWD":/src -w /src \
 	oven/bun:$(BUN_VERSION)-debian@$(BUN_DIGEST) sh -c
@@ -23,7 +31,10 @@ DATE     ?= May 2026
 AUTHOR   ?= Jane Doe
 
 .DEFAULT_GOAL := help
-.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean
+.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove
+# A "$$" in a prerequisite list is expanded only when make checks that target:
+# Docker is asked only by the targets that need it.
+.SECONDEXPANSION:
 
 # ── Development
 build:
@@ -91,6 +102,46 @@ pdf: up
 clean:
 	rm -rf dist/build dist/*.deb output node_modules
 
+# ── Docker
+# make docker [list]: every image built by Tampon on this host, and whose.
+# make docker remove: this repository's images and the orphans; IMAGE=<id> for one.
+#   tampon_images   every image built by Tampon, by id
+#   folder_of,id    the folder it was built for
+#   users_of,id     the containers created from it
+#   owner_of,id     "this repository", another clone's folder, or "orphan (was …)"
+tampon_images = $(sort $(shell docker image ls -q --filter label=$(LABEL)))
+folder_of     = $(shell docker image inspect -f '{{index .Config.Labels "$(LABEL)"}}' $(1) 2>/dev/null)
+line_of       = docker image ls --filter label=$(LABEL) --format '{{printf "%-14s" .Repository}} {{.ID}} {{printf "%8s" .Size}}' | grep -F $(1)
+users_of      = $(shell docker ps -a --filter ancestor=$(1) --format '{{.Names}}')
+owner         = $(if $(filter $(TAMPON_REPO),$(1)),this repository,$(if $(wildcard $(1)),$(1),orphan (was $(1))))
+owner_of      = $(call owner,$(call folder_of,$(1)))
+removable     = $(foreach id,$(tampon_images),$(if $(filter this orphan,$(firstword $(call owner_of,$(id)))),$(id)))
+
+docker: docker-$$(or $$(filter list remove,$$(MAKECMDGOALS)),list)
+
+# The action words are goals too: they must exist, and do nothing.
+list remove:
+	@:
+
+# One target per image: make does the looping, each recipe handles one.
+docker-list: $$(addprefix list-image-,$$(tampon_images))
+	@$(if $^,,echo "No image built by Tampon.")
+
+list-image-%:
+	@echo "$$($(call line_of,$*))  $(call owner_of,$*)"
+
+# The development server is stopped if it runs on the image; any other
+# container blocks the removal. $(call free,id,containers)
+free = $(if $(filter-out tampon-dev,$(2)),$(error $(1): used by container $(2)$(comma) stop it first))$(if $(2),$(MAKE) down)
+
+docker-remove: $$(addprefix remove-image-,$$(or $$(IMAGE),$$(removable)))
+	@$(if $^,,echo "Nothing to remove.")
+
+remove-image-%:
+	$(if $(call folder_of,$*),,$(error $*: not built by Tampon$(comma) left alone))
+	$(call free,$*,$(call users_of,$*))
+	docker rmi $*
+
 # ── Help
 help:
 	@echo "Development"
@@ -120,3 +171,7 @@ help:
 	@echo ""
 	@echo "Cleanup"
 	@echo "  clean        Remove packages, generated PDFs and dependencies (keeps the download cache)"
+	@echo ""
+	@echo "Docker"
+	@echo "  docker [list]  Every image built by Tampon on this host, and whose"
+	@echo "  docker remove  This repository's images and the orphans; IMAGE=<id> for one"
