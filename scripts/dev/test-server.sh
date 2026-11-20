@@ -9,8 +9,32 @@ source scripts/test-lib.sh
 wait_for_server
 echo "✓ UI is served"
 
-compose "Report test" report examples/report.md | jq -e '.file | endswith(".pdf")' > /dev/null
+fail() { echo "✗ $*" >&2; exit 1; }
+
+# poppler-utils is in the app image, not on the host.
+in_app() { docker exec tampon-dev "$@"; }
+
+# What a person reads in a composed PDF, whatever engine printed it.
+check_pdf() { # template title body_line
+  local template="$1" title="$2" body="$3" file pdf text
+  file=$(compose "$title" "$template" "examples/$template.md" "June 2026" "Jane Doe" | jq -r .file)
+  pdf="/app/output/$file"
+  in_app pdfinfo "$pdf" | grep -q 'Page size:.*(A4)' || fail "$template: not A4"
+  text=$(in_app pdftotext "$pdf" -)
+  for expected in "$title" "June 2026" "Jane Doe" "$body"; do
+    grep -qF "$expected" <<< "$text" || fail "$template: \"$expected\" missing"
+  done
+  if grep -qi tampon <<< "$text"; then fail "$template: the engine's name is in the PDF"; fi
+  # A font other than the template's is a fallback for a character it lacks.
+  in_app pdffonts "$pdf" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /AtkinsonHyperlegible/ { bad = 1 } END { exit bad }' \
+    || fail "$template: a font is not the template's, or not embedded"
+}
+
+check_pdf report "Report test" "Annual report"
 echo "✓ Composes a report"
+
+check_pdf letter "Letter test" "Partnership request"
+echo "✓ Composes a letter"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "", "template": "report", "meta": {}}' | jq -e '.error' > /dev/null

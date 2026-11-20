@@ -9,17 +9,7 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now
-
-- **Tests where they matter**: the unit tests pin what the code does today,
-  input and output only, so a rework does not break them, as in md2web. Test
-  what a person would see break, not lines for the figure: the PDF a text
-  gives, not how Chromium is driven, so the tests outlive the switch to
-  WeasyPrint. `make unit` counts only the files a test loads: `src/printer.ts`
-  (the PDF Chromium prints) and `src/compose.ts` are barely covered,
-  `src/bootstrap.ts` not at all; `src/server.ts` is the integration tests'.
-
-## Next: print, while md2web splits its Markdown out
+## Now: print, while md2web splits its Markdown out
 
 - **WeasyPrint in place of Chromium and Paged.js**: a trial on both
   templates found it renders them nearly alike, and gives natively what
@@ -127,7 +117,8 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 ## Already in place
 
 Strict typing, Biome, license headers checked by `make lint`; unit tests with
-coverage, integration tests against the development server; the Debian
+coverage, input and output only; integration tests against the development
+server, reading the PDF each example gives as a person would; the Debian
 package built and tested on clean Debian and Ubuntu by the CI; images and
 actions pinned; `make docker list` and `remove`. Nothing in a document
 comes from the engine.

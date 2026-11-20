@@ -84,6 +84,13 @@ fixing it shows up.
 applies it to each file. `src/server.ts` starts the server as it is imported, so
 the integration tests cover it, not the unit tests.
 
+The integration tests compose each example and read the PDF as a person
+would: its page format, the title, date and author in it, no font but the
+template's (another is a fallback for a character the template's font lacks).
+They check the PDF, not how it is printed, so they hold whatever engine
+prints it; that is why `src/printer.ts` has no unit test. They read it with
+`poppler-utils`, in the app image.
+
 ### Working on templates
 
 Open <http://localhost:3000/sans-titre.art/tampon/preview/report> to see a
