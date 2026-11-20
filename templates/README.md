@@ -36,7 +36,6 @@ Every document has the same structure, whatever the template:
 
 ```html
 <body>
-  <div class="running-brand">Tampon</div>
   <div class="running-title">Document title</div>
   <div class="running-date">Date</div>
   <div class="running-author">Author</div>
@@ -46,7 +45,7 @@ Every document has the same structure, whatever the template:
 </body>
 ```
 
-The four `running-*` elements are not drawn in the page. `base.css` turns them
+The three `running-*` elements are not drawn in the page. `base.css` turns them
 into running headers and footers with `position: running(...)` and places them
 in the page margins with `content: element(...)` inside `@page`. Override those
 rules after the imports to move or restyle them.

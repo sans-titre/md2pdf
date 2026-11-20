@@ -30,6 +30,8 @@ were published from the previous repository with a French interface.
   files are named `template-<name>.css`, and the shared files are `tokens.css`
   and `base.css`.
 - Environment variables are prefixed with `TAMPON_`.
+- A PDF no longer carries the name "Tampon" in its header and footer: nothing
+  in a document comes from the engine.
 
 ### Security
 

@@ -56,7 +56,6 @@ export function renderPage(
   <script src="${BASE}/ui/vendor/paged.polyfill.js"></script>
 </head>
 <body>
-  <div class="running-brand" aria-hidden="true">Tampon</div>
   <div class="running-title" aria-hidden="true">${title}</div>
   <div class="running-date" aria-hidden="true">${date}</div>
   <div class="running-author" aria-hidden="true">${author}</div>
