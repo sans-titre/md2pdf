@@ -53,6 +53,10 @@ composeButton.addEventListener("click", async () => {
     showStatus("The manuscript is empty.", { error: true });
     return;
   }
+  if (!titleInput.value.trim()) {
+    showStatus("The document needs a title.", { error: true });
+    return;
+  }
 
   const payload = {
     markdown,

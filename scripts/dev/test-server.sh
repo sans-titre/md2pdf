@@ -14,6 +14,10 @@ fail() { echo "✗ $*" >&2; exit 1; }
 # poppler-utils is in the app image, not on the host.
 in_app() { docker exec tampon-dev "$@"; }
 
+# veraPDF, the reference validator of PDF/UA, reads the PDFs in output/.
+VERAPDF_IMAGE=$(cat docker/verapdf-image)
+verapdf() { docker run --rm -v "$PWD/output":/data:ro "$VERAPDF_IMAGE" "$@"; }
+
 # What a person reads in a composed PDF, whatever engine printed it.
 check_pdf() { # template title body_line
   local template="$1" title="$2" body="$3" file pdf text
@@ -28,13 +32,15 @@ check_pdf() { # template title body_line
   # A font other than the template's is a fallback for a character it lacks.
   in_app pdffonts "$pdf" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /Atkinson-?Hyperlegible/ { bad = 1 } END { exit bad }' \
     || fail "$template: a font is not the template's, or not embedded"
+  verapdf --flavour ua1 --format text "/data/$file" | grep '^PASS' > /dev/null \
+    || fail "$template: not an accessible PDF (PDF/UA)"
 }
 
 check_pdf report "Report test" "Annual report"
-echo "✓ Composes a report"
+echo "✓ Composes a report, accessible (PDF/UA)"
 
 check_pdf letter "Letter test" "Partnership request"
-echo "✓ Composes a letter"
+echo "✓ Composes a letter, accessible (PDF/UA)"
 
 trap_md=$(mktemp)
 printf '# Trap\n\n<a rel="attachment" href="file:///etc/hostname">x</a>\n' > "$trap_md"
@@ -51,6 +57,10 @@ echo "✓ Rejects empty content"
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "# x", "meta": {}}' | jq -e '.error' > /dev/null
 echo "✓ Rejects a missing template"
+
+curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
+  -d '{"markdown": "# x", "template": "report", "meta": {"title": " "}}' | jq -e '.error' > /dev/null
+echo "✓ Rejects a missing title"
 
 curl -s "$BASE_URL/templates" | jq -e 'index("report") and index("letter")' > /dev/null
 echo "✓ Lists templates"

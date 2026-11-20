@@ -15,11 +15,14 @@ const JOB_TIMEOUT = (() => {
 
 export async function printToPdf(url: string, pdfPath: string): Promise<void> {
   // The page and its stylesheets come over HTTP: a file:// in a text would put
-  // a file of the disk into the PDF.
-  const weasyprint = Bun.spawn([WEASYPRINT, "--allowed-protocols", "http,https", url, pdfPath], {
-    stdout: "ignore",
-    stderr: "pipe",
-  });
+  // a file of the disk into the PDF. Every PDF is accessible: PDF/UA, tagged.
+  const weasyprint = Bun.spawn(
+    [WEASYPRINT, "--allowed-protocols", "http,https", "--pdf-variant", "pdf/ua-1", url, pdfPath],
+    {
+      stdout: "ignore",
+      stderr: "pipe",
+    },
+  );
 
   let timedOut = false;
   const timer = setTimeout(() => {

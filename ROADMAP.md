@@ -38,9 +38,9 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
     converts it to the printer's CMYK before printing, with lcms (which
     WeasyPrint already brings through Pillow): it then lands right.
   - Out, in the tests and the CI, not in the `.deb`: veraPDF, open and
-    already the reference, validates the PDF/UA and PDF/A as they are, and
-    reads the PDF/X rules as a validation profile or a policy of its own, on
-    veraPDF's reading of the PDF.
+    already the reference, which validates every PDF/UA already, reads the
+    PDF/X rules as a validation profile or a policy of its own, on its
+    reading of the PDF.
   - The rules come from the standard, as the Library of Congress sums up
     ISO 15930 (<https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml>):
     an output intent with its ICC profile embedded; a trim box, and a bleed
@@ -137,4 +137,6 @@ comes from the engine. PDFs are printed by WeasyPrint, chosen over Paged.js
 in Chromium for what print asks natively (PDF/X with a CMYK output intent,
 `device-cmyk()`, bleed and crop marks, a PDF/UA veraPDF passes); the `.deb`
 carries it with a Python of its own, as Debian and Ubuntu package versions
-too old for PDF/X, and lets it fetch over HTTP and HTTPS only.
+too old for PDF/X, and lets it fetch over HTTP and HTTPS only. Every PDF is
+accessible, PDF/UA, which veraPDF validates in the integration tests; it
+needs a title, so a document without one is refused.

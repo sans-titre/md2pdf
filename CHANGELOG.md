@@ -22,6 +22,8 @@ were published from the previous repository with a French interface.
 - Unit tests and a TypeScript type check, run by `make lint`.
 - Template preview at `/preview/<name>`: the template's PDF, printed from its
   example.
+- Every PDF is accessible (PDF/UA-1): tagged, with its language and title, so
+  a screen reader can read it. A document needs a title.
 - Live reload in development: source, UI and templates are mounted into the
   container and the server restarts on change.
 

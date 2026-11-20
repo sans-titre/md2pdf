@@ -39,7 +39,8 @@ Your documents and templates in `~/Documents/Tampon/` are never deleted.
 ## Usage
 
 1. Write or paste Markdown.
-2. Fill in the title, date and author, and pick a template.
+2. Fill in the title (required: it names the PDF for screen readers), the date
+   and the author, and pick a template.
 3. Click **Compose**.
 
 The PDF opens in a new tab and is saved to `~/Documents/Tampon/`.

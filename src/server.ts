@@ -112,6 +112,10 @@ async function handle(req: Request, port: number): Promise<Response> {
     if (typeof template !== "string" || !listTemplates().includes(template)) {
       return Response.json({ error: "Unknown template" }, { status: 400 });
     }
+    // An accessible PDF (PDF/UA) names its document.
+    if (typeof meta.title !== "string" || !meta.title.trim()) {
+      return Response.json({ error: "Missing title" }, { status: 400 });
+    }
 
     log.info(`Compose request: template=${template} title="${meta.title ?? ""}"`);
     try {
