@@ -18,9 +18,20 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   passes where Chromium's tagged PDF fails. Debian and Ubuntu package it:
   the `.deb` no longer carries a browser. A template's colours written in
   `device-cmyk()` leave no RGB in the page; the `--srgb` option does not tag
-  the RGB ones. Left to check before the switch: a PDF/X-4 against a
-  printer's preflight; an RGB photo in it; footnotes; what the templates
-  lose (a border in a margin box, an uppercase running header).
+  the RGB ones.
+  - A photo goes into the PDF as it is: an RGB one stays RGB, its sRGB
+    profile dropped, which a PDF/X with a CMYK profile refuses. Converted to
+    the printer's CMYK before rendering, it lands in CMYK and looks right:
+    Tampon prepares a photo for paper so, at the door, with lcms (which
+    WeasyPrint already brings through Pillow).
+  - Footnotes (`float: footnote`) land at the foot of their page, numbered
+    across pages, under a rule the template draws. Markdown's `[^1]` gives
+    a list at the end: the engine turns each note into its call's place.
+  - A margin box is as wide as its text, where Paged.js stretches it: the
+    rule under the header shrinks to the title's width. The templates give
+    their margin boxes a width at the switch.
+  - Left to check before the switch: a PDF/X-4 against a printer's
+    preflight.
 - **Print needs**: the designer sets the page format (one format, one style
   sheet). The client gives their printer's requirements in a printer file,
   `key: value`, written once and named in the header
