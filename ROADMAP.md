@@ -22,7 +22,9 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   `~/Documents/Tampon/`, found by the name a printer gives (`FOGRA39`); each
   carried profile's licence is checked first. WeasyPrint writes PDF/X-4
   with the profile as output intent, the bleed and crop marks boxed as a
-  printer reads them; one such PDF is still to pass a printer's preflight.
+  printer reads them; one such PDF is still to pass a printer's preflight,
+  later: test PDFs with invented content only (a report, a letter, a page
+  with a photo, a bleed and a link), through a printer's online check.
 - **Checking a PDF/X**: no free validator reads PDF/X, and Tampon writes no
   general one. It keeps its own perimeter: what comes in is checked at the
   door, so what goes out stays within what it can check.
@@ -37,10 +39,22 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
     WeasyPrint already brings through Pillow): it then lands right.
   - Out, in the tests and the CI, not in the `.deb`: veraPDF, open and
     already the reference, validates the PDF/UA and PDF/A as they are, and
-    reads the few PDF/X rules Tampon could break (an output intent, the trim
-    and bleed boxes, no colour outside the profile, fonts embedded), written
-    as a validation profile or a policy of its own, on veraPDF's reading of
-    the PDF.
+    reads the PDF/X rules as a validation profile or a policy of its own, on
+    veraPDF's reading of the PDF.
+  - The rules come from the standard, as the Library of Congress sums up
+    ISO 15930 (<https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml>):
+    an output intent with its ICC profile embedded; a trim box, and a bleed
+    box around it; every font and image embedded; the trapping status
+    stated; XMP naming PDF/X-4, with its dates, title and document and
+    version ids, the Info dictionary agreeing with it; no colour outside the
+    output intent; no encryption, form, JavaScript, embedded file or
+    external content; no annotation in the print area. WeasyPrint's PDF/X-4
+    meets each one; a link in a text is an annotation, to check.
+  - The thresholds a press adds on top (images' resolution, total ink, the
+    thinnest line, the smallest text) are the Ghent Workgroup's, which
+    printers' preflights apply, and its specifications are for members
+    only: they come from the printer's file instead (a `.joboptions` gives
+    the images' resolution).
 - **Warned or refused**: a print check (an image too coarse for its printed
   size, a character the template's font lacks) warns in a PDF for the
   screen and refuses in one for a printer, as md2web's preview warns and its
