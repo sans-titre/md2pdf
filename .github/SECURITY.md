@@ -19,6 +19,7 @@ Tampon is a local application: by default the server listens on `127.0.0.1`
 only, and it rejects requests whose `Host` or `Origin` is not local and `POST`
 requests that are not JSON, so other websites cannot drive it from your browser.
 
-Markdown is not sanitised and its HTML is rendered by chrome-headless-shell,
-which runs with `--no-sandbox`. Treat Markdown or templates from untrusted
+Markdown is not sanitised and its HTML is rendered by WeasyPrint, which runs
+no JavaScript and fetches over HTTP and HTTPS only, so a text cannot put a
+file of your disk into a PDF. Treat Markdown or templates from untrusted
 sources with the same care as opening untrusted files.

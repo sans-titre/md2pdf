@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Baptiste Laporte
 # Installs the .deb on clean Debian and Ubuntu containers and runs the package tests.
-# Ubuntu matters: its chromium is a snap, which the bundled engine must sidestep.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

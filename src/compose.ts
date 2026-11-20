@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Baptiste Laporte
 
 import { randomUUID } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BASE, OUTPUT_DIR } from "./config";
 import { log } from "./log";
@@ -54,18 +55,41 @@ export async function compose(
   mkdirSync(OUTPUT_DIR, { recursive: true });
   const output = reserveOutputFile(OUTPUT_DIR, baseName(filename, meta));
 
-  const token = randomUUID();
-  pendingPages.set(token, renderPage(markdown, template, meta));
-
   try {
     log.info(`Printing ${output.name}`);
-    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, output.path);
+    await printPage(renderPage(markdown, template, meta), output.path, port);
   } catch (err) {
     rmSync(output.path, { force: true });
     throw err;
-  } finally {
-    pendingPages.delete(token);
   }
 
   return output.name;
+}
+
+// A template's PDF for its designer, kept nowhere.
+export async function preview(
+  markdown: string,
+  template: string,
+  meta: Metadata,
+  port: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const dir = mkdtempSync(join(tmpdir(), "tampon-preview-"));
+  try {
+    const path = join(dir, "preview.pdf");
+    await printPage(renderPage(markdown, template, meta), path, port);
+    return new Uint8Array(readFileSync(path));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// The printer fetches the page from the server, so it is held until printed.
+async function printPage(html: string, path: string, port: number): Promise<void> {
+  const token = randomUUID();
+  pendingPages.set(token, html);
+  try {
+    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path);
+  } finally {
+    pendingPages.delete(token);
+  }
 }

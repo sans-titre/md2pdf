@@ -17,8 +17,9 @@ desktop-file-validate /usr/share/applications/tampon.desktop
 [ -f /usr/share/doc/tampon/copyright ]
 grep -q "Baptiste Laporte" /usr/share/doc/tampon/copyright
 # Minimal Ubuntu images drop /usr/share/doc/* except copyright, so check the package itself.
-dpkg-deb -c /tmp/tampon.deb | grep -q '/usr/share/doc/tampon/THIRD-PARTY-NOTICES.md$'
-[ -f /usr/lib/tampon/chrome-headless-shell/LICENSE.headless_shell ]
+# grep reads the whole listing: -q would stop early and break dpkg-deb's pipe.
+dpkg-deb -c /tmp/tampon.deb | grep '/usr/share/doc/tampon/THIRD-PARTY-NOTICES.md$' > /dev/null
+ls /usr/lib/tampon/python/lib/python3.*/LICENSE.txt > /dev/null
 echo "✓ Desktop entry, icon and copyright"
 
 echo "— starting tampon"
@@ -39,7 +40,8 @@ echo "✓ Templates, examples and guide seeded into ~/Documents/Tampon"
 [ -w "$USER_SPACE/templates/template-report.css" ]
 echo "✓ Seeded files are writable"
 
-curl -sf "$BASE_URL/preview/letter" | grep -q "Partnership request"
+curl -sf "$BASE_URL/preview/letter" -o /tmp/preview.pdf
+pdftotext /tmp/preview.pdf - | grep -q "Partnership request"
 echo "✓ Previews a seeded template with its example"
 
 for job in "Report test:report:$USER_SPACE/examples/report.md" \

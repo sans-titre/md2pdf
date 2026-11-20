@@ -8,7 +8,7 @@ get a typeset document with running headers, page numbers and proper
 hyphenation.
 
 Templates are plain CSS ([Paged Media](https://www.w3.org/TR/css-page-3/)),
-rendered by [Paged.js](https://pagedjs.org/) in a headless Chromium.
+rendered by [WeasyPrint](https://weasyprint.org/).
 
 ## Install
 
@@ -78,20 +78,20 @@ with the log lines and the Markdown that triggers it.
 flowchart LR
     Browser -->|POST /compose| Server[server.ts]
     Server --> Renderer["renderer.ts<br>Markdown → HTML"]
-    Renderer --> Printer["printer.ts<br>Chrome DevTools Protocol"]
-    Printer --> Chromium["chrome-headless-shell<br>Paged.js → PDF"]
-    Chromium --> Output[(~/Documents/Tampon)]
+    Renderer --> Printer["printer.ts"]
+    Printer --> WeasyPrint["WeasyPrint<br>HTML + CSS → PDF"]
+    WeasyPrint --> Output[(~/Documents/Tampon)]
 ```
 
 - `renderer.ts` converts Markdown to HTML with [marked](https://marked.js.org/)
   and adds the running header and footer elements.
 - `compose.ts` serves that page in memory, asks `printer.ts` to print it, and
   returns the PDF file name.
-- `printer.ts` drives Chromium over the DevTools Protocol: it waits for Paged.js
-  to finish paginating, then calls `Page.printToPDF`.
+- `printer.ts` runs WeasyPrint, which fetches the page and its stylesheets from
+  the server, over HTTP only, and writes the PDF.
 
-There is no Puppeteer or pagedjs-cli, so the whole server compiles to a single
-binary with `bun build --compile`.
+The server compiles to a single binary with `bun build --compile`; the `.deb`
+ships it with WeasyPrint and a Python of its own.
 
 ## Configuration
 
@@ -101,9 +101,9 @@ binary with `bun build --compile`.
 | `TAMPON_HOST` | `127.0.0.1` | Listening address. Requests must still use `localhost`, `127.0.0.1` or `[::1]` as host name. |
 | `TAMPON_OUTPUT_DIR` | `~/Documents/Tampon` | Where PDFs are saved |
 | `TAMPON_LOG_DIR` | `~/.local/state/tampon` | Where `tampon.log` is written |
-| `TAMPON_RENDER_TIMEOUT` | `60000` | Pagination timeout, in milliseconds |
+| `TAMPON_RENDER_TIMEOUT` | `60000` | Printing timeout, in milliseconds |
 | `TAMPON_NO_BROWSER` | unset | Do not open a browser on startup |
-| `CHROMIUM_PATH` | `/usr/bin/chromium` | Chromium or chrome-headless-shell binary |
+| `TAMPON_WEASYPRINT` | `weasyprint` | WeasyPrint command |
 
 ## Contributing
 

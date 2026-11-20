@@ -26,7 +26,7 @@ check_pdf() { # template title body_line
   done
   if grep -qi tampon <<< "$text"; then fail "$template: the engine's name is in the PDF"; fi
   # A font other than the template's is a fallback for a character it lacks.
-  in_app pdffonts "$pdf" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /AtkinsonHyperlegible/ { bad = 1 } END { exit bad }' \
+  in_app pdffonts "$pdf" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /Atkinson-?Hyperlegible/ { bad = 1 } END { exit bad }' \
     || fail "$template: a font is not the template's, or not embedded"
 }
 
@@ -35,6 +35,14 @@ echo "✓ Composes a report"
 
 check_pdf letter "Letter test" "Partnership request"
 echo "✓ Composes a letter"
+
+trap_md=$(mktemp)
+printf '# Trap\n\n<a rel="attachment" href="file:///etc/hostname">x</a>\n' > "$trap_md"
+file=$(compose "Trap" report "$trap_md" | jq -r .file)
+rm -f "$trap_md"
+in_app pdfdetach -list "/app/output/$file" | grep -q '^0 embedded files' \
+  || fail "a file of the disk was put into the PDF"
+echo "✓ Puts no file of the disk into a PDF"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "", "template": "report", "meta": {}}' | jq -e '.error' > /dev/null
@@ -47,7 +55,7 @@ echo "✓ Rejects a missing template"
 curl -s "$BASE_URL/templates" | jq -e 'index("report") and index("letter")' > /dev/null
 echo "✓ Lists templates"
 
-curl -sf "$BASE_URL/preview/report" | grep -q 'class="document-body"'
+[ "$(curl -sf "$BASE_URL/preview/report" | head -c 5)" = "%PDF-" ]
 echo "✓ Previews a template"
 
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/preview/nope")" = 404 ]

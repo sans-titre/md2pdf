@@ -36,7 +36,7 @@ cat <<REPORT
 | Step | Duration |
 |---|---:|
 | Server startup | $((T1 - T0)) ms |
-| PDF export 1 (cold Chromium) | $((T2 - T1)) ms |
+| PDF export 1 (cold server) | $((T2 - T1)) ms |
 | PDF export 2 (warm server) | $((T3 - T2)) ms |
 | Shutdown | $((T4 - T3)) ms |
 | **Start + export + stop** | **$((T2 - T0 + T4 - T3)) ms** |

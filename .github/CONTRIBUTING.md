@@ -67,7 +67,7 @@ make package test-deb
 
 `make try-deb` runs the built package in a clean container so you can try it
 from your browser. `make clean` removes built packages, generated PDFs and
-`node_modules/`, and keeps the downloaded Chromium in `dist/cache`. `make docker list`
+`node_modules/`, and keeps the downloaded Python in `dist/cache`. `make docker list`
 shows the images Tampon built on this host, and for which clone; `make docker
 remove` removes this clone's and the orphans.
 
@@ -94,8 +94,8 @@ prints it; that is why `src/printer.ts` has no unit test. They read it with
 ### Working on templates
 
 Open <http://localhost:3000/sans-titre.art/tampon/preview/report> to see a
-template paginated in the browser, where you can inspect it with the developer
-tools. See [templates/README.md](../templates/README.md).
+template's PDF, printed from its example. See
+[templates/README.md](../templates/README.md).
 
 ## Project layout
 

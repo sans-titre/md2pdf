@@ -5,11 +5,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { file, serve } from "bun";
 import { seedUserSpace } from "./bootstrap";
-import { compose, getPrintPage } from "./compose";
+import { compose, getPrintPage, preview } from "./compose";
 import { BASE, EXAMPLES_DIR, OUTPUT_DIR, TEMPLATES_DIR, UI_DIR } from "./config";
 import { checkRequest } from "./guard";
 import { log } from "./log";
-import { type Metadata, renderPage } from "./renderer";
+import type { Metadata } from "./renderer";
 
 const HOST = process.env.TAMPON_HOST ?? "127.0.0.1";
 const OPEN_BROWSER = !process.env.TAMPON_NO_BROWSER;
@@ -43,15 +43,15 @@ function listTemplates(): string[] {
     .sort();
 }
 
-// Uses the template's own example when there is one, so designers can iterate on it.
-function previewPage(template: string): string {
+// The PDF of the template's own example when there is one, so designers can iterate on it.
+function previewPdf(template: string, port: number): Promise<Uint8Array<ArrayBuffer>> {
   const example = [`${template}.md`, "report.md"]
     .map((name) => join(EXAMPLES_DIR, name))
     .find((path) => existsSync(path));
   const markdown = example ? readFileSync(example, "utf-8") : `# ${template}`;
   const date = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const meta = { title: "Preview", date, author: "Jane Doe" };
-  return renderPage(markdown, template, meta, { preview: true });
+  return preview(markdown, template, meta, port);
 }
 
 function openInBrowser(url: string) {
@@ -86,8 +86,8 @@ async function handle(req: Request, port: number): Promise<Response> {
       if (!listTemplates().includes(template)) {
         return new Response("Unknown template", { status: 404 });
       }
-      return new Response(previewPage(template), {
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+      return new Response(await previewPdf(template, port), {
+        headers: { "Content-Type": "application/pdf" },
       });
     }
     if (route?.startsWith("/print/")) {

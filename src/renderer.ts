@@ -24,19 +24,11 @@ function languageTag(lang: string | undefined): string {
   return lang && /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(lang) ? lang : "en";
 }
 
-export function renderPage(
-  markdown: string,
-  template: string,
-  meta: Metadata,
-  { preview = false } = {},
-): string {
+export function renderPage(markdown: string, template: string, meta: Metadata): string {
   const body = marked.parse(markdown) as string;
   const title = escapeHtml(meta.title ?? "");
   const date = escapeHtml(meta.date ?? "");
   const author = escapeHtml(meta.author ?? "");
-  const previewStyles = preview
-    ? `<link rel="stylesheet" media="screen" href="${BASE}/ui/preview.css">`
-    : "";
 
   return `<!DOCTYPE html>
 <html lang="${languageTag(meta.lang)}">
@@ -44,16 +36,6 @@ export function renderPage(
   <meta charset="utf-8">
   <title>${title}</title>
   <link rel="stylesheet" href="${BASE}/templates/template-${template}.css">
-  ${previewStyles}
-  <script>
-    window.PagedConfig = {
-      auto: true,
-      after: () => {
-        if (typeof window.__tamponRendered === "function") window.__tamponRendered("done");
-      },
-    };
-  </script>
-  <script src="${BASE}/ui/vendor/paged.polyfill.js"></script>
 </head>
 <body>
   <div class="running-title" aria-hidden="true">${title}</div>

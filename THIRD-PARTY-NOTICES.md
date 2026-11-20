@@ -6,10 +6,10 @@ ships the following components, which keep their own licenses.
 | Component | Version | License | Used for |
 |---|---|---|---|
 | [marked](https://github.com/markedjs/marked) | 15.x | MIT | Markdown to HTML |
-| [Paged.js](https://pagedjs.org/) | 0.4.3 | MIT | Pagination (`ui/vendor/paged.polyfill.js`) |
 | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Default font (`templates/fonts/`) |
 | [Bun](https://bun.com) runtime | see `docker/bun-version` | MIT, with LGPL and other components | Embedded in the compiled server of the `.deb` |
-| [chrome-headless-shell](https://googlechromelabs.github.io/chrome-for-testing/) | see `scripts/deb/chs-version` | BSD-3-Clause, with third-party components | PDF rendering, bundled in the `.deb` |
+| [WeasyPrint](https://weasyprint.org/) and the packages it pulls | see `docker/weasyprint/requirements.txt` | BSD-3-Clause, with packages under their own licenses | PDF rendering, bundled in the `.deb` |
+| [Python](https://www.python.org/), built by [python-build-standalone](https://github.com/astral-sh/python-build-standalone) | see `scripts/deb/python.sha256` | PSF-2.0, with libraries under their own licenses | Runs WeasyPrint, bundled in the `.deb` |
 
 Development tools (Biome, TypeScript) are not distributed.
 
@@ -17,14 +17,6 @@ Development tools (Biome, TypeScript) are not distributed.
 
 Copyright (c) 2018+, MarkedJS. Copyright (c) 2011-2018, Christopher Jeffrey.
 MIT license, reproduced below.
-
-## Paged.js
-
-Copyright (c) Paged.js contributors. MIT license, reproduced below.
-
-`ui/vendor/paged.polyfill.js` also embeds code under its own notices, which are
-kept in the file, for example from the Mozilla Foundation and The Closure
-Compiler Authors.
 
 ## MIT license
 
@@ -80,10 +72,29 @@ You are free to replace the LGPL libraries with your own version and relink:
 The `tampon` binary then embeds your Bun runtime. The complete source of Tampon is
 available under GPL-3.0-or-later, so nothing else is needed to rebuild it.
 
-## chrome-headless-shell
+## WeasyPrint
 
-Built from the Chromium project, under a BSD-3-Clause license, and including
-third-party components under their own licenses, some of them LGPL. The
-complete notices are installed with the package, in
-`/usr/lib/tampon/chrome-headless-shell/LICENSE.headless_shell`. The source is at
-<https://chromium.googlesource.com/chromium/src>.
+Copyright (c) 2011-2021, Simon Sapin and contributors. BSD-3-Clause license.
+The `.deb` installs it with the packages it pulls, each with its license file
+in its `*.dist-info/licenses/` folder under
+`/usr/lib/tampon/python/lib/python3.*/site-packages/`:
+
+| Package | License |
+|---|---|
+| WeasyPrint, pydyf, tinycss2, cssselect2, webencodings, pycparser | BSD-3-Clause |
+| tinyhtml5, fonttools, brotli, pip | MIT |
+| cffi | MIT-0 |
+| Pillow | MIT-CMU; its wheel bundles image libraries (libjpeg, libpng, libtiff, libwebp, libavif, openjpeg, lcms2, freetype, harfbuzz, zstd, xz, libxcb) under their own licenses |
+| zopfli | Apache-2.0 |
+| Pyphen | GPL-2.0-or-later, LGPL-2.1-or-later or MPL-1.1, at your choice |
+
+The source of each is on <https://pypi.org>, at the version pinned in
+[docker/weasyprint/requirements.txt](docker/weasyprint/requirements.txt).
+
+## Python
+
+CPython is under the PSF License 2.0. The `.deb` ships the build of
+python-build-standalone pinned in [scripts/deb/python.sha256](scripts/deb/python.sha256),
+which links libraries under their own licenses (OpenSSL, libffi, SQLite, zlib,
+bzip2, xz and others), listed in its documentation. CPython's notices are
+installed in `/usr/lib/tampon/python/lib/python3.*/LICENSE.txt`.

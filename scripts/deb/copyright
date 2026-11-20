@@ -6,21 +6,26 @@ Files: *
 Copyright: 2026 Baptiste Laporte
 License: GPL-3+
 
-Files: ui/vendor/paged.polyfill.js
-Copyright: Paged.js contributors
-License: MIT
-Comment: Embeds code under its own notices, kept in the file.
-
 Files: templates/fonts/*
 Copyright: 2020 Braille Institute of America, Inc.
 License: OFL-1.1
 Comment: Full text in /usr/lib/tampon/share/templates/fonts/OFL.txt.
 
-Files: usr/lib/tampon/chrome-headless-shell/*
-Copyright: The Chromium Authors
+Files: usr/lib/tampon/python/lib/python3.*/site-packages/*
+Copyright: 2011-2021 Simon Sapin and contributors (WeasyPrint), and the authors
+ of each package
 License: BSD-3-Clause
-Comment: Includes third-party components under their own licenses. The complete
- notices are in /usr/lib/tampon/chrome-headless-shell/LICENSE.headless_shell.
+Comment: WeasyPrint and the packages it pulls, each under its own license (BSD,
+ MIT, MIT-0, MIT-CMU, Apache-2.0, GPL-2+/LGPL-2.1+/MPL-1.1), with its license
+ file in its *.dist-info/licenses/ folder. See
+ /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md.
+
+Files: usr/lib/tampon/python/*
+Copyright: Python Software Foundation
+License: PSF-2.0
+Comment: CPython, built by python-build-standalone, linking libraries under
+ their own licenses. The notices are in
+ /usr/lib/tampon/python/lib/python3.*/LICENSE.txt.
 
 Files: usr/lib/tampon/bin/tampon
 Copyright: 2026 Baptiste Laporte, marked and Bun contributors
@@ -68,5 +73,10 @@ License: OFL-1.1
 License: BSD-3-Clause
  Redistribution and use in source and binary forms, with or without
  modification, are permitted provided that the conditions of the BSD 3-Clause
- license are met. The complete text is in
- /usr/lib/tampon/chrome-headless-shell/LICENSE.headless_shell.
+ license are met. The complete text of WeasyPrint's is in
+ WeasyPrint's weasyprint-*.dist-info/licenses/LICENSE, in
+ /usr/lib/tampon/python/lib/python3.*/site-packages/.
+
+License: PSF-2.0
+ The Python Software Foundation License, version 2. The complete text is in
+ /usr/lib/tampon/python/lib/python3.*/LICENSE.txt.

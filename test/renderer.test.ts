@@ -21,10 +21,8 @@ describe("renderPage", () => {
     expect(html).not.toContain('<script>"x"');
   });
 
-  test("adds the screen-only preview stylesheet only in preview mode", () => {
-    expect(renderPage("x", "report", {})).not.toContain("preview.css");
-    const html = renderPage("x", "report", {}, { preview: true });
-    expect(html).toContain('media="screen" href="/sans-titre.art/tampon/ui/preview.css"');
+  test("carries no script, which the printer would not run", () => {
+    expect(renderPage("x", "report", {})).not.toContain("<script");
   });
 
   test("uses the requested language for hyphenation", () => {

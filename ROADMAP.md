@@ -11,27 +11,6 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
 ## Now: print, while md2web splits its Markdown out
 
-- **WeasyPrint in place of Chromium and Paged.js**: a trial on both
-  templates found it renders them nearly alike, and gives natively what
-  Chromium cannot: PDF/X-4 with a CMYK output intent, bleed and crop marks
-  boxed as a printer reads them, `device-cmyk()` colours, a PDF/UA veraPDF
-  passes where Chromium's tagged PDF fails. Debian and Ubuntu package it:
-  the `.deb` no longer carries a browser. A template's colours written in
-  `device-cmyk()` leave no RGB in the page; the `--srgb` option does not tag
-  the RGB ones.
-  - A photo goes into the PDF as it is: an RGB one stays RGB, its sRGB
-    profile dropped, which a PDF/X with a CMYK profile refuses. Converted to
-    the printer's CMYK before rendering, it lands in CMYK and looks right:
-    Tampon prepares a photo for paper so, at the door, with lcms (which
-    WeasyPrint already brings through Pillow).
-  - Footnotes (`float: footnote`) land at the foot of their page, numbered
-    across pages, under a rule the template draws. Markdown's `[^1]` gives
-    a list at the end: the engine turns each note into its call's place.
-  - A margin box is as wide as its text, where Paged.js stretches it: the
-    rule under the header shrinks to the title's width. The templates give
-    their margin boxes a width at the switch.
-  - Left to check before the switch: a PDF/X-4 against a printer's
-    preflight.
 - **Print needs**: the designer sets the page format (one format, one style
   sheet). The client gives their printer's requirements in a printer file,
   `key: value`, written once and named in the header
@@ -41,15 +20,21 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   for the screen, PDF/UA; with one, PDF/X-4 in the printer's CMYK profile.
   Tampon carries the most common profiles and reads others from a folder of
   `~/Documents/Tampon/`, found by the name a printer gives (`FOGRA39`); each
-  carried profile's licence is checked first.
+  carried profile's licence is checked first. WeasyPrint writes PDF/X-4
+  with the profile as output intent, the bleed and crop marks boxed as a
+  printer reads them; one such PDF is still to pass a printer's preflight.
 - **Checking a PDF/X**: no free validator reads PDF/X, and Tampon writes no
   general one. It keeps its own perimeter: what comes in is checked at the
   door, so what goes out stays within what it can check.
   - At the door: a template's fonts (a format it reads, a licence that
     allows embedding, every character of the text present), its colours
-    (CMYK for print; RGB is the designer's error), a client's images (a
-    format it reads, enough resolution for the printed size), a printer's
-    colour profile (a CMYK output profile).
+    (CMYK for print, `device-cmyk()`; RGB is the designer's error), a
+    client's images (a format it reads, enough resolution for the printed
+    size), a printer's colour profile (a CMYK output profile).
+  - A photo goes into the PDF as it is: an RGB one stays RGB, its sRGB
+    profile dropped, which a PDF/X with a CMYK profile refuses. Tampon
+    converts it to the printer's CMYK before printing, with lcms (which
+    WeasyPrint already brings through Pillow): it then lands right.
   - Out, in the tests and the CI, not in the `.deb`: veraPDF, open and
     already the reference, validates the PDF/UA and PDF/A as they are, and
     reads the few PDF/X rules Tampon could break (an output intent, the trim
@@ -77,7 +62,9 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
     module offers them as options. What an engine does not turn on, it
     refuses, never reads another way. Print turns on GFM tables, `[^1]`
     footnotes, `^…^` superscripts and a page break (its form to choose); a
-    video is refused.
+    video is refused. A `[^1]` list at the end becomes WeasyPrint's
+    `float: footnote` at its call's place: at the foot of its page, numbered
+    across pages.
   - HTML is refused, with no exception and one message: the engine never
     guesses which tag was meant.
   - A language's non-breaking spaces (before `; : ! ?`, inside « », between
@@ -132,4 +119,8 @@ coverage, input and output only; integration tests against the development
 server, reading the PDF each example gives as a person would; the Debian
 package built and tested on clean Debian and Ubuntu by the CI; images and
 actions pinned; `make docker list` and `remove`. Nothing in a document
-comes from the engine.
+comes from the engine. PDFs are printed by WeasyPrint, chosen over Paged.js
+in Chromium for what print asks natively (PDF/X with a CMYK output intent,
+`device-cmyk()`, bleed and crop marks, a PDF/UA veraPDF passes); the `.deb`
+carries it with a Python of its own, as Debian and Ubuntu package versions
+too old for PDF/X, and lets it fetch over HTTP and HTTPS only.

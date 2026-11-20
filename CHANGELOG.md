@@ -12,15 +12,16 @@ were published from the previous repository with a French interface.
 
 ### Added
 
-- Self-contained Debian package (amd64) bundling the server and
-  chrome-headless-shell, with a desktop menu entry.
+- Self-contained Debian package (amd64) bundling the server, WeasyPrint and
+  a Python of its own, with a desktop menu entry.
 - `report` and `letter` templates, editable from `~/Documents/Tampon/templates/`.
 - Language-aware hyphenation based on the browser language.
 - An About screen with the copyright and license, SPDX license headers in every
   source file (checked by `make lint`), and `THIRD-PARTY-NOTICES.md`. The
   package ships a Debian `copyright` file covering the bundled components.
 - Unit tests and a TypeScript type check, run by `make lint`.
-- Template preview at `/preview/<name>`, to design templates in the browser.
+- Template preview at `/preview/<name>`: the template's PDF, printed from its
+  example.
 - Live reload in development: source, UI and templates are mounted into the
   container and the server restarts on change.
 
@@ -32,6 +33,11 @@ were published from the previous repository with a French interface.
 - Environment variables are prefixed with `TAMPON_`.
 - A PDF no longer carries the name "Tampon" in its header and footer: nothing
   in a document comes from the engine.
+- PDFs are printed by WeasyPrint instead of Paged.js in Chromium. The `.deb`
+  is lighter and needs Pango only from the system. WeasyPrint fetches over
+  HTTP and HTTPS only, so a text cannot put a file of the disk into a PDF.
+  `CHROMIUM_PATH` is replaced by
+  `TAMPON_WEASYPRINT`.
 
 ### Security
 

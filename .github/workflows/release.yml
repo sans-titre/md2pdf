@@ -19,11 +19,11 @@ jobs:
         with:
           fetch-depth: 0 # git describe needs tags to version the .deb
 
-      - name: Cache chrome-headless-shell
+      - name: Cache the standalone Python
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: dist/cache
-          key: chs-${{ hashFiles('scripts/deb/chs-version') }}
+          key: python-${{ hashFiles('scripts/deb/python.sha256') }}
 
       - name: make package
         run: make package

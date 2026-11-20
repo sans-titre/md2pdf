@@ -19,16 +19,16 @@ Every file named `template-<name>.css` shows up in the template menu as
 3. Write your document in Markdown (see the `examples/` folder next to this one)
    and pick your template.
 
-Templates are written in [CSS Paged Media](https://pagedjs.org/documentation/)
-and rendered by Paged.js.
+Templates are written in [CSS Paged Media](https://www.w3.org/TR/css-page-3/)
+and rendered by [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/),
+whose documentation lists the CSS it supports.
 
 ## Previewing
 
-Add `/preview/<name>` to Tampon's address to see a template paginated in the
+Add `/preview/<name>` to Tampon's address to see a template's PDF in the
 browser, for example <http://localhost:3000/sans-titre.art/tampon/preview/report>.
-Reload after each edit and use your browser's developer tools to inspect the
-pages. The preview uses `examples/<name>.md` when it exists, so add one to see
-your template with representative content.
+Reload after each edit. The preview uses `examples/<name>.md` when it exists,
+so add one to see your template with representative content.
 
 ## The HTML your styles receive
 
