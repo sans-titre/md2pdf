@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Baptiste Laporte
+
+// What comes in is checked at the door, so what goes out stays within what
+// Tampon can check: a template's fonts and colours, against the text. A
+// template's fault is the designer's; a character no font of the template
+// draws is the text's, and a printer's PDF refuses it where a screen's warns.
+
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { TEMPLATES_DIR } from "./config";
+import { FontError, readFont } from "./fonts";
+
+type CssFile = { name: string; text: string };
+
+// `@import "tokens.css";` or `@import url("tokens.css");`
+const IMPORT = /@import\s+(?:url\(\s*)?["']([^"']+)["']/g;
+// An `@font-face { … }` block, which holds no nested braces.
+const FONT_FACE = /@font-face\s*\{([^}]*)\}/g;
+// `url("fonts/Font.ttf")`, quoted or not.
+const URL = /url\(\s*["']?([^"')]+)["']?\s*\)/g;
+const COMMENT = /\/\*[\s\S]*?\*\//g;
+const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
+// A declaration `property: value` up to `;` or `}`.
+const DECLARATION = /([a-z-]+)\s*:\s*([^;{}]+)/g;
+// RGB in CSS: a hex colour, or a colour function other than device-cmyk().
+const RGB_SYNTAX = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g;
+// Characters Tampon itself writes into a page: page numbers, their slash, a
+// hyphen where a word is cut.
+const ENGINE_TEXT = "0123456789 /-";
+
+// The colours CSS names: every one of them is RGB.
+const NAMED_COLOURS = new Set(
+  (
+    "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue " +
+    "blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk " +
+    "crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki " +
+    "darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen " +
+    "darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue " +
+    "dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite " +
+    "gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki " +
+    "lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan " +
+    "lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen " +
+    "lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen " +
+    "magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen " +
+    "mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream " +
+    "mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid " +
+    "palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum " +
+    "powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown " +
+    "seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen " +
+    "steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen"
+  ).split(" "),
+);
+// Properties whose words are names, never colours.
+const NOT_COLOURS = new Set(["font-family", "content", "font", "quotes", "string-set"]);
+
+// The template's own file and every file it imports, in its folder.
+function templateFiles(template: string): CssFile[] {
+  const files: CssFile[] = [];
+  const visit = (name: string) => {
+    if (files.some((f) => f.name === name)) return;
+    const path = join(TEMPLATES_DIR, name);
+    if (!normalize(path).startsWith(TEMPLATES_DIR) || !existsSync(path)) return;
+    const text = readFileSync(path, "utf-8");
+    files.push({ name, text });
+    for (const [, imported] of text.replace(COMMENT, "").matchAll(IMPORT)) {
+      visit(normalize(join(dirname(name), imported)));
+    }
+  };
+  visit(`template-${template}.css`);
+  return files;
+}
+
+function lineOf(text: string, index: number): number {
+  return text.slice(0, index).split("\n").length;
+}
+
+// Comments and strings blanked, so their words count as nothing, and the
+// lines stay where they were.
+function blank(text: string, pattern: RegExp): string {
+  return text.replace(pattern, (match) => match.replace(/[^\n]/g, " "));
+}
+
+export type FontCheck = { errors: string[]; characters: Set<number> };
+
+// The template's fonts: each a font Tampon reads, its licence letting a PDF
+// embed it; together, the characters they draw.
+export function checkFonts(template: string): FontCheck {
+  const errors: string[] = [];
+  const characters = new Set<number>();
+  for (const file of templateFiles(template)) {
+    const css = blank(file.text, COMMENT);
+    for (const [, block] of css.matchAll(FONT_FACE)) {
+      for (const [, url] of block.matchAll(URL)) {
+        const name = normalize(join(dirname(file.name), url));
+        const path = join(TEMPLATES_DIR, name);
+        if (!normalize(path).startsWith(TEMPLATES_DIR) || !existsSync(path)) {
+          errors.push(`${file.name}: the font ${url} is not in the template's folder`);
+          continue;
+        }
+        try {
+          const font = readFont(readFileSync(path));
+          if (!font.embeddable) {
+            errors.push(`${name}: its licence does not let a PDF embed it`);
+          }
+          for (const c of font.characters) characters.add(c);
+        } catch (err) {
+          if (!(err instanceof FontError)) throw err;
+          errors.push(`${name} ${err.message}`);
+        }
+      }
+    }
+  }
+  return { errors, characters };
+}
+
+// The characters of a text no font of the template draws, each with the first
+// line it is on.
+export function missingCharacters(text: string, characters: Set<number>): string[] {
+  if (characters.size === 0) return [];
+  const missing = new Map<string, number>();
+  for (const [index, line] of `${ENGINE_TEXT}\n${text}`.split("\n").entries()) {
+    for (const char of line) {
+      const code = char.codePointAt(0) as number;
+      if (/\s/.test(char) || code < 0x20 || characters.has(code) || missing.has(char)) continue;
+      missing.set(char, index);
+    }
+  }
+  return [...missing].map(([char, line]) =>
+    line === 0 ? `"${char}", which the engine writes` : `"${char}" (line ${line})`,
+  );
+}
+
+// The colours of the template written in RGB, which a PDF for a printer
+// refuses: print colours are written device-cmyk().
+export function rgbColours(template: string): string[] {
+  return templateFiles(template).flatMap((file) => rgbColoursIn(file.text, file.name));
+}
+
+export function rgbColoursIn(text: string, name: string): string[] {
+  const found: string[] = [];
+  const css = blank(blank(text, COMMENT), STRING);
+  for (const declaration of css.matchAll(DECLARATION)) {
+    const [, property, value] = declaration;
+    if (NOT_COLOURS.has(property) || declaration.index === undefined) continue;
+    const at = `${name}, line ${lineOf(css, declaration.index)}`;
+    const plain = value.replace(URL, "");
+    for (const [syntax] of plain.matchAll(RGB_SYNTAX)) found.push(`${at}: ${syntax}`);
+    for (const word of plain.toLowerCase().match(/[a-z]+/g) ?? []) {
+      if (NAMED_COLOURS.has(word)) found.push(`${at}: ${word}`);
+    }
+  }
+  return found;
+}

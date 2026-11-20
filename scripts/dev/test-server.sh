@@ -60,6 +60,16 @@ curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   | jq -e '.error' > /dev/null
 echo "✓ Rejects an unknown printer"
 
+# A character the template's fonts lack: another font draws it on screen, a
+# printer's PDF refuses it.
+cyrillic='{"markdown": "# Жизнь", "template": "report", "meta": {"title": "x"}}'
+curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d "$cyrillic" \
+  | jq -e '.file' > /dev/null || fail "a missing character blocks a PDF for the screen"
+curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
+  -d "$(jq '.printer = "sample"' <<< "$cyrillic")" | jq -e '.error | contains("Ж")' > /dev/null \
+  || fail "a missing character passes into a PDF for a printer"
+echo "✓ Refuses a character the template's fonts lack, for a printer only"
+
 trap_md=$(mktemp)
 printf '# Trap\n\n<a rel="attachment" href="file:///etc/hostname">x</a>\n' > "$trap_md"
 file=$(compose "Trap" report "$trap_md" | jq -r .file)

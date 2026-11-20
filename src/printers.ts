@@ -59,7 +59,20 @@ export function readPrinter(name: string): Printer {
       `${file}: no colour profile ${printer.profile}.icc in ${PROFILES_DIR}; add the one your printer gives, named so`,
     );
   }
+  if (!isCmykOutputProfile(readFileSync(profilePath(printer.profile)))) {
+    throw new PrinterError(
+      `${printer.profile}.icc is not a printer's CMYK profile; ask your printer for theirs`,
+    );
+  }
   return printer;
+}
+
+// An ICC profile's header says what it is (ICC.1, 7.2): its class at byte 12,
+// "prtr" for an output device, its colour space at byte 16, "CMYK".
+export function isCmykOutputProfile(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < 128) return false;
+  const text = (from: number) => String.fromCharCode(...bytes.subarray(from, from + 4));
+  return text(36) === "acsp" && text(12) === "prtr" && text(16) === "CMYK";
 }
 
 // One `key: value` per line, as md2web's header: every key required, any other

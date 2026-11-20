@@ -30,6 +30,10 @@ were published from the previous repository with a French interface.
   free profiles come with Tampon (FOGRA39, FOGRA30, FOGRA43, FOGRA47); others
   go in `~/Documents/Tampon/profiles/`, named after their condition.
 - The templates write their colours in CMYK, and a link takes the text's colour.
+- Checks before composing: a template's fonts must be TrueType or OpenType,
+  in its folder, with a licence that allows embedding; a printer's PDF refuses
+  a character the template's fonts lack, and an RGB colour in its template; a
+  printer's profile must be a CMYK output profile.
 - Live reload in development: source, UI and templates are mounted into the
   container and the server restarts on change.
 

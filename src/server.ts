@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { file, serve } from "bun";
 import { seedUserSpace } from "./bootstrap";
+import { checkFonts, missingCharacters, rgbColours } from "./checks";
 import { compose, getPrintPage, preview } from "./compose";
 import { BASE, EXAMPLES_DIR, OUTPUT_DIR, PROFILES_DIR, TEMPLATES_DIR, UI_DIR } from "./config";
 import { checkRequest } from "./guard";
@@ -139,6 +140,32 @@ async function handle(req: Request, port: number): Promise<Response> {
       } catch (err) {
         if (!(err instanceof PrinterError)) throw err;
         return Response.json({ error: err.message }, { status: 400 });
+      }
+    }
+
+    // At the door: the template's fonts, then the text against them, then,
+    // for a printer, the template's colours.
+    const fonts = checkFonts(template);
+    if (fonts.errors.length) {
+      const error = `The template "${template}" has a fault, for its designer: ${fonts.errors.join("; ")}`;
+      return Response.json({ error }, { status: 400 });
+    }
+    const missing = [
+      ...missingCharacters(markdown, fonts.characters),
+      ...missingCharacters([meta.title, meta.date, meta.author].join(" "), fonts.characters).map(
+        (char) => char.replace(/ \(line 1\)$/, " (title, date or author)"),
+      ),
+    ];
+    if (missing.length) {
+      const message = `No font of the template "${template}" draws ${missing.join(", ")}`;
+      if (printer) return Response.json({ error: message }, { status: 400 });
+      log.error(`${message}: another font draws them`);
+    }
+    if (printer) {
+      const colours = rgbColours(template);
+      if (colours.length) {
+        const error = `The template "${template}" has a fault, for its designer: a PDF for a printer takes colours in CMYK, device-cmyk(), not ${colours.join("; ")}`;
+        return Response.json({ error }, { status: 400 });
       }
     }
 

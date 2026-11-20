@@ -63,6 +63,21 @@ rules after the imports to move or restyle them.
 Start your templates with `@import "tokens.css";` and `@import "base.css";` to
 inherit the shared settings.
 
+## What Tampon checks
+
+Before composing, Tampon reads your template and refuses it, naming the file,
+when something would break the PDF:
+
+- **Fonts**: each `@font-face` file is TrueType or OpenType (`.ttf`, `.otf`),
+  in this folder, and its licence lets a PDF embed it. Convert a WOFF or WOFF2
+  font back with any font tool.
+- **Characters**: every character of the text is drawn by one of the
+  template's fonts. On screen another font stands in, and Tampon logs it; a
+  PDF for a printer refuses the text.
+- **Colours, for a printer**: written in CMYK, `device-cmyk(c m y k)`, never
+  `#hex`, `rgb()` or a colour name. The printer's profile gives them their
+  meaning. On screen, CMYK colours show as well.
+
 ## Good to know
 
 - PDFs are saved to `~/Documents/Tampon/`, the parent folder.

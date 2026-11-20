@@ -24,11 +24,9 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 - **Checking a PDF/X**: no free validator reads PDF/X, and Tampon writes no
   general one. It keeps its own perimeter: what comes in is checked at the
   door, so what goes out stays within what it can check.
-  - At the door: a template's fonts (a format it reads, a licence that
-    allows embedding, every character of the text present), its colours
-    (CMYK for print, `device-cmyk()`; RGB is the designer's error), a
-    client's images (a format it reads, enough resolution for the printed
-    size), a printer's colour profile (a CMYK output profile).
+  - At the door, left: a client's images (a format it reads, enough
+    resolution for the printed size, the one a `.joboptions` gives),
+    which come with the file as the source, after md2web.
   - A photo goes into the PDF as it is: an RGB one stays RGB, its sRGB
     profile dropped, which a PDF/X with a CMYK profile refuses. Tampon
     converts it to the printer's CMYK before printing, with lcms (which
@@ -142,4 +140,9 @@ file or the `.joboptions` a printer sends; the profile is found in
 `profiles/` by its printing condition (`FOGRA39.icc`). Tampon carries only
 profiles free to redistribute, basICColor's under Zlib: no ECI or US profile
 was found free, so the client adds those, by dropping a file. The templates
-write their colours in CMYK.
+write their colours in CMYK. At the door, before composing: a template's
+fonts (TrueType or OpenType, in its folder, a licence that lets a PDF embed
+them), every character of the text drawn by them (logged for the screen,
+refused for a printer), its colours in CMYK for a printer (an RGB one is the
+designer's error), a printer's profile a CMYK output one; read by Tampon
+itself, from the OpenType and ICC specifications, with no dependency.
