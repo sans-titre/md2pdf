@@ -22,5 +22,7 @@ services:
       - ../ui:/app/ui:ro
       - ../templates:/app/templates:ro
       - ../examples:/app/examples:ro
+      - ../printers:/app/printers:ro
+      - ../profiles:/app/profiles:ro
       - ../output:/app/output
     restart: unless-stopped

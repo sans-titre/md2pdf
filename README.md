@@ -61,6 +61,14 @@ to customise a template or create your own.
 
 ![A page composed with the report template](docs/screenshots/report.png)
 
+### Printers
+
+A PDF is for the screen unless you name a printer: then it is PDF/X-4, in the
+printer's colour profile, with its bleed. A printer's requirements are a small
+file in `~/Documents/Tampon/printers/`, or the `.joboptions` the printer sends;
+see [printers/README.md](printers/README.md). The interface does not offer
+printers yet: `POST /compose` takes one as `printer`.
+
 ## Troubleshooting
 
 **Nothing opens in the browser.** Tampon listens on the first free port from

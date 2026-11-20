@@ -6,9 +6,10 @@ import { join } from "node:path";
 import { file, serve } from "bun";
 import { seedUserSpace } from "./bootstrap";
 import { compose, getPrintPage, preview } from "./compose";
-import { BASE, EXAMPLES_DIR, OUTPUT_DIR, TEMPLATES_DIR, UI_DIR } from "./config";
+import { BASE, EXAMPLES_DIR, OUTPUT_DIR, PROFILES_DIR, TEMPLATES_DIR, UI_DIR } from "./config";
 import { checkRequest } from "./guard";
 import { log } from "./log";
+import { listPrinters, type Printer, PrinterError, readPrinter } from "./printers";
 import type { Metadata } from "./renderer";
 
 const HOST = process.env.TAMPON_HOST ?? "127.0.0.1";
@@ -23,6 +24,7 @@ const MIME_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
   ".pdf": "application/pdf",
+  ".icc": "application/vnd.iccprofile",
 };
 
 function mimeType(path: string): string {
@@ -75,6 +77,9 @@ async function handle(req: Request, port: number): Promise<Response> {
   if (req.method === "GET") {
     if (route === "" || route === "/") return serveFile(UI_DIR, "index.html");
     if (route === "/templates") return Response.json(listTemplates());
+    if (route === "/printers") return Response.json(listPrinters());
+    if (route?.startsWith("/profiles/"))
+      return serveFile(PROFILES_DIR, route.slice("/profiles/".length));
     if (route === "/health") return Response.json({ application: "tampon" });
     if (route?.startsWith("/ui/")) return serveFile(UI_DIR, route.slice("/ui/".length));
     if (route?.startsWith("/templates/")) {
@@ -98,14 +103,20 @@ async function handle(req: Request, port: number): Promise<Response> {
   }
 
   if (req.method === "POST" && route === "/compose") {
-    let body: { markdown?: unknown; template?: unknown; meta?: Metadata; filename?: string | null };
+    let body: {
+      markdown?: unknown;
+      template?: unknown;
+      meta?: Metadata;
+      filename?: string | null;
+      printer?: unknown;
+    };
     try {
       body = await req.json();
     } catch {
       return Response.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const { markdown, template, meta = {}, filename } = body;
+    const { markdown, template, meta = {}, filename, printer: printerName } = body;
     if (typeof markdown !== "string" || !markdown.trim()) {
       return Response.json({ error: "Empty content" }, { status: 400 });
     }
@@ -117,9 +128,25 @@ async function handle(req: Request, port: number): Promise<Response> {
       return Response.json({ error: "Missing title" }, { status: 400 });
     }
 
-    log.info(`Compose request: template=${template} title="${meta.title ?? ""}"`);
+    // No printer: a PDF for the screen. A printer: a PDF for it, PDF/X-4.
+    let printer: Printer | null = null;
+    if (printerName !== undefined && printerName !== null) {
+      if (typeof printerName !== "string" || !listPrinters().includes(printerName)) {
+        return Response.json({ error: "Unknown printer" }, { status: 400 });
+      }
+      try {
+        printer = readPrinter(printerName);
+      } catch (err) {
+        if (!(err instanceof PrinterError)) throw err;
+        return Response.json({ error: err.message }, { status: 400 });
+      }
+    }
+
+    log.info(
+      `Compose request: template=${template} printer=${printerName ?? "none"} title="${meta.title ?? ""}"`,
+    );
     try {
-      const output = await compose(markdown, template, meta, filename ?? null, port);
+      const output = await compose(markdown, template, meta, filename ?? null, port, printer);
       log.info(`Ready: ${output}`);
       return Response.json({ file: output });
     } catch (err) {

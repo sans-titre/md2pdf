@@ -6,6 +6,7 @@ ships the following components, which keep their own licenses.
 | Component | Version | License | Used for |
 |---|---|---|---|
 | [marked](https://github.com/markedjs/marked) | 15.x | MIT | Markdown to HTML |
+| [basICColor](https://www.basiccolor.de/) printing profiles | 2009 set, as Debian's `icc-profiles-free` ships it | Zlib | CMYK profiles of a printer (`profiles/`) |
 | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Default font (`templates/fonts/`) |
 | [Bun](https://bun.com) runtime | see `docker/bun-version` | MIT, with LGPL and other components | Embedded in the compiled server of the `.deb` |
 | [WeasyPrint](https://weasyprint.org/) and the packages it pulls | see `docker/weasyprint/requirements.txt` | BSD-3-Clause, with packages under their own licenses | PDF rendering, bundled in the `.deb` |
@@ -37,6 +38,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## basICColor printing profiles
+
+Copyright (c) 2007-2010, basICColor GmbH. Zlib license, in
+[profiles/LICENSE-basICColor.txt](profiles/LICENSE-basICColor.txt). The files
+are renamed after their printing condition and otherwise unchanged:
+`FOGRA39.icc` is ISO Coated v2, `FOGRA30.icc` ISO Uncoated Yellowish,
+`FOGRA43.icc` PSO Coated NPscreen ISO12647, `FOGRA47.icc` PSO Uncoated
+ISO12647, from <https://sources.debian.org/src/icc-profiles-free/>.
 
 ## Atkinson Hyperlegible
 

@@ -24,6 +24,12 @@ were published from the previous repository with a French interface.
   example.
 - Every PDF is accessible (PDF/UA-1): tagged, with its language and title, so
   a screen reader can read it. A document needs a title.
+- A PDF for a printer: PDF/X-4 in the printer's CMYK profile, with its bleed
+  and, if asked, crop marks. A printer is a small file in
+  `~/Documents/Tampon/printers/`, or the `.joboptions` a printer sends. Four
+  free profiles come with Tampon (FOGRA39, FOGRA30, FOGRA43, FOGRA47); others
+  go in `~/Documents/Tampon/profiles/`, named after their condition.
+- The templates write their colours in CMYK, and a link takes the text's colour.
 - Live reload in development: source, UI and templates are mounted into the
   container and the server restarts on change.
 

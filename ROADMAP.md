@@ -11,20 +11,16 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
 ## Now: print, while md2web splits its Markdown out
 
-- **Print needs**: the designer sets the page format (one format, one style
-  sheet). The client gives their printer's requirements in a printer file,
-  `key: value`, written once and named in the header
-  (`printer: offset-lyon`); an Adobe `.joboptions` a printer sends is read as
-  it is, for what print needs of it (the PDF/X version, the output profile,
-  the bleed, the marks, the images' resolution). A PDF with no printer is
-  for the screen, PDF/UA; with one, PDF/X-4 in the printer's CMYK profile.
-  Tampon carries the most common profiles and reads others from a folder of
-  `~/Documents/Tampon/`, found by the name a printer gives (`FOGRA39`); each
-  carried profile's licence is checked first. WeasyPrint writes PDF/X-4
-  with the profile as output intent, the bleed and crop marks boxed as a
-  printer reads them; one such PDF is still to pass a printer's preflight,
-  later: test PDFs with invented content only (a report, a letter, a page
+- **Print needs, left**: a printer file and the PDF/X-4 it asks are in
+  place. Left: naming the printer in the header (`printer: offset-lyon`),
+  after md2web; the images' resolution a
+  `.joboptions` gives, with the checks at the door; a printer's preflight,
+  later, on test PDFs with invented content only (a report, a letter, a page
   with a photo, a bleed and a link), through a printer's online check.
+  WeasyPrint names the output condition after the profile's description
+  ("ISO Coated v2 (basICColor)"), not the printer's (`FOGRA39`): valid with
+  the profile embedded, which it is, and a note in its code to let it be
+  chosen, to contribute upstream if a preflight minds.
 - **Checking a PDF/X**: no free validator reads PDF/X, and Tampon writes no
   general one. It keeps its own perimeter: what comes in is checked at the
   door, so what goes out stays within what it can check.
@@ -113,8 +109,8 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
 ## Open
 
-- **The interface**: set aside, as in md2web, and realigned later on the
-  file as the source. A text editor to suggest to the client, the same for
+- **The interface**: set aside, as in md2web, and realigned on the file as
+  the source at the end of the whole rework. A text editor to suggest to the client, the same for
   both projects, is to choose.
 - **Comments** in a text (`<!-- -->` or another form): decided for both
   engines at once.
@@ -139,4 +135,11 @@ in Chromium for what print asks natively (PDF/X with a CMYK output intent,
 carries it with a Python of its own, as Debian and Ubuntu package versions
 too old for PDF/X, and lets it fetch over HTTP and HTTPS only. Every PDF is
 accessible, PDF/UA, which veraPDF validates in the integration tests; it
-needs a title, so a document without one is refused.
+needs a title, so a document without one is refused. A PDF for a printer is
+PDF/X-4 in its CMYK profile, with its bleed and, if asked, crop marks: the
+client writes the printer's requirements once in `printers/`, a `key: value`
+file or the `.joboptions` a printer sends; the profile is found in
+`profiles/` by its printing condition (`FOGRA39.icc`). Tampon carries only
+profiles free to redistribute, basICColor's under Zlib: no ECI or US profile
+was found free, so the client adds those, by dropping a file. The templates
+write their colours in CMYK.

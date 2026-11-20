@@ -42,6 +42,24 @@ echo "✓ Composes a report, accessible (PDF/UA)"
 check_pdf letter "Letter test" "Partnership request"
 echo "✓ Composes a letter, accessible (PDF/UA)"
 
+# A PDF for a printer: PDF/X-4, its trim box inside a bleed box 3 mm wider.
+file=$(jq -n --rawfile md examples/report.md \
+  '{markdown: $md, template: "report", printer: "sample", meta: {title: "Print test"}}' \
+  | curl -sf -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d @- | jq -r .file)
+in_app pdfinfo -meta "/app/output/$file" | grep -q 'PDF/X-4' || fail "a printer's PDF is not PDF/X-4"
+# pdfinfo -box prints "TrimBox: x0 y0 x1 y1": the bleed box starts 3 mm (8.5 pt) further out.
+boxes=$(in_app pdfinfo -box "/app/output/$file")
+trim_x=$(awk '/^TrimBox:/ { print $2; exit }' <<< "$boxes")
+bleed_x=$(awk '/^BleedBox:/ { print $2; exit }' <<< "$boxes")
+awk -v t="$trim_x" -v b="$bleed_x" 'BEGIN { d = t - b; exit !(d > 8.4 && d < 8.6) }' \
+  || fail "a printer's PDF has no 3 mm bleed (trim $trim_x, bleed $bleed_x)"
+echo "✓ Composes for a printer: PDF/X-4 with its bleed"
+
+curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
+  -d '{"markdown": "# x", "template": "report", "printer": "nope", "meta": {"title": "x"}}' \
+  | jq -e '.error' > /dev/null
+echo "✓ Rejects an unknown printer"
+
 trap_md=$(mktemp)
 printf '# Trap\n\n<a rel="attachment" href="file:///etc/hostname">x</a>\n' > "$trap_md"
 file=$(compose "Trap" report "$trap_md" | jq -r .file)

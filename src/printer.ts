@@ -13,11 +13,15 @@ const JOB_TIMEOUT = (() => {
   return Number.isFinite(value) && value > 0 ? value : 60_000;
 })();
 
-export async function printToPdf(url: string, pdfPath: string): Promise<void> {
-  // The page and its stylesheets come over HTTP: a file:// in a text would put
-  // a file of the disk into the PDF. Every PDF is accessible: PDF/UA, tagged.
+// A PDF for the screen is accessible, PDF/UA, tagged; one for a printer is
+// PDF/X-4, in the printer's profile.
+export type Variant = "pdf/ua-1" | "pdf/x-4";
+
+export async function printToPdf(url: string, pdfPath: string, variant: Variant): Promise<void> {
+  // The page, its stylesheets and its profile come over HTTP: a file:// in a
+  // text would put a file of the disk into the PDF.
   const weasyprint = Bun.spawn(
-    [WEASYPRINT, "--allowed-protocols", "http,https", "--pdf-variant", "pdf/ua-1", url, pdfPath],
+    [WEASYPRINT, "--allowed-protocols", "http,https", "--pdf-variant", variant, url, pdfPath],
     {
       stdout: "ignore",
       stderr: "pipe",

@@ -1,0 +1,3 @@
+profile: FOGRA39
+bleed: 3mm
+marks: none

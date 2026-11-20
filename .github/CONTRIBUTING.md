@@ -106,6 +106,8 @@ template's PDF, printed from its example. See
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |
 | `templates/` | Bundled CSS Paged Media templates and fonts |
 | `examples/` | Sample Markdown documents |
+| `printers/` | Printer files, and the guide to writing them |
+| `profiles/` | Free CMYK colour profiles, named after their printing condition |
 | `test/` | Unit tests |
 | `scripts/` | Test, packaging and benchmark scripts |
 | `docker/` | Development and build images |

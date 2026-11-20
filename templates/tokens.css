@@ -43,12 +43,13 @@
   --weight-regular: 400;
   --weight-bold: 700;
 
-  /* Colors */
-  --ink: #1a1a1a;
-  --ink-muted: #666666;
+  /* Colors, in CMYK as print wants them: greys of black ink alone. */
+  --ink: device-cmyk(0 0 0 0.9);
+  --ink-muted: device-cmyk(0 0 0 0.6);
 
-  --rule-light: #dddddd;
-  --rule-strong: #999999;
+  --rule-light: device-cmyk(0 0 0 0.13);
+  --rule-strong: device-cmyk(0 0 0 0.4);
+  --tint: device-cmyk(0 0 0 0.04);
 
   /* Page margins */
   --margin-x: 2.2cm;

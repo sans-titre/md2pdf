@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { BASE, OUTPUT_DIR } from "./config";
 import { log } from "./log";
 import { printToPdf } from "./printer";
+import type { Printer } from "./printers";
 import { type Metadata, renderPage } from "./renderer";
 
 const pendingPages = new Map<string, string>();
@@ -51,13 +52,14 @@ export async function compose(
   meta: Metadata,
   filename: string | null,
   port: number,
+  printer: Printer | null = null,
 ): Promise<string> {
   mkdirSync(OUTPUT_DIR, { recursive: true });
   const output = reserveOutputFile(OUTPUT_DIR, baseName(filename, meta));
 
   try {
     log.info(`Printing ${output.name}`);
-    await printPage(renderPage(markdown, template, meta), output.path, port);
+    await printPage(renderPage(markdown, template, meta, printer), output.path, port, printer);
   } catch (err) {
     rmSync(output.path, { force: true });
     throw err;
@@ -84,11 +86,17 @@ export async function preview(
 }
 
 // The printer fetches the page from the server, so it is held until printed.
-async function printPage(html: string, path: string, port: number): Promise<void> {
+async function printPage(
+  html: string,
+  path: string,
+  port: number,
+  printer: Printer | null = null,
+): Promise<void> {
   const token = randomUUID();
   pendingPages.set(token, html);
   try {
-    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path);
+    const variant = printer ? "pdf/x-4" : "pdf/ua-1";
+    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path, variant);
   } finally {
     pendingPages.delete(token);
   }

@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Baptiste Laporte
+
+import { describe, expect, test } from "bun:test";
+import { parseJoboptions, parsePrinterFile } from "../src/printers";
+
+describe("parsePrinterFile", () => {
+  test("reads the profile, the bleed and the marks", () => {
+    const text = "profile: FOGRA39\nbleed: 3mm\nmarks: crop\n";
+    expect(parsePrinterFile(text, "offset.txt")).toEqual({
+      profile: "FOGRA39",
+      bleed: "3mm",
+      cropMarks: true,
+    });
+  });
+
+  test("refuses a line it does not know, listing the keys it takes", () => {
+    const text = "profile: FOGRA39\nbleed: 3mm\nmarks: none\npaper: coated\n";
+    expect(() => parsePrinterFile(text, "offset.txt")).toThrow(
+      'offset.txt, line 4: "paper: coated" is not a line of a printer file; it takes profile, bleed, marks',
+    );
+  });
+
+  test("refuses a missing key", () => {
+    expect(() => parsePrinterFile("profile: FOGRA39\nmarks: none\n", "offset.txt")).toThrow(
+      'offset.txt: no "bleed"; add a line "bleed: …"',
+    );
+  });
+
+  test("refuses a key written twice", () => {
+    const text = "profile: FOGRA39\nprofile: FOGRA51\nbleed: 3mm\nmarks: none\n";
+    expect(() => parsePrinterFile(text, "offset.txt")).toThrow(
+      'line 2: "profile" is written twice',
+    );
+  });
+
+  test("refuses a bleed that is not a length", () => {
+    const text = "profile: FOGRA39\nbleed: 3\nmarks: none\n";
+    expect(() => parsePrinterFile(text, "offset.txt")).toThrow('the bleed "3" is not a length');
+  });
+
+  test("refuses marks other than crop or none", () => {
+    const text = "profile: FOGRA39\nbleed: 3mm\nmarks: cross\n";
+    expect(() => parsePrinterFile(text, "offset.txt")).toThrow('marks are "crop" or "none"');
+  });
+
+  test("refuses a profile name that could not be a file name", () => {
+    const text = "profile: ../FOGRA39\nbleed: 3mm\nmarks: none\n";
+    expect(() => parsePrinterFile(text, "offset.txt")).toThrow(
+      "is not the name of a printing condition",
+    );
+  });
+});
+
+// The entries print needs, as a printer's .joboptions writes them among many others.
+const JOBOPTIONS = `<<
+  /CheckCompliance [ /PDFX4:2008 ]
+  /PDFXOutputConditionIdentifier (FOGRA39)
+  /PDFXOutputIntentProfile (Coated FOGRA39 \\(ISO 12647-2:2004\\))
+  /Namespace [ (Adobe) (InDesign) (4.0) ]
+  /AddCropMarks true
+  /BleedOffset [
+    8.50394
+    8.50394
+    8.50394
+    8.50394
+  ]
+>>`;
+
+describe("parseJoboptions", () => {
+  test("reads the printing condition, the widest bleed and the crop marks", () => {
+    expect(parseJoboptions(JOBOPTIONS, "offset.joboptions")).toEqual({
+      profile: "FOGRA39",
+      bleed: "8.50394pt",
+      cropMarks: true,
+    });
+  });
+
+  test("leaves the crop marks out when the printer does", () => {
+    const text = JOBOPTIONS.replace("/AddCropMarks true", "/AddCropMarks false");
+    expect(parseJoboptions(text, "offset.joboptions").cropMarks).toBe(false);
+  });
+
+  test("refuses a file that names no printing condition", () => {
+    const text = JOBOPTIONS.replace("/PDFXOutputConditionIdentifier (FOGRA39)", "");
+    expect(() => parseJoboptions(text, "offset.joboptions")).toThrow("names no printing condition");
+  });
+
+  test("refuses a file that gives no bleed", () => {
+    const text = JOBOPTIONS.replace(/\/BleedOffset \[[^\]]*\]/, "");
+    expect(() => parseJoboptions(text, "offset.joboptions")).toThrow("gives no bleed");
+  });
+});

@@ -18,8 +18,14 @@ export const LOG_DIR = process.env.TAMPON_LOG_DIR ?? join(homedir(), ".local", "
 
 export const BUNDLED_TEMPLATES_DIR = join(ROOT, "templates");
 export const BUNDLED_EXAMPLES_DIR = join(ROOT, "examples");
+export const BUNDLED_PRINTERS_DIR = join(ROOT, "printers");
+export const BUNDLED_PROFILES_DIR = join(ROOT, "profiles");
 export const USER_TEMPLATES_DIR = join(OUTPUT_DIR, "templates");
 export const USER_EXAMPLES_DIR = join(OUTPUT_DIR, "examples");
+export const USER_PRINTERS_DIR = join(OUTPUT_DIR, "printers");
+export const USER_PROFILES_DIR = join(OUTPUT_DIR, "profiles");
 
 export const TEMPLATES_DIR = USER_SPACE ? USER_TEMPLATES_DIR : BUNDLED_TEMPLATES_DIR;
 export const EXAMPLES_DIR = USER_SPACE ? USER_EXAMPLES_DIR : BUNDLED_EXAMPLES_DIR;
+export const PRINTERS_DIR = USER_SPACE ? USER_PRINTERS_DIR : BUNDLED_PRINTERS_DIR;
+export const PROFILES_DIR = USER_SPACE ? USER_PROFILES_DIR : BUNDLED_PROFILES_DIR;

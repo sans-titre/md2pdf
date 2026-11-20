@@ -36,7 +36,9 @@ USER_SPACE="$HOME/Documents/Tampon"
 [ -n "$(ls -A "$USER_SPACE/templates/fonts"/*.ttf 2>/dev/null)" ]
 [ -f "$USER_SPACE/examples/report.md" ]
 [ -f "$USER_SPACE/examples/letter.md" ]
-echo "✓ Templates, examples and guide seeded into ~/Documents/Tampon"
+[ -f "$USER_SPACE/printers/sample.txt" ]
+[ -f "$USER_SPACE/profiles/FOGRA39.icc" ]
+echo "✓ Templates, examples, guide, printers and profiles seeded into ~/Documents/Tampon"
 [ -w "$USER_SPACE/templates/template-report.css" ]
 echo "✓ Seeded files are writable"
 
