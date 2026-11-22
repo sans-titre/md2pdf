@@ -31,7 +31,7 @@ DATE     ?= May 2026
 AUTHOR   ?= Jane Doe
 
 .DEFAULT_GOAL := help
-.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove
+.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull
 # A "$$" in a prerequisite list is expanded only when make checks that target:
 # Docker is asked only by the targets that need it.
 .SECONDEXPANSION:
@@ -97,6 +97,39 @@ pdf: up
 		&& response=$$(compose "$(TITLE)" "$(TEMPLATE)" "$(MD)" "$(DATE)" "$(AUTHOR)") \
 		&& echo "PDF: output/$$(echo "$$response" | jq -r .file)"'
 	$(MAKE) down
+
+# ── Shared with md2web
+# make subtree pull: reader/, the code md2web reads Markdown with, brought up
+# to date from md2web's folder, FROM=<folder> when it is not next to Tampon.
+# md2web is where reader/ is written; Tampon holds it as a git subtree, added
+# the first time and pulled after, never edited here. Its history is squashed
+# to one commit, so Tampon's stays its own.
+#   reader_here       the folder, once it is in this repository
+#   branch_missing    is md2web's branch of reader/ absent from FROM?
+#   subtree_add       the command of the first time
+#   subtree_pull      the command after, with git's own message, no editor
+#   git_or_say,cmd    cmd's output kept, shown only when it fails; V=1 shows it
+FROM          ?= ../02-md2web
+READER_DIR    := reader
+READER_BRANCH := reader-split
+
+reader_here    = $(wildcard $(READER_DIR))
+branch_missing = [ -z "$$(git -C "$(FROM)" branch --list $(READER_BRANCH))" ]
+subtree_add    = git subtree add --prefix=$(READER_DIR) "$(FROM)" $(READER_BRANCH) --squash
+subtree_pull   = GIT_MERGE_AUTOEDIT=no git subtree pull --prefix=$(READER_DIR) "$(FROM)" $(READER_BRANCH) --squash
+git_or_say     = $(if $(V),$(1),out=$$($(1) 2>&1) || { echo "$$out" >&2; exit 1; })
+
+subtree: subtree-pull
+
+# The action word is a goal too: it must exist, and do nothing.
+pull:
+	@:
+
+subtree-pull:
+	@[ -e "$(FROM)/.git" ] || { echo "✗ $(FROM) is not md2web's folder: FROM=<its folder>" >&2; exit 1; }
+	@if $(branch_missing); then echo "✗ $(FROM) has no $(READER_BRANCH) branch: run make subtree split there" >&2; exit 1; fi
+	@$(call git_or_say,$(if $(reader_here),$(subtree_pull),$(subtree_add)))
+	@echo "✓ $(READER_DIR): $(if $(reader_here),brought up to date,added)"
 
 # ── Cleanup
 clean:
@@ -168,6 +201,9 @@ help:
 	@echo "Manual composition"
 	@echo "  debug        Compose MD with TEMPLATE and print server logs"
 	@echo "  pdf          Compose MD with TEMPLATE into output/"
+	@echo ""
+	@echo "Shared with md2web"
+	@echo "  subtree pull Bring reader/ up to date from md2web; FROM=<its folder>"
 	@echo ""
 	@echo "Cleanup"
 	@echo "  clean        Remove packages, generated PDFs and dependencies (keeps the download cache)"
