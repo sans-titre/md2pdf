@@ -1,0 +1,35 @@
+# Tampon (md2pdf)
+
+Turns Markdown into PDFs, for a screen and for a printer. Published as
+`sans-titre/tampon`: everything here is public.
+
+## What decides
+
+1. `../../00-foundations/md.md` (the Markdown of the ecosystem),
+   `md2pdf.md` and `pdf.md` (what a PDF owes the client and the printer):
+   the user's. Never edit them unasked.
+2. `ROADMAP.md`: what is left and what is still open.
+3. `README.md`, `.github/CONTRIBUTING.md` (checks, tests, commits, layout),
+   `templates/README.md` and `printers/`: how Tampon works today.
+
+Where they disagree, the higher one wins and the lower one is fixed.
+
+## With md2web
+
+- Tampon and md2web are run the same way: the same `make` targets, CI,
+  checks and way of testing. A tool one gains, the other follows.
+- What md2web shares (its `reader/`) is held here as a git subtree and
+  never edited here: a change is made in md2web, then pulled.
+
+## The project's rules
+
+- Nothing in a PDF comes from the engine: every word, mark and colour is the
+  client's or the template's.
+- A comment only for a behaviour the code cannot show; otherwise clear names.
+- Commits: a one-line Conventional Commits title, and a body when the why
+  is not obvious; no co-author.
+- Unit tests check input and output only. Integration tests read the PDF
+  each example gives as a person would (`poppler-utils`, veraPDF), so they
+  hold whatever engine prints it.
+- `make integration` serves on port 3000; when the installed Tampon holds
+  it, pass `HOST_PORT=3100`.

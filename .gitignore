@@ -4,5 +4,4 @@ bun.lockb
 dist/
 
 # Local agent configuration
-AGENT/
 .claude/

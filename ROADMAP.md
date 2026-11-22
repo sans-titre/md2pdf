@@ -4,7 +4,7 @@ Where Tampon goes, at a high level: each line gets detailed and chosen in a
 work session. Tampon and md2web are run the same way: the same `make`
 targets, CI, checks and way of testing.
 
-What `00-Foundations/` asks of every output: the client writes in a shared
+What `00-foundations/` asks of every output: the client writes in a shared
 base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
@@ -93,11 +93,11 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   engines at once.
 - **A box holding a list or several paragraphs**: a `:::` block of md2web
   takes inline Markdown only; to lift in the shared module, for both.
-- **Invoices** (Factur-X, `00-Foundations/pdf.md`): after the print needs.
+- **Invoices** (Factur-X, `00-foundations/pdf.md`): after the print needs.
 
 ## Out of scope for now
 
-- A text overflowing its block (`00-Foundations/pdf.md`) is not checked.
+- A text overflowing its block (`00-foundations/pdf.md`) is not checked.
 
 ## Already in place
 
