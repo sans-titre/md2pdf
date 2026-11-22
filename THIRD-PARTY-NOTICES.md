@@ -5,7 +5,7 @@ ships the following components, which keep their own licenses.
 
 | Component | Version | License | Used for |
 |---|---|---|---|
-| [marked](https://github.com/markedjs/marked) | 15.x | MIT | Markdown to HTML |
+| [markdown-it](https://github.com/markdown-it/markdown-it), with [markdown-it-footnote](https://github.com/markdown-it/markdown-it-footnote) and [markdown-it-sup](https://github.com/markdown-it/markdown-it-sup) | vendored in `reader/vendor/` | MIT; markdown-it carries entities (BSD-2-Clause), linkify-it, mdurl, punycode.js and uc.micro (MIT) | Markdown to HTML, in md2web's reader (`reader/`) |
 | [basICColor](https://www.basiccolor.de/) printing profiles | 2009 set, as Debian's `icc-profiles-free` ships it | Zlib | CMYK profiles of a printer (`profiles/`) |
 | [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Default font (`templates/fonts/`) |
 | [Bun](https://bun.com) runtime | see `docker/bun-version` | MIT, with LGPL and other components | Embedded in the compiled server of the `.deb` |
@@ -14,10 +14,48 @@ ships the following components, which keep their own licenses.
 
 Development tools (Biome, TypeScript) are not distributed.
 
-## marked
+## markdown-it and its plugins
 
-Copyright (c) 2018+, MarkedJS. Copyright (c) 2011-2018, Christopher Jeffrey.
-MIT license, reproduced below.
+The reader (`reader/`, written in md2web and held here as a git subtree) reads
+Markdown with markdown-it, and vendors it with two plugins in
+`reader/vendor/`, each with its license file. The `.deb` carries them compiled
+into the server, so their notices are reproduced here.
+
+| Component | Copyright | License |
+|---|---|---|
+| markdown-it | (c) 2014 Vitaly Puzrin, Alex Kocharin | MIT |
+| markdown-it-footnote, markdown-it-sup | (c) 2014-2015 Vitaly Puzrin, Alex Kocharin | MIT |
+| linkify-it | (c) 2015 Vitaly Puzrin | MIT |
+| mdurl | (c) 2015 Vitaly Puzrin, Alex Kocharin; its `parse` is based on Joyent's Node.js `url`, (c) Joyent, Inc. and other Node contributors | MIT |
+| punycode.js, uc.micro | (c) Mathias Bynens | MIT |
+| entities | (c) Felix Böhm | BSD-2-Clause, reproduced below |
+
+The MIT license of each is reproduced below.
+
+### entities, BSD-2-Clause
+
+Copyright (c) Felix Böhm. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this
+list of conditions and the following disclaimer in the documentation and/or
+other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## MIT license
 

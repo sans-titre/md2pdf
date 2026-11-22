@@ -34,10 +34,12 @@ Comment: CPython, built by python-build-standalone, linking libraries under
  /usr/lib/tampon/python/lib/python3.*/LICENSE.txt.
 
 Files: usr/lib/tampon/bin/tampon
-Copyright: 2026 Baptiste Laporte, marked and Bun contributors
-License: GPL-3+ and MIT
-Comment: Compiled server. Embeds marked (MIT) and the Bun runtime (MIT, with
- LGPL components such as JavaScriptCore). See
+Copyright: 2026 Baptiste Laporte, the authors of markdown-it and of the
+ packages it carries, and Bun contributors
+License: GPL-3+ and MIT and BSD-2-Clause
+Comment: Compiled server. Embeds markdown-it with two plugins (MIT), the
+ entities package (BSD-2-Clause) and the Bun runtime (MIT, with LGPL
+ components such as JavaScriptCore). See
  /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md.
 
 License: GPL-3+
@@ -71,6 +73,12 @@ License: MIT
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
+
+License: BSD-2-Clause
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the conditions of the BSD 2-Clause
+ license are met. The complete text, of the entities package, is in
+ /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md.
 
 License: Zlib
  This software is provided 'as-is', without any express or implied warranty.

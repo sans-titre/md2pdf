@@ -10,9 +10,6 @@
     "format": "biome check --write .",
     "typecheck": "tsc"
   },
-  "dependencies": {
-    "marked": "^15.0.0"
-  },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
     "@types/bun": "^1.4.4",
