@@ -45,6 +45,12 @@ Your documents and templates in `~/Documents/Tampon/` are never deleted.
 
 The PDF opens in a new tab and is saved to `~/Documents/Tampon/`.
 
+Tampon reads CommonMark, with tables, footnotes (`[^1]`) and superscripts
+(`^2^`). A footnote is printed at the foot of its page. HTML is not Markdown:
+Tampon refuses it, and anything else it does not take, telling you every
+refusal at once with the line it is on, in your system's language (English or
+French).
+
 ![The Tampon interface](docs/screenshots/interface.png)
 
 The bundled templates and examples are copied to `~/Documents/Tampon/templates/`
@@ -92,8 +98,10 @@ flowchart LR
     WeasyPrint --> Output[(~/Documents/Tampon)]
 ```
 
-- `renderer.ts` converts Markdown to HTML with [marked](https://marked.js.org/)
-  and adds the running header and footer elements.
+- `renderer.ts` reads the Markdown with the reader it shares with md2web
+  (`reader/`, built on [markdown-it](https://github.com/markdown-it/markdown-it)),
+  which refuses what Tampon does not take, and adds the running header and
+  footer elements.
 - `compose.ts` serves that page in memory, asks `printer.ts` to print it, and
   returns the PDF file name.
 - `printer.ts` runs WeasyPrint, which fetches the page and its stylesheets from
@@ -113,6 +121,7 @@ ships it with WeasyPrint and a Python of its own.
 | `TAMPON_RENDER_TIMEOUT` | `60000` | Printing timeout, in milliseconds |
 | `TAMPON_NO_BROWSER` | unset | Do not open a browser on startup |
 | `TAMPON_WEASYPRINT` | `weasyprint` | WeasyPrint command |
+| `LC_ALL`, `LC_MESSAGES`, `LANG` | unset | Language of the messages about your text: the first one set, cut to its language (`fr_FR.UTF-8` is French). English when none is set. |
 
 ## Contributing
 

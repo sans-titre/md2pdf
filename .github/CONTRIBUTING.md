@@ -38,12 +38,14 @@ The source, UI and templates are mounted into the container and the server
 restarts when a file changes, so there is no rebuild between edits:
 
 - edit `src/`: the server restarts by itself;
-- edit `ui/` or `templates/`: refresh the browser.
+- edit `ui/` or `templates/`: refresh the browser;
+- `messages/` and `reader/` are mounted too.
 
 Stop it with `make down`, or run `make dev` to keep the logs in the foreground.
 See all targets with `make help`.
 The image is built on the first `make up`. Rebuild it with `make build` after
-changing dependencies (`package.json` or `bun.lock`).
+changing dependencies (`package.json` or `bun.lock`); `make lock` writes
+`bun.lock` again after a change to `package.json`.
 
 ### Checks
 
@@ -71,6 +73,23 @@ from your browser. `make clean` removes built packages, generated PDFs and
 shows the images Tampon built on this host, and for which clone; `make docker
 remove` removes this clone's and the orphans.
 
+### The reader, shared with md2web
+
+`reader/` is the code md2web reads Markdown with, so a text means the same in
+both. It is written in md2web and held here as a git subtree: never edit it in
+Tampon, change it in md2web, where its tests are, and bring it with
+
+```bash
+make subtree pull                 # md2web is ../02-md2web
+make subtree pull FROM=<folder>   # md2web is elsewhere
+```
+
+The first run adds `reader/`, the next ones bring what is new, squashed to one
+commit so Tampon's history stays its own. The target needs md2web's
+`reader-split` branch (`make subtree split`, run in md2web) and a clean working
+tree. `make lint` and the license-header check leave `reader/` out.
+[docs/reader.md](../docs/reader.md) says how Tampon reads a text.
+
 ### Tests
 
 One file per module of `src/`, named after it: `test/renderer.test.ts` tests
@@ -94,6 +113,12 @@ prints it; that is why `src/printer.ts` has no unit test. They read it with
 printer is checked as PDF/X-4 by the rules of `test/pdfx/`: a veraPDF
 validation profile, and a policy over the features veraPDF reports.
 
+They also read what a client is told: a text with HTML and an unknown block
+is answered with each refusal and its line, and a text with a footnote gives
+a PDF whose note is at the foot of its page. `make test-deb` has the compiled
+server tell a refusal in English and in French, so the package carries the
+reader's catalogs and Tampon's `messages/`.
+
 ### Working on templates
 
 Open <http://localhost:3000/sans-titre.art/tampon/preview/report> to see a
@@ -105,6 +130,8 @@ template's PDF, printed from its example. See
 | Path | Contents |
 |---|---|
 | `src/` | Server (`server.ts`), rendering, printing and configuration |
+| `reader/` | md2web's reader, a git subtree: never edited here |
+| `messages/` | Tampon's words and sentences for what the reader refuses, one file per language |
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |
 | `templates/` | Bundled CSS Paged Media templates and fonts |
 | `examples/` | Sample Markdown documents |

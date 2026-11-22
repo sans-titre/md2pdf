@@ -9,41 +9,6 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: the text read by md2web's reader
-
-The jump. The client pastes a text in the interface, as today, and gets the
-same PDF, read by the code md2web reads with; what Tampon does not take is
-told in a sentence naming its line, every refusal at once. The real case:
-`examples/report.md`, with its table, and `examples/letter.md`; a `<br>` or
-an unknown `::: box` refused.
-
-- **In md2web**, on a branch of its own, with its rules and its tests:
-  `reader/` offers extensions borrowed from an existing flavour as options,
-  each engine turning its own on in one place; what an engine does not turn
-  on, it refuses, never reads another way. Tampon's: GFM tables, `[^1]`
-  footnotes, `^…^` superscripts. The reader's sentences take each engine's
-  words: md2web's "site" and "theme", Tampon's "document" and "template".
-  `read` and `inline` collect their refusals as `header()` does, so a text
-  says every one at once; built once md2web is free, on a branch of its
-  `main`, merged on the user's word, then split again. Quattro's snapshot
-  does not move.
-- **In Tampon**: `reader/` held as a git subtree, never edited here, brought
-  by `make subtree pull`, as md2web's sites hold it; `marked` goes. HTML is
-  refused, with no exception and one message: the engine never guesses which
-  tag was meant. A `[^1]` list at the end becomes WeasyPrint's
-  `float: footnote` at its call's place: at the foot of its page, numbered
-  across pages. The refusals are shown by the current interface, in the
-  system's language.
-- **The proof**: each example gives the same PDF as with `marked`, its pages
-  drawn alike; the integration tests read the refusals a client gets.
-- **Left out**: the page break, its form chosen on a real case; the header
-  in the text, which comes with the template as a folder that declares its
-  keys.
-- **Shared out**: the boundary between the reader and the engines written
-  first as a spec in `docs/` (Draft) by the main agent; then a Sonnet
-  subagent for md2web's part, one for Tampon's; review, `make` targets and
-  report by the main agent.
-
 ## Print, left
 
 - **Print needs, left**: a printer file and the PDF/X-4 it asks are in
@@ -99,13 +64,12 @@ folder declares the keys the header gives.
   format is a template: an A4 and an A5 letter are two folders. A template
   is shared by copying its folder, with nothing to register. Its files can
   be laid out before; reading its declaration waits on the shared module.
-- **Messages for the client**: Tampon is a command, as md2web's engine is
-  (`tampon letter.md`), its refusals sentences or, with `--json`, md2web's
-  lines of data. What is wrong in a text is said to whoever wrote it, naming
-  the line, every refusal at once, from the shared module's catalogs, in the
-  system's language: the writer's, not the document's (for md2web too). A
-  broken template is the designer's error, said as such to the client; the
-  log stays the developer's.
+- **Messages for the client**: the interface already tells a refused text's
+  refusals, each with its line. Left: Tampon as a command, as md2web's engine
+  is (`tampon letter.md`), telling them as sentences or, with `--json`, as the
+  lines of data the interface gets (`told`); the language is the writer's, not
+  the document's (for md2web too). A broken template is the designer's error,
+  said as such to the client; the log stays the developer's.
 
 ## Open
 
@@ -117,6 +81,13 @@ folder declares the keys the header gives.
 - **A box holding a list or several paragraphs**: a `:::` block of md2web
   takes inline Markdown only; to lift in the shared module, for both.
 - **Invoices** (Factur-X, `00-foundations/pdf.md`): after the print needs.
+- **A preview whose example is refused**: `/preview/<template>` answers a
+  failure when the template's own example is refused; tell it as a compose does.
+- **One answer for the door and the reader**: a character no font draws (for a
+  printer) and a refusal of the reader are told in two answers; tell them
+  together.
+- **The interface and `told`**: each refusal comes with its line as data; the
+  interface could point at that line in the text box.
 
 ## Out of scope for now
 
@@ -162,3 +133,16 @@ them), every character of the text drawn by them (logged for the screen,
 refused for a printer), its colours in CMYK for a printer (an RGB one is the
 designer's error), a printer's profile a CMYK output one; read by Tampon
 itself, from the OpenType and ICC specifications, with no dependency.
+
+The text a client pastes is read by md2web's reader, which Tampon holds as a
+git subtree (`reader/`, brought by `make subtree pull`, never edited here):
+CommonMark through markdown-it, with tables, footnotes and superscripts, each
+borrowed from an existing flavour and turned on in one place. HTML is refused,
+with no exception and one message, and so is a `:::` block or an image's
+`{…}`, as no template declares any yet. Every refusal of a text is told at
+once, one per line, naming its line, in Tampon's words (a template, a
+document) and in the system's language (`messages/`, English and French); the
+interface shows them as it shows any error and the answer carries them as
+data. A footnote is set at the foot of its page, numbered across pages, in a
+PDF that stays accessible. The examples give the same pages as before the
+change. `docs/reader.md` is how Tampon reads a text.

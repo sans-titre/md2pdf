@@ -36,6 +36,11 @@ were published from the previous repository with a French interface.
   printer's profile must be a CMYK output profile.
 - Live reload in development: source, UI and templates are mounted into the
   container and the server restarts on change.
+- Tables, footnotes (`[^1]`) and superscripts (`^2^`) in a text. A footnote is
+  printed at the foot of its page, numbered across pages, in an accessible PDF.
+- A text Tampon does not take is refused with a sentence that names its line,
+  every refusal told at once, in the language of the system (English or
+  French). The interface shows them one per line.
 
 ### Changed
 
@@ -43,6 +48,9 @@ were published from the previous repository with a French interface.
   files are named `template-<name>.css`, and the shared files are `tokens.css`
   and `base.css`.
 - Environment variables are prefixed with `TAMPON_`.
+- Markdown is read by the reader Tampon shares with md2web (CommonMark, through
+  markdown-it) instead of marked. HTML in a text is refused, with no
+  exception.
 - A PDF no longer carries the name "Tampon" in its header and footer: nothing
   in a document comes from the engine.
 - PDFs are printed by WeasyPrint instead of Paged.js in Chromium. The `.deb`

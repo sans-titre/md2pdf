@@ -19,7 +19,8 @@ Where they disagree, the higher one wins and the lower one is fixed.
 - Tampon and md2web are run the same way: the same `make` targets, CI,
   checks and way of testing. A tool one gains, the other follows.
 - What md2web shares (its `reader/`) is held here as a git subtree and
-  never edited here: a change is made in md2web, then pulled.
+  never edited here: a change is made in md2web, then pulled with
+  `make subtree pull`. `docs/reader.md` says how Tampon reads a text.
 
 ## The project's rules
 

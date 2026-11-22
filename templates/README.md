@@ -40,7 +40,8 @@ Every document has the same structure, whatever the template:
   <div class="running-date">Date</div>
   <div class="running-author">Author</div>
   <div class="document-body">
-    <!-- the rendered Markdown: h1-h6, p, ul, ol, table, blockquote, pre, hr... -->
+    <!-- the rendered Markdown: h1-h6, p, ul, ol, table, blockquote, pre, hr,
+         sup, and a span.footnote inside the paragraph that calls a note... -->
   </div>
 </body>
 ```
@@ -50,13 +51,22 @@ into running headers and footers with `position: running(...)` and places them
 in the page margins with `content: element(...)` inside `@page`. Override those
 rules after the imports to move or restyle them.
 
+## Footnotes
+
+A note's text sits where it is called, in a `span.footnote`. `base.css` gives
+it `float: footnote`, so WeasyPrint sets it at the foot of its page, numbered
+across the document. To restyle it, override `.footnote`,
+`.footnote::footnote-call` (the number in the text), `.footnote::footnote-marker`
+(the number before the note) and `@page { @footnote { … } }` (the area the notes
+sit in) after the imports.
+
 ## Shared files
 
 - **`tokens.css`**: fonts, sizes, colors and margins as CSS variables
   (`--size-body`, `--margin-x`…). Changing a value here updates every template
   that imports it.
-- **`base.css`**: page setup, running headers and footers, tables, lists, code
-  and rules.
+- **`base.css`**: page setup, running headers and footers, tables, lists, code,
+  footnotes and rules.
 - **`fonts/`**: font files. Add one, then declare it with `@font-face` (see
   `tokens.css`). Paths are relative to this folder: `url("fonts/MyFont.ttf")`.
 
