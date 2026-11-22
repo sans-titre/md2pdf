@@ -90,7 +90,9 @@ template's (another is a fallback for a character the template's font lacks).
 They check the PDF, not how it is printed, so they hold whatever engine
 prints it; that is why `src/printer.ts` has no unit test. They read it with
 `poppler-utils`, in the app image, and have it validated as an accessible PDF
-(PDF/UA) by veraPDF, whose image `docker/verapdf-image` pins.
+(PDF/UA) by veraPDF, whose image `docker/verapdf-image` pins. A PDF for a
+printer is checked as PDF/X-4 by the rules of `test/pdfx/`: a veraPDF
+validation profile, and a policy over the features veraPDF reports.
 
 ### Working on templates
 

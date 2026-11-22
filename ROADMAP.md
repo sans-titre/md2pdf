@@ -21,34 +21,13 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   ("ISO Coated v2 (basICColor)"), not the printer's (`FOGRA39`): valid with
   the profile embedded, which it is, and a note in its code to let it be
   chosen, to contribute upstream if a preflight minds.
-- **Checking a PDF/X**: no free validator reads PDF/X, and Tampon writes no
-  general one. It keeps its own perimeter: what comes in is checked at the
-  door, so what goes out stays within what it can check.
-  - At the door, left: a client's images (a format it reads, enough
-    resolution for the printed size, the one a `.joboptions` gives),
-    which come with the file as the source, after md2web.
-  - A photo goes into the PDF as it is: an RGB one stays RGB, its sRGB
-    profile dropped, which a PDF/X with a CMYK profile refuses. Tampon
-    converts it to the printer's CMYK before printing, with lcms (which
-    WeasyPrint already brings through Pillow): it then lands right.
-  - Out, in the tests and the CI, not in the `.deb`: veraPDF, open and
-    already the reference, which validates every PDF/UA already, reads the
-    PDF/X rules as a validation profile or a policy of its own, on its
-    reading of the PDF.
-  - The rules come from the standard, as the Library of Congress sums up
-    ISO 15930 (<https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml>):
-    an output intent with its ICC profile embedded; a trim box, and a bleed
-    box around it; every font and image embedded; the trapping status
-    stated; XMP naming PDF/X-4, with its dates, title and document and
-    version ids, the Info dictionary agreeing with it; no colour outside the
-    output intent; no encryption, form, JavaScript, embedded file or
-    external content; no annotation in the print area. WeasyPrint's PDF/X-4
-    meets each one; a link in a text is an annotation, to check.
-  - The thresholds a press adds on top (images' resolution, total ink, the
-    thinnest line, the smallest text) are the Ghent Workgroup's, which
-    printers' preflights apply, and its specifications are for members
-    only: they come from the printer's file instead (a `.joboptions` gives
-    the images' resolution).
+- **Checking a PDF/X, left**: a client's images at the door (a format it
+  reads, enough resolution for the printed size, the one a `.joboptions`
+  gives), which come with the file as the source, after md2web; a photo
+  converted to the printer's CMYK before printing, with lcms (which
+  WeasyPrint brings through Pillow), as an RGB one stays RGB, which PDF/X
+  refuses. A link in a text is an annotation in the print area, which the
+  rules veraPDF reads leave aside: a printer's preflight says.
 - **Warned or refused**: a print check (an image too coarse for its printed
   size, a character the template's font lacks) warns in a PDF for the
   screen and refuses in one for a printer, as md2web's preview warns and its
@@ -140,7 +119,21 @@ file or the `.joboptions` a printer sends; the profile is found in
 `profiles/` by its printing condition (`FOGRA39.icc`). Tampon carries only
 profiles free to redistribute, basICColor's under Zlib: no ECI or US profile
 was found free, so the client adds those, by dropping a file. The templates
-write their colours in CMYK. At the door, before composing: a template's
+write their colours in CMYK. No free validator reads PDF/X, and Tampon writes
+no general one: it keeps its own perimeter, checking what comes in so what
+goes out stays within what it can check. Its PDF/X-4 is read by veraPDF in
+the integration tests, on the rules of the standard as the Library of
+Congress sums up ISO 15930
+(<https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml>):
+`test/pdfx/profile.xml`, a validation profile, for what veraPDF sees of the
+content (no colour outside the CMYK output intent, fonts embedded, no
+encryption or embedded file); `test/pdfx/policy.sch`, a policy, for the
+features it reports (the output intent's embedded profile, the trim box
+inside the bleed box, the trapping key, the XMP naming PDF/X-4 with its
+dates, title and ids). The thresholds a press adds (images' resolution,
+total ink, the thinnest line, the smallest text) are the Ghent Workgroup's,
+for members only: they come from the printer's file. At the door, before
+composing: a template's
 fonts (TrueType or OpenType, in its folder, a licence that lets a PDF embed
 them), every character of the text drawn by them (logged for the screen,
 refused for a printer), its colours in CMYK for a printer (an RGB one is the

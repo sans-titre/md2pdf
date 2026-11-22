@@ -16,7 +16,18 @@ in_app() { docker exec tampon-dev "$@"; }
 
 # veraPDF, the reference validator of PDF/UA, reads the PDFs in output/.
 VERAPDF_IMAGE=$(cat docker/verapdf-image)
-verapdf() { docker run --rm -v "$PWD/output":/data:ro "$VERAPDF_IMAGE" "$@"; }
+verapdf() { docker run --rm -v "$PWD/output":/data:ro -v "$PWD/test/pdfx":/pdfx:ro "$VERAPDF_IMAGE" "$@"; }
+
+# PDF/X-4 as Tampon checks it: veraPDF's validation profile for what it sees
+# of the content, its policy for the features it reports (test/pdfx/).
+check_pdfx() { # file
+  local report
+  report=$(verapdf -p /pdfx/profile.xml --policyfile /pdfx/policy.sch \
+    --extract informationDict,metadata,outputIntent,iccProfile,page --format xml "/data/$1")
+  grep -q 'isCompliant="true"' <<< "$report" || fail "$1: breaks a PDF/X-4 rule of test/pdfx/profile.xml"
+  grep -A2 '<policyReport' <<< "$report" | grep -q 'failedChecks="0"' \
+    || fail "$1: breaks a PDF/X-4 rule of test/pdfx/policy.sch"
+}
 
 # What a person reads in a composed PDF, whatever engine printed it.
 check_pdf() { # template title body_line
@@ -53,7 +64,8 @@ trim_x=$(awk '/^TrimBox:/ { print $2; exit }' <<< "$boxes")
 bleed_x=$(awk '/^BleedBox:/ { print $2; exit }' <<< "$boxes")
 awk -v t="$trim_x" -v b="$bleed_x" 'BEGIN { d = t - b; exit !(d > 8.4 && d < 8.6) }' \
   || fail "a printer's PDF has no 3 mm bleed (trim $trim_x, bleed $bleed_x)"
-echo "✓ Composes for a printer: PDF/X-4 with its bleed"
+check_pdfx "$file"
+echo "✓ Composes for a printer: PDF/X-4 with its bleed, as veraPDF reads it"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "# x", "template": "report", "printer": "nope", "meta": {"title": "x"}}' \
