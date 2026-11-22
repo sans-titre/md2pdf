@@ -82,13 +82,60 @@ curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   || fail "a missing character passes into a PDF for a printer"
 echo "✓ Refuses a character the template's fonts lack, for a printer only"
 
-trap_md=$(mktemp)
-printf '# Trap\n\n<a rel="attachment" href="file:///etc/hostname">x</a>\n' > "$trap_md"
-file=$(compose "Trap" report "$trap_md" | jq -r .file)
-rm -f "$trap_md"
-in_app pdfdetach -list "/app/output/$file" | grep -q '^0 embedded files' \
-  || fail "a file of the disk was put into the PDF"
-echo "✓ Puts no file of the disk into a PDF"
+# HTML in a text could ask for a file of the disk to be put into the PDF
+# (<a rel="attachment" href="file:///…">): the reader refuses it at the door.
+trap_md=$(printf '# Trap\n\n<a rel="attachment" href="file:///etc/hostname">x</a>\n')
+trapped=$(jq -n --arg md "$trap_md" '{markdown: $md, template: "report", meta: {title: "Trap"}}' \
+  | curl -s -w '\n%{http_code}' -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d @-)
+[ "$(tail -n 1 <<< "$trapped")" = 400 ] || fail "a text with an attachment link in HTML is not refused"
+head -n -1 <<< "$trapped" | jq -e '.error | contains("is HTML")' > /dev/null \
+  || fail "an attachment link in HTML is refused, but not as HTML"
+echo "✓ Refuses the HTML that would put a file of the disk into a PDF"
+
+# A text the reader refuses: every refusal at once, one per line, each with its
+# line, as sentences and as data, and no PDF made. The dev server speaks
+# English: its container sets no locale.
+refused_md=$(printf '# Refused\n\nOne<br>two\n\n::: box\nhello\n:::\n')
+pdfs_before=$(find output -name '*.pdf' | wc -l)
+refusal=$(jq -n --arg md "$refused_md" '{markdown: $md, template: "report", meta: {title: "Refused"}}' \
+  | curl -s -w '\n%{http_code}' -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d @-)
+[ "$(tail -n 1 <<< "$refusal")" = 400 ] || fail "a text with HTML is not answered 400"
+head -n -1 <<< "$refusal" | jq -e '
+  (.error | split("\n")) as $lines
+  | ($lines | length) == 2
+  and ($lines[0] | test("^Your text, line 3: \"<br>\" is HTML"))
+  and ($lines[1] | test("^Your text, line 5: \"::: box\" does not exist; this template has no"))
+  and (.told | map(.line)) == [3, 5]' > /dev/null \
+  || fail "a refused text does not tell the <br> and the unknown box, each with its line"
+[ "$(find output -name '*.pdf' | wc -l)" = "$pdfs_before" ] || fail "a refused text left a PDF"
+echo "✓ Tells every refusal of a text at once, each with its line"
+
+# A footnote stands at the foot of its page and is numbered across the pages;
+# the PDF stays accessible. Sixty paragraphs push the second call onto a later page.
+notes_md=$(mktemp)
+{
+  printf '# Notes\n\nFirst call[^1].\n\n'
+  for n in $(seq 1 60); do printf 'Filler paragraph %s.\n\n' "$n"; done
+  printf 'Second call[^2].\n\n[^1]: The first note, by Jane Doe.\n\n[^2]: The second note, see example.org.\n'
+} > "$notes_md"
+file=$(compose "Notes test" report "$notes_md" | jq -r .file)
+rm -f "$notes_md"
+# The pages of a PDF as pdftotext writes them, cut at its form feeds.
+page_with() { in_app pdftotext -layout "/app/output/$file" - | awk -v RS='\f' -v t="$1" 'index($0, t) { print NR; exit }'; }
+page_text() { in_app pdftotext -layout "/app/output/$file" - | awk -v RS='\f' -v p="$1" 'NR == p'; }
+first=$(page_with "First call")
+second=$(page_with "Second call")
+[ "$second" -gt "$first" ] || fail "the two calls are on one page"
+page_text "$first" | grep -q '^ *1\. The first note' || fail "the first note is not at the foot of its page"
+if page_text "$first" | grep -q 'The second note'; then fail "the second note is on the first call's page"; fi
+page_text "$second" | grep -q '^ *2\. The second note' || fail "the second note is not numbered 2 at the foot of its page"
+if page_text "$second" | grep -q 'The first note'; then fail "the first note is on the second call's page"; fi
+# The foot: after the last line of the body on that page.
+page_text "$second" | awk '/Filler paragraph|Second call/ { body = NR } /The second note/ { note = NR } END { exit !(note > body) }' \
+  || fail "the second note is not under the body of its page"
+verapdf --flavour ua1 --format text "/data/$file" | grep '^PASS' > /dev/null \
+  || fail "a PDF with footnotes is not an accessible PDF (PDF/UA)"
+echo "✓ Puts a footnote at the foot of its page, numbered across pages, accessible (PDF/UA)"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "", "template": "report", "meta": {}}' | jq -e '.error' > /dev/null

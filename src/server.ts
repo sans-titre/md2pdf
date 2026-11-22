@@ -4,11 +4,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { file, serve } from "bun";
+import { Refusal, speak } from "../reader/index.js";
 import { seedUserSpace } from "./bootstrap";
 import { checkFonts, missingCharacters, rgbColours } from "./checks";
 import { compose, getPrintPage, preview } from "./compose";
 import { BASE, EXAMPLES_DIR, OUTPUT_DIR, PROFILES_DIR, TEMPLATES_DIR, UI_DIR } from "./config";
 import { checkRequest } from "./guard";
+import { systemLanguage } from "./language";
 import { log } from "./log";
 import { listPrinters, type Printer, PrinterError, readPrinter } from "./printers";
 import type { Metadata } from "./renderer";
@@ -177,6 +179,11 @@ async function handle(req: Request, port: number): Promise<Response> {
       log.info(`Ready: ${output}`);
       return Response.json({ file: output });
     } catch (err) {
+      // What the client wrote and the reader does not take: all of it, told
+      // once, for them to fix; not a failure of Tampon, so not in the log.
+      if (err instanceof Refusal) {
+        return Response.json({ error: err.message, told: err.told }, { status: 400 });
+      }
       log.error("Compose failed:", err);
       return Response.json({ error: String(err) }, { status: 500 });
     }
@@ -236,6 +243,8 @@ if (!process.env.PORT && OPEN_BROWSER) {
   }
 }
 
+// The reader tells what is wrong in a text in the language of the system.
+speak(systemLanguage());
 seedUserSpace();
 
 const server = start();

@@ -160,6 +160,36 @@ hr {
   margin: 1.5em 0;
 }
 
+/* Footnotes: the text of a note sits at its call in the Markdown, and print
+   puts it at the foot of its page, numbered across the document. */
+
+.footnote {
+  float: footnote;
+  font-size: var(--size-caption);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.footnote::footnote-call {
+  content: counter(footnote);
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.footnote::footnote-marker {
+  content: counter(footnote) ". ";
+  font-weight: var(--weight-bold);
+}
+
+@page {
+  @footnote {
+    margin-top: 1em;
+    padding-top: 0.5em;
+    border-top: 0.5pt solid var(--rule-light);
+  }
+}
+
 /* Emphasis */
 
 strong {

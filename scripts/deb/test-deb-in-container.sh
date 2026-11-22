@@ -59,6 +59,19 @@ curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "", "template": "report"}' | jq -e '.error' > /dev/null
 echo "✓ Rejects empty content"
 
+# The compiled server holds the reader's catalogs in itself and finds Tampon's
+# own, with the words and the name of the pasted text, in share/messages.
+refusal() { # the error told for a text with HTML and an unknown block
+  curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
+    -d '{"markdown": "One<br>two\n\n::: box\nhello\n:::", "template": "report", "meta": {"title": "x"}}' \
+    | jq -re .error
+}
+[ -f /usr/lib/tampon/share/messages/en.json ] && [ -f /usr/lib/tampon/share/messages/fr.json ]
+english=$(refusal)
+grep -q "^Your text, line 1: \"<br>\" is HTML" <<< "$english"
+grep -q "this template has no" <<< "$english"
+echo "✓ Tells a refused text in English, with Tampon's words"
+
 # Without TAMPON_NO_BROWSER, as when launched from the desktop menu.
 tampon > /tmp/tampon2.log 2>&1
 grep -q "already running" /tmp/tampon2.log
@@ -68,11 +81,17 @@ echo "✓ A second launch reuses the running instance"
 echo "/* user-edit */" >> "$USER_SPACE/templates/template-report.css"
 kill "$SERVER_PID" 2>/dev/null || true
 wait "$SERVER_PID" 2>/dev/null || true
-TAMPON_NO_BROWSER=1 tampon > /tmp/tampon3.log 2>&1 &
+TAMPON_NO_BROWSER=1 LANG=fr_FR.UTF-8 tampon > /tmp/tampon3.log 2>&1 &
 SERVER_PID=$!
 wait_for_server 30 0.5
 grep -q "user-edit" "$USER_SPACE/templates/template-report.css"
 echo "✓ Seeding does not overwrite user edits"
+
+# This server was started in French: the system's language.
+french=$(refusal)
+grep -q "^Votre texte, ligne 1" <<< "$french"
+grep -q "ce modèle n'a aucun bloc" <<< "$french"
+echo "✓ Tells a refused text in the system's language, French, with Tampon's words"
 
 echo "— uninstalling"
 kill "$SERVER_PID" 2>/dev/null || true

@@ -48,7 +48,7 @@ LIB="$DEB/usr/lib/tampon"
 mkdir -p "$DEB/DEBIAN" "$DEB/usr/bin" "$LIB/bin" "$LIB/share"
 
 cp "$BUILD/tampon-bin" "$LIB/bin/tampon"
-cp -r ui templates examples printers profiles "$LIB/share/"
+cp -r ui templates examples printers profiles messages "$LIB/share/"
 chmod 755 "$LIB/bin/tampon"
 
 echo "— installing WeasyPrint"

@@ -54,12 +54,14 @@ export async function compose(
   port: number,
   printer: Printer | null = null,
 ): Promise<string> {
+  // A text the reader refuses throws here, before a file is reserved.
+  const page = renderPage(markdown, template, meta, printer);
   mkdirSync(OUTPUT_DIR, { recursive: true });
   const output = reserveOutputFile(OUTPUT_DIR, baseName(filename, meta));
 
   try {
     log.info(`Printing ${output.name}`);
-    await printPage(renderPage(markdown, template, meta, printer), output.path, port, printer);
+    await printPage(page, output.path, port, printer);
   } catch (err) {
     rmSync(output.path, { force: true });
     throw err;

@@ -3,3 +3,7 @@ coverage = true
 
 # The floor a file must reach, it goes up with the tests and never down.
 coverageThreshold = 0
+
+# reader/ is md2web's, held as a subtree and tested there: the coverage here
+# is of Tampon's own code.
+coveragePathIgnorePatterns = ["reader/**"]
