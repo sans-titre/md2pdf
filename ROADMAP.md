@@ -23,7 +23,10 @@ an unknown `::: box` refused.
   on, it refuses, never reads another way. Tampon's: GFM tables, `[^1]`
   footnotes, `^…^` superscripts. The reader's sentences take each engine's
   words: md2web's "site" and "theme", Tampon's "document" and "template".
-  Quattro's snapshot does not move.
+  `read` and `inline` collect their refusals as `header()` does, so a text
+  says every one at once; built once md2web is free, on a branch of its
+  `main`, merged on the user's word, then split again. Quattro's snapshot
+  does not move.
 - **In Tampon**: `reader/` held as a git subtree, never edited here, brought
   by `make subtree pull`, as md2web's sites hold it; `marked` goes. HTML is
   refused, with no exception and one message: the engine never guesses which

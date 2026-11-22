@@ -96,7 +96,22 @@ boundary test follows: the reader imports its own files, its catalogs
 included, and `node:fs` and `node:path`; `refusal.js` alone touches the
 disk, for an engine's catalogs and a refusal's line.
 
-## 5. In Tampon
+## 5. Every refusal of a text at once
+
+**The need.** `read` throws at the first refusal: a text with a `<br>`, a
+`<b>` and an unknown `::: box` tells the `<br>` alone. The jump promises the
+client every refusal at once.
+
+**What.** `read` and `inline` take `noted`, a list, in their options, as
+`header(text, file, keys, noted)` does: each piece of the text (a stretch of
+prose, a `:::` block) is read under `noting`, and inside a piece each check
+(HTML, an image in a sentence, an extension, a note, a fence) adds its
+refusal and goes on. The engine then throws `together(noted)`. Without
+`noted`, the first refusal is thrown as today, so md2web reads as it does and
+Quattro's snapshot does not move. unified's vfile and markdownlint do the
+same: every message of a file, collected, then told.
+
+## 6. In Tampon
 
 - **The subtree.** `reader/` is added once by `git subtree add` from
   md2web's `reader-split` branch, then brought by `make subtree pull`
@@ -117,7 +132,7 @@ disk, for an engine's catalogs and a refusal's line.
 - **The language.** The system's: the first of `LC_ALL`, `LC_MESSAGES`,
   `LANG` that is set, cut to its language (`fr_FR.UTF-8` → `fr`), handed to
   `speak` once at start; English when none is set or no catalog has it.
-- **The client.** A refused text answers `400` with `error`, every refusal
+- **The client.** A refused text, read with `noted`, answers `400` with `error`, every refusal
   at once, one per line, and `told`, the same as data. The interface shows
   `error` as it shows an error today, its lines kept.
 - **Footnotes on paper.** `base.css` gives `.footnote` WeasyPrint's
@@ -125,7 +140,7 @@ disk, for an engine's catalogs and a refusal's line.
   call and the note's number drawn by `::footnote-call` and
   `::footnote-marker`. The PDF stays PDF/UA, which veraPDF checks.
 
-## 6. The proof
+## 7. The proof
 
 - **Same PDF.** Before `marked` goes, each example (`report.md`,
   `letter.md`) is composed for the screen and for a printer; after, again;
