@@ -31,7 +31,7 @@ DATE     ?= May 2026
 AUTHOR   ?= Jane Doe
 
 .DEFAULT_GOAL := help
-.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull
+.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull lock
 # A "$$" in a prerequisite list is expanded only when make checks that target:
 # Docker is asked only by the targets that need it.
 .SECONDEXPANSION:
@@ -54,6 +54,11 @@ dev:
 	@mkdir -p output
 	@echo "Tampon running at $(APP_URL)"
 	$(COMPOSE) up
+
+# After a change of package.json: bun.lock written again, by the bun of the
+# image, as make lint reads it (--frozen-lockfile).
+lock:
+	$(BUN_RUN) "bun install --silent"
 
 # ── Quality
 lint:
@@ -182,6 +187,7 @@ help:
 	@echo "  up           Start Tampon in the background"
 	@echo "  down         Stop Tampon"
 	@echo "  dev          Start Tampon in the foreground with live logs"
+	@echo "  lock         Write bun.lock again after a change of package.json"
 	@echo ""
 	@echo "Quality"
 	@echo "  lint         Check license headers, code style (Biome) and types"
