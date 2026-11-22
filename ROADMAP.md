@@ -9,7 +9,39 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: print, while md2web splits its Markdown out
+## Now: the text read by md2web's reader
+
+The jump. The client pastes a text in the interface, as today, and gets the
+same PDF, read by the code md2web reads with; what Tampon does not take is
+told in a sentence naming its line, every refusal at once. The real case:
+`examples/report.md`, with its table, and `examples/letter.md`; a `<br>` or
+an unknown `::: box` refused.
+
+- **In md2web**, on a branch of its own, with its rules and its tests:
+  `reader/` offers extensions borrowed from an existing flavour as options,
+  each engine turning its own on in one place; what an engine does not turn
+  on, it refuses, never reads another way. Tampon's: GFM tables, `[^1]`
+  footnotes, `^…^` superscripts. The reader's sentences take each engine's
+  words: md2web's "site" and "theme", Tampon's "document" and "template".
+  Quattro's snapshot does not move.
+- **In Tampon**: `reader/` held as a git subtree, never edited here, brought
+  by `make subtree pull`, as md2web's sites hold it; `marked` goes. HTML is
+  refused, with no exception and one message: the engine never guesses which
+  tag was meant. A `[^1]` list at the end becomes WeasyPrint's
+  `float: footnote` at its call's place: at the foot of its page, numbered
+  across pages. The refusals are shown by the current interface, in the
+  system's language.
+- **The proof**: each example gives the same PDF as with `marked`, its pages
+  drawn alike; the integration tests read the refusals a client gets.
+- **Left out**: the page break, its form chosen on a real case; the header
+  in the text, which comes with the template as a folder that declares its
+  keys.
+- **Shared out**: the boundary between the reader and the engines written
+  first as a spec in `docs/` (Draft) by the main agent; then a Sonnet
+  subagent for md2web's part, one for Tampon's; review, `make` targets and
+  report by the main agent.
+
+## Print, left
 
 - **Print needs, left**: a printer file and the PDF/X-4 it asks are in
   place. Left: naming the printer in the header (`printer: offset-lyon`),
@@ -34,28 +66,16 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   send refuses. Kept light: no mode of its own, a PDF is for a printer when
   the client gives a printer's requirements.
 
-## After md2web: the Markdown is the whole document
+## Next: the Markdown is the whole document
 
-- **One Markdown with md2web, read by the same code**: waits on md2web, and
-  nothing of it is coded here before. md2web first splits out of its engine
-  a module that both read with: CommonMark through markdown-it, the header's
-  `key: value`, the `:::` and `{…}` layer, an image's line, the refusals and
-  their messages. Tampon holds it as a git subtree, never edited here, as
-  md2web's sites hold its engine; `marked` goes.
-  - Each engine prepares its own files: md2web an image for a screen, Tampon
-    for paper (full resolution, enough for its printed size).
-  - On top of the base, each engine turns on extensions borrowed from an
-    existing flavour, never invented, listed in one place per engine: the
-    module offers them as options. What an engine does not turn on, it
-    refuses, never reads another way. Print turns on GFM tables, `[^1]`
-    footnotes, `^…^` superscripts and a page break (its form to choose); a
-    video is refused. A `[^1]` list at the end becomes WeasyPrint's
-    `float: footnote` at its call's place: at the foot of its page, numbered
-    across pages.
-  - HTML is refused, with no exception and one message: the engine never
-    guesses which tag was meant.
-  - A language's non-breaking spaces (before `; : ! ?`, inside « », between
-    a number and its unit) are the engine's, with no syntax.
+The header in the text and the template as a folder go together: the
+folder declares the keys the header gives.
+
+- **What stays of the reading**: each engine prepares its own files, md2web
+  an image for a screen, Tampon for paper (full resolution, enough for its
+  printed size); a video is refused. A page break, its form to choose. A
+  language's non-breaking spaces (before `; : ! ?`, inside « », between a
+  number and its unit) are the engine's, with no syntax.
 - **The `.md` is the source, whole**: the client writes a `.md` file in the
   text editor of their system, as in md2web, and Tampon composes it. The
   header names the template and gives what it asks for (`template: letter`,
