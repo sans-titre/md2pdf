@@ -51,9 +51,26 @@ without HTML compose from their `.md` and images. The memo is the client's
 and not to be shared: it never enters this repository, and each jump is tried
 on it by hand.
 
-**Next jump**: `:::` blocks holding paragraphs, headings, tables and images
-(md2web's `:::` takes inline Markdown only, to lift in the shared module for
-both), declared in a template's `bricks/`, with a figure's caption shown.
+**The jump: the booklet.** For Sans Titre's booklets, the DEV1 memo first
+and the next one after: a `.md` with no HTML, the `livret` template, one
+`md2pdf` command, no script, no image encoded by hand, no retouch of the PDF.
+
+- A `:::` box holds Markdown blocks (paragraphs, headings, lists, tables,
+  images, notes called inside it): its brick declares `"text": "markdown"`.
+  No box inside a box. Written in md2web's `reader/`.
+- A template's `bricks/` declares its boxes. An image with a caption is a
+  figure, its caption shown. A contents box is followed by the text's main
+  headings, linked, the template numbering their pages.
+- The `livret` template, nothing in it the memo's own: a cover, the contents,
+  `note`, `lumiere` and `nuit` boxes, error sheets, a form, running heads and
+  footers. WeasyPrint draws no CSS filter, so a figure on a dark page sits on
+  a light card. Its starter is invented.
+- `make same-text`: two texts compared with their markup removed, tested on
+  invented texts.
+- By hand, outside the repository: `memo-dev1-v1.2.md` written from the v1.1,
+  the same text in another syntax, checked by `make same-text`;
+  `memo-dev1-v1.2.pdf` made by `md2pdf` and compared page by page with the
+  v1.1.
 
 - **What stays of the reading**: each engine prepares its own files, md2web
   an image for a screen, Tampon for paper (full resolution, enough for its
