@@ -97,11 +97,20 @@ debug: up
 	@$(COMPOSE) logs --no-log-prefix app
 	$(MAKE) down
 
-pdf: up
-	@bash -c 'source scripts/test-lib.sh; export BASE_URL="$(APP_URL)"; wait_for_server \
-		&& response=$$(compose "$(TITLE)" "$(TEMPLATE)" "$(MD)" "$(DATE)" "$(AUTHOR)") \
-		&& echo "PDF: output/$$(echo "$$response" | jq -r .file)"'
-	$(MAKE) down
+# make pdf MD=<file.md>: md2pdf run in the app image, which has WeasyPrint. The
+# file's folder is mounted there and md2pdf writes the PDF beside the file.
+# It is named from inside that folder, as a person runs md2pdf in it, so a
+# refusal names it short.
+#   md_dir    the folder of MD, as an absolute path
+#   md_name   MD without its folder
+#   md2pdf    the command, run in that folder
+md_dir  = $(abspath $(dir $(MD)))
+md_name = $(notdir $(MD))
+md2pdf  = $(COMPOSE) run --rm -T -v "$(md_dir)":/work -w /work app bun run /app/src/cli.ts
+
+pdf:
+	@[ -f "$(MD)" ] || { echo "✗ $(MD) is not a file: MD=<file.md>" >&2; exit 1; }
+	@$(md2pdf) "$(md_name)" > /dev/null && echo "PDF: $(MD:.md=.pdf)"
 
 # ── Shared with md2web
 # make subtree pull: reader/, the code md2web reads Markdown with, brought up
@@ -205,8 +214,8 @@ help:
 	@echo "  bench-deb    Time the start, export and stop cycle of the .deb"
 	@echo ""
 	@echo "Manual composition"
-	@echo "  debug        Compose MD with TEMPLATE and print server logs"
-	@echo "  pdf          Compose MD with TEMPLATE into output/"
+	@echo "  debug        Compose MD with TEMPLATE through the server and print its logs"
+	@echo "  pdf          Compose MD with md2pdf, the PDF beside it"
 	@echo ""
 	@echo "Shared with md2web"
 	@echo "  subtree pull Bring reader/ up to date from md2web; FROM=<its folder>"
