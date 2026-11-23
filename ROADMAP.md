@@ -46,61 +46,30 @@ a script, figures with captions, notes, the light and dark pages, the error
 sheets, a form), which the reader refuses: it takes three jumps, this one,
 then `:::` blocks holding paragraphs, headings, tables and images, declared
 by the template, then the memo's own template (contents, light and dark
-pages). The memo is the client's and not to be shared: it never enters this
-repository, and each jump is tried on it by hand.
+pages). The first, the file as the source, is in place: the memo's chapters
+without HTML compose from their `.md` and images. The memo is the client's
+and not to be shared: it never enters this repository, and each jump is tried
+on it by hand.
 
-**The jump: the file is the source.** For a client who writes a `.md` in
-their editor, keeps its images beside it, and runs `tampon memo.md` instead
-of a script that inlines the images and posts the text to the server.
-
-- The header names the template and gives its keys (`template:`, then what
-  the template declares, all required, any other refused with the list of
-  those it takes). The template is a folder: its CSS, its fonts, a
-  `brick.json` declaring its keys with md2web's types, a starter `.md` a test
-  checks against it; `bricks/` waits for the next jump. Reading the
-  declaration moves from md2web's engine to `reader/`, written in md2web.
-- The header's values reach the page where the template places them: a
-  running head, a footer, the cover.
-- Images are read from the file's folder or below it, SVG, PNG and JPEG; one
-  missing, outside the folder or of another kind is refused with its line.
-  The formats are one table, so a new one (TIFF) is a line in it.
-- `md2pdf file.md` writes `file.pdf` beside it, tells refusals as sentences
-  in the system's language, or as data with `--json`; it needs no server,
-  which stays for the interface.
-- Tested on invented examples with an SVG and a PNG; on the memo's chapters
-  without HTML, by hand, as the real case.
+**Next jump**: `:::` blocks holding paragraphs, headings, tables and images
+(md2web's `:::` takes inline Markdown only, to lift in the shared module for
+both), declared in a template's `bricks/`, with a figure's caption shown.
 
 - **What stays of the reading**: each engine prepares its own files, md2web
   an image for a screen, Tampon for paper (full resolution, enough for its
   printed size); a video is refused. A page break, its form to choose. A
   language's non-breaking spaces (before `; : ! ?`, inside « », between a
   number and its unit) are the engine's, with no syntax.
-- **The `.md` is the source, whole**: the client writes a `.md` file in the
-  text editor of their system, as in md2web, and Tampon composes it. The
-  header names the template and gives what it asks for (`template: letter`,
-  `title`, `date`, `author`, `lang`…): the template declares its keys, all
-  required, any other refused, as a brick of md2web does. The PDF is named
-  after the file. Running headers and footers show the header's values,
-  where the template wants them. The client learns a template's keys from a
-  starter `.md` it comes with, which a test checks against its declaration,
-  and from a refusal of a key, which lists every key the template takes. A
-  line describing each key, for the client's sheet, is decided with md2web's.
-- **A template is a folder**, on md2web's recipe for a brick: its CSS (the
-  page format, CMYK colours), a `brick.json` saying what its header takes,
-  with md2web's types, its starter `.md`, its fonts, and a `bricks/` folder
-  for the `:::` blocks it accepts, each with its own `brick.json`. The HTML
+- **A key described**: a line describing each key of a template, for the
+  client's sheet, decided with md2web's.
+- **A template's blocks**: a `bricks/` folder in the template, for the
+  `:::` blocks it accepts, each with its own `brick.json`. The HTML
   is optional: the engine writes a plain one for each kind of block (lines,
   pairs, images) and the designer styles it, as `md2pdf.md` has them write
   a style sheet; a designer who wants another structure brings a `.html`. A
-  format is a template: an A4 and an A5 letter are two folders. A template
-  is shared by copying its folder, with nothing to register. Its files can
-  be laid out before; reading its declaration waits on the shared module.
-- **Messages for the client**: the interface already tells a refused text's
-  refusals, each with its line. Left: Tampon as a command, as md2web's engine
-  is (`tampon letter.md`), telling them as sentences or, with `--json`, as the
-  lines of data the interface gets (`told`); the language is the writer's, not
-  the document's (for md2web too). A broken template is the designer's error,
-  said as such to the client; the log stays the developer's.
+  format is a template: an A4 and an A5 letter are two folders.
+- **Messages for the client**: the language is the writer's, not the
+  document's (for md2web too).
 
 ## Open
 
@@ -119,6 +88,15 @@ of a script that inlines the images and posts the text to the server.
   together.
 - **The interface and `told`**: each refusal comes with its line as data; the
   interface could point at that line in the text box.
+
+## Later
+
+- `md2pdf --help`, exiting 0 with the usage.
+- A usage error under `--json` as a data line, if the interface wants it.
+- An image the system will not let Tampon read, said as a refusal.
+- A pasted text opening on a `---` header, read as the file's is.
+- Symlinks in an image's folder: followed today, the policy to decide.
+- `md2pdf` for a printer, once the header names the printer.
 
 ## Out of scope for now
 
@@ -177,3 +155,16 @@ interface shows them as it shows any error and the answer carries them as
 data. A footnote is set at the foot of its page, numbered across pages, in a
 PDF that stays accessible. The examples give the same pages as before the
 change. `docs/reader.md` is how Tampon reads a text.
+
+A text is a file: `md2pdf memo.md` writes `memo.pdf` beside it, with no
+Tampon running, and tells its refusals as sentences in the system's language
+or, with `--json`, as md2web's lines of data. Its header names the template
+and gives every key the template declares, any other refused with the list of
+those it takes. A template is a folder, whole, shared by copying it: its CSS,
+its fonts, a `brick.json` declaring its keys with md2web's types (`text`,
+`date`, read by `reader/`), a starter `.md` a test reads against it; each key
+reaches the page as a `running-<key>` the template places. Images are files of
+the text's folder or below it, checked by their extension and their first
+bytes against one table of formats (SVG, PNG, JPEG), and served to WeasyPrint
+alone, so HTTP stays its only way in. `templates/README.md` is how a template
+is made.
