@@ -158,12 +158,51 @@ function refuseExtensions(tokens, env, here, lines) {
       if (token.type === "footnote_unnamed") say("footnote-no-note", { ...where(call), call });
     }
   }
-  // A note is registered when it is read, -1 until a call names it.
+  // A note is registered when it is read, -1 until a call names it. The notes
+  // of a whole text (notesApart) are handed to each stretch: a note no call of
+  // this stretch names may be another's, so the text tells it, once.
   for (const [key, id] of Object.entries(env.footnotes?.refs ?? {})) {
     const call = `[^${key.slice(1)}]`;
     if (!extensions.footnote) say("footnote-in-text", { ...where(`${call}:`), note: `${call}:` });
-    if (id < 0) say("footnote-no-call", { ...where(`${call}:`), call });
+    if (here.notes && id >= 0) here.notes.called.add(key.slice(1));
+    else if (!here.notes && id < 0) say("footnote-no-call", { ...where(`${call}:`), call });
   }
+}
+
+// The notes of a text, wherever they are written, as Pandoc and PHP Markdown
+// Extra know them: taken out of the stretches of prose (each line of a note
+// left blank, so its neighbours stay apart), to be handed to every stretch.
+// A note written twice is refused. pieces: as read.js cuts the text.
+// → { pieces, notes: the notes' lines, labels: those written }
+function notesApart(pieces, here) {
+  const written = new Map();
+  const apart = pieces.map((piece) => {
+    if (piece.group) return piece;
+    const tokens = [];
+    md.block.parse(piece.lines.join("\n"), md, {}, tokens);
+    const lines = [...piece.lines];
+    let label = null;
+    let range = [Infinity, -1];
+    for (const token of tokens) {
+      if (token.type === "footnote_reference_open" && token.level === 0) {
+        label = token.meta.label;
+        range = [Infinity, -1];
+      } else if (token.type === "footnote_reference_close" && label !== null) {
+        const [from, to] = range;
+        const call = `[^${label}]`;
+        if (written.has(label))
+          tell(here, () => refuse("footnote-twice", { ...here.where(`${call}:`), call }));
+        else if (to >= 0) written.set(label, piece.lines.slice(from, to));
+        for (let k = from; k < to; k++) lines[k] = "";
+        label = null;
+      } else if (label !== null && token.map) {
+        range = [Math.min(range[0], token.map[0]), Math.max(range[1], token.map[1])];
+      }
+    }
+    return { ...piece, lines };
+  });
+  const notes = [...written.values()].flatMap((lines) => ["", ...lines]);
+  return { pieces: apart, notes, labels: [...written.keys()] };
 }
 
 // A copy of a token and of its children: a note put at two calls is two
@@ -303,4 +342,15 @@ function plain(text, options) {
     .replace(/<[^>]+>/g, "");
 }
 
-export { inline, parse, plain, readLinks, refuseHtml, refuseImages, render, settle, tell };
+export {
+  inline,
+  notesApart,
+  parse,
+  plain,
+  readLinks,
+  refuseHtml,
+  refuseImages,
+  render,
+  settle,
+  tell,
+};

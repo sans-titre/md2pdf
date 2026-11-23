@@ -255,10 +255,21 @@ function refuse(id, values = {}) {
 // can be checked on its own is all listed, what the rest depends on stops
 // there. → a Refusal, not thrown.
 /** @param {Refusal[]} list */
+// The refusals in the order of the text: file by file as they came, in each
+// the one about the whole file (no line) first, then line by line; a sentence
+// said twice (a note at two calls) kept once.
 function together(list) {
+  const unique = [...new Map(list.map((r) => [r.message, r])).values()];
+  const files = [...new Set(unique.map((r) => r.told[0]?.file))];
+  const place = (r) => [files.indexOf(r.told[0]?.file), r.told[0]?.line ?? 0];
+  const sorted = [...unique].sort((a, b) => {
+    const [fileA, lineA] = place(a);
+    const [fileB, lineB] = place(b);
+    return fileA - fileB || lineA - lineB;
+  });
   return new Refusal(
-    list.map((r) => r.message).join("\n"),
-    list.flatMap((r) => r.told),
+    sorted.map((r) => r.message).join("\n"),
+    sorted.flatMap((r) => r.told),
   );
 }
 
