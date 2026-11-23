@@ -29,6 +29,7 @@
 import { codeLines } from "./code-fences.js";
 import {
   inline,
+  notesApart,
   parse,
   readLinks,
   refuseHtml,
@@ -208,8 +209,10 @@ function split(text, here) {
 // block of its own, then the next. → blocks.
 // piece: the order of this text between the fences, 0 for the first, which the
 // text may open on, so its first block may be the lead image.
-function prose(lines, here, piece) {
+function prose(written, here, piece) {
   const lead = piece === 0;
+  // The text's notes come after its own lines, so a line is where it was.
+  const lines = here.notes ? [...written, ...here.notes.lines] : written;
   // The notes of a stretch are numbered in that stretch, as a link's reference
   // is known in it alone; a later one has its own ids, so none is twice in a page.
   const env = piece === 0 ? {} : { docId: String(piece) };
@@ -256,7 +259,19 @@ function prose(lines, here, piece) {
 /** @param {string} text @param {import("./commonmark.js").ReaderOptions} [options] */
 function read(text, options) {
   const here = settle(options);
-  return split(text, here).flatMap((piece, i) => tell(here, () => readPiece(piece, i, here)) ?? []);
+  const cut = split(text, here);
+  // With notes turned on, a note is the whole text's: called in one stretch,
+  // written in another, as notes are written at the end.
+  const apart = here.extensions.footnote ? notesApart(cut, here) : null;
+  if (apart) here.notes = { lines: apart.notes, called: new Set() };
+  const pieces = apart?.pieces ?? cut;
+  const blocks = pieces.flatMap((piece, i) => tell(here, () => readPiece(piece, i, here)) ?? []);
+  for (const label of apart?.labels ?? []) {
+    if (here.notes.called.has(label)) continue;
+    const call = `[^${label}]`;
+    tell(here, () => refuse("footnote-no-call", { ...here.where(`${call}:`), call }));
+  }
+  return blocks;
 }
 
 // One piece of a text, the i-th: a stretch of prose, a group, a block.

@@ -21,6 +21,7 @@
   "superscript-in-text": "{{file}} : « {{superscript}} » est un exposant ; {{this_site}} n'accepte pas les exposants. Écrivez-le dans le texte tel qu'il se lit, ou, pour écrire le signe ^ lui-même, mettez \\ devant : \\^.",
   "footnote-no-note": "{{file}} : « {{call}} » appelle une note qui n'existe nulle part ; ajoutez une ligne « {{call}}: … » avec son texte, ou, pour écrire les signes [^ eux-mêmes, mettez \\ devant : \\[^.",
   "footnote-no-call": "{{file}} : la note « {{call}}: … » n'est appelée nulle part ; écrivez « {{call}} » dans le texte à sa place, ou supprimez la note.",
+  "footnote-twice": "{{file}} : la note « {{call}}: … » est écrite deux fois ; gardez-en une, ou donnez à l'autre son propre nom.",
   "footnote-too-long": "{{file}} : la note « {{call}} » contient plus d'un paragraphe de texte ; une note se place à son appel en un seul paragraphe, sans liste, citation, code ni autre note. Raccourcissez-la.",
   "group-unknown": "{{file}} : « ::: {{name}} » n'existe pas. Existants : {{known}}.",
   "group-none": "{{file}} : « ::: {{name}} » n'existe pas ; {{this_site}} n'a aucun bloc « ::: … ».",
