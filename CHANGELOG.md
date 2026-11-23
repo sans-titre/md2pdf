@@ -50,6 +50,15 @@ were published from the previous repository with a French interface.
   stderr, in the language of the system (exit status 1), or with `--json` as one
   line each on stdout, as md2web's `--json` does. The package installs it as
   `md2pdf`, and `make pdf MD=<file.md>` runs it in development.
+- Boxes: a template's `bricks/` declare the boxes a text opens with
+  `::: name` … `:::`, which hold Markdown (paragraphs, headings, lists, tables,
+  images, notes) and are written as a `div` of their name for the template to
+  style. A box that lists heading levels (`"contents": [1, 2]`) is followed by
+  the links to the headings after it, which the template numbers by page.
+- An image with a caption is a figure, its caption shown in a `figcaption`;
+  every heading has an id.
+- `make same-text OLD=<a.md> NEW=<b.md>`: whether two texts hold the same words
+  once their markup is removed, and else where they part.
 
 ### Changed
 

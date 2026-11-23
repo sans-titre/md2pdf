@@ -10,6 +10,7 @@ this one are yours to edit: changes apply to the next document you compose.
 templates/report/
   report.css     the stylesheet: the page, the colours, the running heads
   brick.json     the keys a document's header gives it, each with its type
+  bricks/        the boxes a text may open with ":::", a folder each (optional)
   report.md      the starter: a document whose header gives every key
   tokens.css     what report.css imports, from this folder only
   base.css
@@ -81,6 +82,75 @@ address to see a template's PDF, printed from its starter, for example
 <http://localhost:3000/sans-titre.art/tampon/preview/report>. Reload after each
 edit.
 
+## Boxes: `bricks/`
+
+A text opens a box with `::: name` … `:::`, which holds Markdown: paragraphs,
+headings, lists, tables, images and the text's notes. The template declares
+each box it accepts: a folder of `bricks/`, named as the text names the box
+(lowercase letters, digits and dashes), with its own `brick.json`:
+
+```
+templates/booklet/bricks/note/brick.json
+```
+
+```json
+{ "text": "markdown" }
+```
+
+- `"text": "markdown"` is what a box declares, md2web's type for the text under
+  a header. It is the only text a box holds, and with `contents` below the only
+  field a `brick.json` of a box takes.
+- A box holds no other box: a `:::` opened inside one is refused, with its line.
+- A template with no `bricks/` has no box, and a `:::` is refused saying so.
+  A name the template does not declare is refused with the list of those it
+  does. A fence's `{…}` option is refused too: a template cannot declare any yet.
+- Everything else is the designer's error, told with the file: a `brick.json`
+  that is missing or no object, a field a box does not take, a name with
+  capitals or spaces.
+
+The engine writes the box as a `div` of its name, then the fence's own classes
+(none yet), around its blocks as the text's are written. There is no HTML to
+bring: style the `div` and what it holds.
+
+```html
+<div class="note">
+<p>A <em>small</em> note.</p>
+</div>
+```
+
+## The contents
+
+A box whose `brick.json` declares `contents`, the heading levels it lists, is a
+table of contents:
+
+```json
+{ "text": "markdown", "contents": [1, 2] }
+```
+
+The engine writes, after the box's own blocks (its title, as the client writes
+it), the links to the headings of those levels that come **after** the box, so
+a cover placed before it is left out. Every heading of the text has an id,
+`h-1`, `h-2`… in the order of the text, a box's headings included:
+
+```html
+<div class="sommaire">
+<h1 id="h-2">Contents</h1>
+<nav><ol>
+<li class="level-1"><a href="#h-3">First stop</a></li>
+<li class="level-2"><a href="#h-4">The quay</a></li>
+</ol></nav>
+</div>
+```
+
+- An entry keeps the inline HTML of its heading (an emphasis); its links and
+  notes are left out, as the entry is a link itself and a note would print
+  twice.
+- A text with no heading after the box gets no `nav`; a second contents box
+  lists what follows it, as the first does.
+- The page numbers are the template's, and the engine writes none:
+  `li a::after { content: leader('.') target-counter(attr(href), page); }`
+  draws them, `level-<n>` indents each level.
+
 ## The HTML your styles receive
 
 Every document has the same structure, whatever the template:
@@ -91,8 +161,9 @@ Every document has the same structure, whatever the template:
   <div class="running-date" aria-hidden="true">June 2026</div>
   <div class="running-author" aria-hidden="true">Jane Doe</div>
   <div class="document-body">
-    <!-- the rendered Markdown: h1-h6, p, ul, ol, table, blockquote, pre, hr,
-         img, sup, and a span.footnote inside the paragraph that calls a note... -->
+    <!-- the rendered Markdown: h1-h6, each with its id, p, ul, ol, table,
+         blockquote, pre, hr, img, figure, sup, a div for each box, and a
+         span.footnote inside the paragraph that calls a note... -->
   </div>
 </body>
 ```
@@ -135,6 +206,21 @@ A text pasted into the interface has no folder, so an image in it is refused,
 saying to compose the file instead. Tampon prints an image as the file gives
 it: making it fit a printed size is the print needs' work.
 
+An image in a box is checked and served as any other. An image alone on its
+line with a caption is a figure, its caption shown as the client wrote it,
+numbering included (`Figure 1 : …`): the engine numbers nothing.
+
+```markdown
+![A small boat](images/boat.svg "Figure 1 : A boat at *anchor*")
+```
+
+```html
+<figure><img src="…" alt="A small boat"><figcaption>Figure 1 : A boat at <em>anchor</em></figcaption></figure>
+```
+
+An image with no caption stays `<p><img …></p>`. In a link, the `img` is in its
+`a` inside the figure.
+
 ## Shared files
 
 - **`tokens.css`**: fonts, sizes, colors and margins as CSS variables
@@ -156,6 +242,9 @@ when something would break the PDF:
 
 - **Declaration**: `brick.json` is an object of keys and types, with a `title`
   as `text`, a type Tampon takes, and no `template` key.
+- **Boxes**: each folder of `bricks/` has a name a text can write and a
+  `brick.json` declaring `"text": "markdown"`, and `contents` when it has it,
+  a list of heading levels from 1 to 6.
 - **Imports**: each `@import` is a file of this folder.
 - **Fonts**: each `@font-face` file is TrueType or OpenType (`.ttf`, `.otf`),
   in this folder, and its licence lets a PDF embed it. Convert a WOFF or WOFF2

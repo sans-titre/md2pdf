@@ -135,15 +135,22 @@ no server running, compose the example and refuse a file.
 ### Working on templates
 
 A template is a folder of `templates/`: its stylesheet, its fonts, a
-`brick.json` saying what its header takes, and a starter `.md`. Open
+`brick.json` saying what its header takes, the `bricks/` declaring the boxes a
+text may open with `:::`, and a starter `.md`. Open
 <http://localhost:3000/sans-titre.art/tampon/preview/report> to see a template's
 PDF, printed from its starter. See [templates/README.md](../templates/README.md).
+
+A text rewritten from one syntax into another must keep every word:
+`make same-text OLD=<a.md> NEW=<b.md>` says whether the two hold the same words
+once their markup is removed (a header, HTML tags, `:::` fences, an image's alt
+and address, a link's address, Markdown's marks), and else shows where they
+part. It runs through Bun in Docker, the folder of each file mounted read only.
 
 ## Project layout
 
 | Path | Contents |
 |---|---|
-| `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates, images, rendering, printing and configuration |
+| `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, images, rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
 | `reader/` | md2web's reader, a git subtree: never edited here |
 | `messages/` | Tampon's words and sentences for what the reader refuses and what the command says, one file per language |
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |

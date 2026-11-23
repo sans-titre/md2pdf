@@ -36,16 +36,17 @@ extension borrowed from an existing flavour:
 - superscripts, `^…^`, from Pandoc.
 
 HTML is refused, with no exception and one sentence: the engine never guesses
-which tag was meant. Tampon's templates declare keys for the header
-(`brick.json`) and no `::: block` and no image option yet, so the reader
-refuses a `:::` block, and the engine an image's `{…}`, saying the template has
-none. Once a template declares its blocks, the declaration is the template's,
-as md2web's is its theme's.
+which tag was meant. A template declares keys for the header (`brick.json`) and,
+in its `bricks/`, the boxes a text may open with `:::`; it declares no image
+option yet, so the reader refuses a box the template does not declare, and the
+engine an image's `{…}`, saying the template has none. The declaration is the
+template's, as md2web's is its theme's.
 
 An image alone on its line comes back as an image block; Tampon writes it as
-an `<img>` with its alt and its caption (the title), in a link when it has
-one. What the reader gives is the text as written: making the image fit paper
-is the print needs' work, not the reading's. The reader touches no file: Tampon
+an `<img>` with its alt in a `<p>`, or in a `<figure>` with its caption in a
+`<figcaption>` when it has one, in a link when it has one. What the reader
+gives is the text as written: making the image fit paper is the print needs'
+work, not the reading's. The reader touches no file: Tampon
 finds each image beside the `.md` it reads (`src/images.ts`), refuses one that
 is an address, outside the folder, missing or of another format, with its line,
 and refuses every image in a pasted text, which has no folder.
@@ -63,6 +64,21 @@ file's refusals, its header's with its body's, are told at once. A declaration
 that is wrong is the designer's error, not a refusal of the text. The header's
 values reach the page as `running-<key>` elements, which the template places:
 `templates/README.md` says how.
+
+A template's `bricks/<box>/brick.json` declares a box: `"text": "markdown"`, and
+`"contents": [1, 2]` for a table of contents, the heading levels it lists.
+`src/template.ts` turns the folders into the declaration the reader takes, `{ layouts: { name: { kind: "box" } }, modifiers: {} }`: a box is read as
+`{ brick, blocks, values, modifiers }`, its `blocks` as the text's are. What
+else a `brick.json` of a box holds is the designer's error, as a header's
+declaration is.
+
+The renderer writes a box as a `div` of its name, its blocks written as the
+text's are (an image is checked against the file's folder and served like any
+other). It gives every heading an id, `h-<n>` in the order of the text, a
+box's included, and follows a contents box's blocks with the links to the
+headings of its levels that come after it. A heading's inline HTML is kept in
+its entry, less its links and notes, which an entry cannot hold. No modifier is
+declared, so a fence's `{…}` is refused.
 
 ## What a refusal says
 
@@ -112,10 +128,10 @@ accessible (PDF/UA), which veraPDF checks. A template may restyle any of it.
 
 - Unit tests (`test/renderer.test.ts`, `test/template.test.ts`,
   `test/images.test.ts`, `test/language.test.ts`): what the renderer writes for
-  each extension and for an image; the declaration and the header read, each
-  fault and refusal; each image format and refusal; the shape of a refusal, its
-  lines, its data and its words in both languages; the language read from the
-  environment.
+  each extension, for an image, a figure, a box, a heading and a contents; the
+  declaration, the boxes and the header read, each fault and refusal; each
+  image format and refusal; the shape of a refusal, its lines, its data and its
+  words in both languages; the language read from the environment.
 - Integration tests (`scripts/dev/test-server.sh`): a text with a `<br>` and an
   unknown block is answered with both sentences, each with its line; a text
   with a footnote gives a PDF whose note is at the foot of its page, numbered
