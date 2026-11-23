@@ -23,5 +23,9 @@
   "not-markdown": "{{argument}} : md2pdf lit un fichier Markdown, dont le nom finit par .md.",
   "pdf-ready": "Le PDF est prêt : {{file}}",
   "file-not-found": "{{file}} : ce fichier n'existe pas.",
-  "print-failed": "{{file}} : le PDF n'a pas pu être fait ({{reason}}) ; le journal, {{log}}, en dit peut-être plus."
+  "print-failed": "{{file}} : le PDF n'a pas pu être fait ({{reason}}) ; le journal, {{log}}, en dit peut-être plus.",
+  "same-text-usage": "Usage : same-text <ancien.md> <nouveau.md>",
+  "same-text-same": "Le même texte : {{oldLabel}} et {{newLabel}} ont les mêmes mots, mise en forme mise à part.",
+  "same-text-differ": "Pas le même texte : les mots divergent au mot {{at}}.\n  après : {{context}}\n  {{oldLabel}} : {{oldWords}}\n  {{newLabel}} : {{newWords}}",
+  "same-text-ends": "(le texte s'arrête là)"
 }

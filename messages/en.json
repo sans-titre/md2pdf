@@ -23,5 +23,9 @@
   "not-markdown": "{{argument}}: md2pdf reads a Markdown file, whose name ends in .md.",
   "pdf-ready": "The PDF is ready: {{file}}",
   "file-not-found": "{{file}}: there is no such file.",
-  "print-failed": "{{file}}: the PDF could not be made ({{reason}}); the log, {{log}}, may say more."
+  "print-failed": "{{file}}: the PDF could not be made ({{reason}}); the log, {{log}}, may say more.",
+  "same-text-usage": "Usage: same-text <old.md> <new.md>",
+  "same-text-same": "The same text: {{oldLabel}} and {{newLabel}} hold the same words, markup aside.",
+  "same-text-differ": "Not the same text: the words part at word {{at}}.\n  after: {{context}}\n  {{oldLabel}}: {{oldWords}}\n  {{newLabel}}: {{newWords}}",
+  "same-text-ends": "(the text ends there)"
 }

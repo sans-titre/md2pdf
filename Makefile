@@ -20,9 +20,10 @@ TAMPON_REPO := $(CURDIR)
 export TAMPON_REPO
 comma       := ,
 
-COMPOSE := docker compose -f docker/docker-compose.yml
-BUN_RUN := docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$$PWD":/src -w /src \
-	oven/bun:$(BUN_VERSION)-debian@$(BUN_DIGEST) sh -c
+COMPOSE    := docker compose -f docker/docker-compose.yml
+BUN_IMAGE  := oven/bun:$(BUN_VERSION)-debian@$(BUN_DIGEST)
+BUN_DOCKER := docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$$PWD":/src -w /src
+BUN_RUN    := $(BUN_DOCKER) $(BUN_IMAGE) sh -c
 
 MD       ?= templates/report/report.md
 TEMPLATE ?= report
@@ -31,7 +32,7 @@ DATE     ?= May 2026
 AUTHOR   ?= Jane Doe
 
 .DEFAULT_GOAL := help
-.PHONY: help build up down dev lint format test unit integration debug pdf package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull lock
+.PHONY: help build up down dev lint format test unit integration debug pdf same-text package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull lock
 # A "$$" in a prerequisite list is expanded only when make checks that target:
 # Docker is asked only by the targets that need it.
 .SECONDEXPANSION:
@@ -111,6 +112,28 @@ md2pdf  = $(COMPOSE) run --rm -T -v "$(md_dir)":/work -w /work app bun run /app/
 pdf:
 	@[ -f "$(MD)" ] || { echo "✗ $(MD) is not a file: MD=<file.md>" >&2; exit 1; }
 	@$(md2pdf) "$(md_name)" > /dev/null && echo "PDF: $(MD:.md=.pdf)"
+
+# ── Rewriting a text
+# make same-text OLD=<a.md> NEW=<b.md>: whether two texts hold the same words
+# once their markup is removed, and else where they part. Make ends with 0 for
+# the same text and 2 for anything else, as it does for any recipe that fails.
+# The folder of each file is mounted where it is on this host, read only.
+#   old_file,new_file   the two files, as absolute paths
+#   texts_dirs          their folders, each once
+#   mount,dir           dir handed to the container, read only
+#   locale_vars         the variables the language is read from, handed on
+#   same_text           the command, run through Bun
+old_file    = $(abspath $(OLD))
+new_file    = $(abspath $(NEW))
+texts_dirs  = $(sort $(abspath $(dir $(old_file)) $(dir $(new_file))))
+mount       = -v "$(1)":"$(1)":ro
+locale_vars = -e LC_ALL -e LC_MESSAGES -e LANG
+same_text   = $(BUN_DOCKER) $(foreach dir,$(texts_dirs),$(call mount,$(dir))) $(locale_vars) \
+	$(BUN_IMAGE) bun run src/same-text.ts "$(old_file)" "$(new_file)"
+
+same-text:
+	@[ -f "$(OLD)" ] && [ -f "$(NEW)" ] || { echo "✗ OLD and NEW are files: make same-text OLD=<a.md> NEW=<b.md>" >&2; exit 2; }
+	@$(same_text)
 
 # ── Shared with md2web
 # make subtree pull: reader/, the code md2web reads Markdown with, brought up
@@ -216,6 +239,9 @@ help:
 	@echo "Manual composition"
 	@echo "  debug        Compose MD with TEMPLATE through the server and print its logs"
 	@echo "  pdf          Compose MD with md2pdf, the PDF beside it"
+	@echo ""
+	@echo "Rewriting a text"
+	@echo "  same-text    Say whether two texts hold the same words, markup aside; OLD=<a.md> NEW=<b.md>"
 	@echo ""
 	@echo "Shared with md2web"
 	@echo "  subtree pull Bring reader/ up to date from md2web; FROM=<its folder>"
