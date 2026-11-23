@@ -25,6 +25,10 @@ by copying its folder.
 
 A format is a template too: an A4 letter and an A5 letter are two folders.
 
+`base.css` is optional: `report` and `letter` build on it, `livret` draws its own
+page and brings `tokens.css` alone. Copy whichever folder is nearest to what
+you want.
+
 ## Creating a template
 
 1. Copy a folder, for example `report/`, and rename the copy and its files:
@@ -221,6 +225,57 @@ numbering included (`Figure 1 : …`): the engine numbers nothing.
 An image with no caption stays `<p><img …></p>`. In a link, the `img` is in its
 `a` inside the figure.
 
+## The `livret` template
+
+Sans Titre's booklet: a cover, a contents, chapters, and boxes for the notes,
+the steps done in daylight or in the dark, error sheets and a form. It asks for
+a header with its title, the collection the booklet belongs to (shown in the
+footer) and its language, and its starter, `livret.md`, is an invented booklet
+that uses every box:
+
+```markdown
+---
+template: livret
+title: Le cyanotype en plein soleil
+collection: Ateliers d'été
+lang: fr
+---
+```
+
+| Box | What the text puts in it | How it is drawn |
+|---|---|---|
+| `couverture` | A title (`#`), a line under it, and a last paragraph. First in the text. | The first page, which has no running head and no foot. The title sits under the bar, the last paragraph and the brand (the template's own words, "Sans-Titre n°2") at the foot, over a rule. |
+| `sommaire` | A title (`# Sommaire`); the engine adds the list. Declares `"contents": [1, 2]`. | The titles of the first two levels after it, the number of each page at the right (`leader(" ")`), a rule above each chapter. |
+| `note` | Sources and renvois. | Small type, under a rule two thirds of the column wide. |
+| `lumiere` | A step done in daylight. | Its pages carry a circle with a white centre in the top right margin. |
+| `nuit` | A step done in the dark. | Its pages are black, the text white, the circle black ringed in white. A figure sits on a light card. |
+| `fiches` | Error sheets: a `###` title, then paragraphs opening on bold words (`**Symptom** …`). | The bold words become a label in a column of their own. |
+| `formulaire` | A list, each item a line to fill; an emphasised word ends the line; a paragraph of bold words. | Each item a ruled line, its `*unit*` at the right, not in italic; each bold word a box to tick, drawn in CSS so a font need not have the glyph. |
+
+Outside a box, a level-1 heading opens a page, with the bar above it. The page
+carries the running head (the brand, then the title of the header) and a foot
+(the collection, then "page / pages"). `####` is a label, in spaced capitals: an
+accessible PDF wants no level skipped, so it comes after a `###`.
+
+What is worth knowing when you copy it:
+
+- **Named pages.** `lumiere` and `nuit` are `page: lumiere` and `page: nuit`, and
+  the page is marked from `@page lumiere` and `@page nuit`. A box of a named page
+  starts on a page of its own. WeasyPrint puts an element with no page name on the
+  page of the box before it, so the rest of the text is named too
+  (`.document-body > * { page: texte; }`) and the box's pages end with it.
+- **A light card on dark pages.** WeasyPrint draws no CSS `filter`, nor
+  `mix-blend-mode`, nor a page's CSS inside an SVG, so a black drawing cannot
+  be turned white. A figure in a `nuit` box sits on a light card (the image's
+  own background and padding) instead, and its caption stays on the dark page.
+- **The head.** The rule above it is the page's own top border. The brand is
+  the `@top-left` margin box, as wide as its words, and the title, a running
+  element, is the `@top-center` box, which starts where the brand's ends: only
+  the page can change a margin box's colour, so the brand turns white on dark
+  pages while the title stays a grey that reads on both.
+- **The cover** is a box of the height of the text area, its last paragraph
+  and its brand placed at its foot.
+
 ## Shared files
 
 - **`tokens.css`**: fonts, sizes, colors and margins as CSS variables
@@ -254,7 +309,9 @@ when something would break the PDF:
   PDF for a printer refuses the text.
 - **Colours, for a printer**: written in CMYK, `device-cmyk(c m y k)`, never
   `#hex`, `rgb()` or a colour name. The printer's profile gives them their
-  meaning. On screen, CMYK colours show as well.
+  meaning. On screen, CMYK colours show as well. A variable's name is read like
+  any word of a declaration, so `--grey` is taken for the colour grey: name it
+  for what it does (`--ink-muted`).
 
 ## Good to know
 

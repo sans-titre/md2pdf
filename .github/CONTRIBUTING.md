@@ -125,6 +125,12 @@ there. A file refused, with an unknown key in its header and an image that is
 missing, gets its sentences on stderr and status 1, or one `--json` line each and
 nothing else on stdout. The temporary folder is removed after.
 
+The `livret` starter is composed the same way, beside its images, and read as a
+person reads a booklet: no running head on the cover, each heading of the
+contents with the page it is on, a figure's caption, a note called in a box at
+the foot of its page, a dark page that is dark (a pixel read with `pdftoppm`)
+with its figure on a light card, and an accessible PDF.
+
 They also read what a client is told: a text with HTML and an unknown block
 is answered with each refusal and its line, and a text with a footnote gives
 a PDF whose note is at the foot of its page. `make test-deb` has the compiled

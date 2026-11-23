@@ -112,6 +112,7 @@ Each is a folder of `templates/`, named after it.
 |---|---|
 | `report` | Multi-page document with a header (name, title, date), a footer (page numbers, author) and an H1–H3 hierarchy. |
 | `letter` | Letter layout: the first paragraph (place and date) is right-aligned, the last one (signature) left-aligned. |
+| `livret` | Sans Titre's booklet: a cover, a contents with its page numbers, chapters opening a page, a running head and foot, and boxes for notes, steps in daylight and in the dark, error sheets and a form. Written in a file, with figures beside it. |
 
 ![A page composed with the report template](docs/screenshots/report.png)
 

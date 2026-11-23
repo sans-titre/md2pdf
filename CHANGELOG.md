@@ -15,6 +15,12 @@ were published from the previous repository with a French interface.
 - Self-contained Debian package (amd64) bundling the server, WeasyPrint and
   a Python of its own, with a desktop menu entry.
 - `report` and `letter` templates, editable from `~/Documents/Tampon/templates/`.
+- `livret` template, Sans Titre's booklet: a cover, a contents whose entries
+  carry their page numbers, chapters opening a page, a running head (brand and
+  title) and a foot (collection, page and number of pages), and boxes for notes
+  (`note`), steps in daylight (`lumiere`) and in the dark (`nuit`, black pages),
+  error sheets (`fiches`) and a form (`formulaire`). Its starter is an invented
+  booklet using every box, with an SVG and a PNG beside it.
 - Language-aware hyphenation based on the browser language.
 - An About screen with the copyright and license, SPDX license headers in every
   source file (checked by `make lint`), and `THIRD-PARTY-NOTICES.md`. The

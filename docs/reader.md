@@ -118,8 +118,8 @@ client gave it and the line is the file's own, the header's lines counted.
 
 A note is the whole text's: called anywhere, written anywhere, at the end as
 is the custom, even with a `:::` block between the two (the reader takes the
-notes out of each stretch and hands them to all). Each template's `base.css`
-gives `.footnote` WeasyPrint's `float: footnote`: the note
+notes out of each stretch and hands them to all). Each template's stylesheet
+(`base.css` for `report` and `letter`) gives `.footnote` WeasyPrint's `float: footnote`: the note
 sits at the foot of its page, numbered across the pages, its call and its
 number drawn by `::footnote-call` and `::footnote-marker`. The PDF stays
 accessible (PDF/UA), which veraPDF checks. A template may restyle any of it.
