@@ -14,6 +14,7 @@
  *     a group, its lines images      { brick, images: [the same], values, modifiers }
  *     a block of text, its lines     { brick, values: { lines }, modifiers }
  *     a block of pairs, "label: v"   { brick, values: { pairs }, modifiers }
+ *     a box, its lines Markdown      { brick, blocks: [as the text's], values, modifiers }
  *   a line of text or of a pair being inline Markdown, the fence's own {…}
  *   words in values.class and values.style.
  *
@@ -96,7 +97,7 @@ function fenceModifiers(name, mods, here) {
   return { values: { class: classes.join(" "), style }, modifiers: classes };
 }
 
-// The brick "::: name" names, of that kind (a group or a block of text).
+// The brick "::: name" names, of that kind (a group, a block, a box).
 function fence(name, kind, here) {
   const { layouts } = here.declaration;
   if (layouts[name]?.kind === kind) return layouts[name];
@@ -132,6 +133,19 @@ function textBlock(name, mods, lines, here) {
     .filter(Boolean)
     .map((line) => ({ text: inline(line, here) }));
   return { brick: name, values: { lines: items, ...own.values }, modifiers: own.modifiers };
+}
+
+// "::: name" … ":::", a box: what is between the fences is Markdown, read
+// as the text around it is (paragraphs, headings, lists, tables, images, the
+// text's notes), its own blocks. A box holds no other: its fences would cut
+// it.
+function box(name, mods, lines, here, piece) {
+  fence(name, "box", here);
+  const own = fenceModifiers(name, mods, here);
+  const inner = lines.find((line) => FENCE_OPEN.test(line));
+  if (inner) refuse("box-in-box", { ...here.where(inner.trim()), name, inner: inner.trim() });
+  const blocks = prose(lines, here, piece, false);
+  return { brick: name, blocks, values: own.values, modifiers: own.modifiers };
 }
 
 // A line of a block of pairs: a label, a colon and a space, a value; the
@@ -207,10 +221,11 @@ function split(text, here) {
 // <p>; several together go in a group, which says how they are laid out. The
 // text is cut around such a paragraph: what CommonMark writes before it, a
 // block of its own, then the next. → blocks.
-// piece: the order of this text between the fences, 0 for the first, which the
-// text may open on, so its first block may be the lead image.
-function prose(written, here, piece) {
-  const lead = piece === 0;
+// piece: the order of this text between the fences, which gives its notes ids
+// of their own. opens: the text opens on it (the first piece, not a box), so
+// its first block may be the lead image.
+function prose(written, here, piece, opens = piece === 0) {
+  const lead = opens;
   // The text's notes come after its own lines, so a line is where it was.
   const lines = here.notes ? [...written, ...here.notes.lines] : written;
   // The notes of a stretch are numbered in that stretch, as a link's reference
@@ -280,6 +295,7 @@ function readPiece(piece, i, here) {
   const kind = here.declaration.layouts[piece.group]?.kind;
   if (kind === "block") return [textBlock(piece.group, piece.mods, piece.lines, here)];
   if (kind === "pairs") return [pairsBlock(piece.group, piece.mods, piece.lines, here)];
+  if (kind === "box") return [box(piece.group, piece.mods, piece.lines, here, i)];
   return [group(piece.group, piece.mods, piece.lines, here, i === 0)];
 }
 

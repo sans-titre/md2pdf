@@ -27,5 +27,6 @@
   "group-none": "{{file}} : « ::: {{name}} » n'existe pas ; {{this_site}} n'a aucun bloc « ::: … ».",
   "group-not-image": "{{file}} : dans « ::: {{name}} », « {{line}} » n'est pas une image ; ce groupe ne contient que des images, une par ligne.",
   "pair-no-colon": "{{file}} : dans « ::: {{name}} », « {{line}} » n'est pas une paire ; ce bloc contient une paire « libellé : valeur » par ligne.",
-  "group-not-closed": "{{file}} : « ::: {{name}} » n'est jamais fermé ; ajoutez une ligne « ::: » à sa fin."
+  "group-not-closed": "{{file}} : « ::: {{name}} » n'est jamais fermé ; ajoutez une ligne « ::: » à sa fin.",
+  "box-in-box": "{{file}} : « {{inner}} » ouvre un bloc dans « ::: {{name}} » ; un encadré n'en contient pas d'autre. Fermez le premier par une ligne « ::: » avant d'ouvrir le suivant."
 }

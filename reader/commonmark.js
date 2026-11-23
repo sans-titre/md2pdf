@@ -177,7 +177,8 @@ function refuseExtensions(tokens, env, here, lines) {
 function notesApart(pieces, here) {
   const written = new Map();
   const apart = pieces.map((piece) => {
-    if (piece.group) return piece;
+    // A box's lines are Markdown, its notes the text's as any stretch's.
+    if (piece.group && here.declaration.layouts[piece.group]?.kind !== "box") return piece;
     const tokens = [];
     md.block.parse(piece.lines.join("\n"), md, {}, tokens);
     const lines = [...piece.lines];

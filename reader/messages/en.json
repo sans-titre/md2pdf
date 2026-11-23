@@ -27,5 +27,6 @@
   "group-none": "{{file}}: \"::: {{name}}\" does not exist; {{this_site}} has no \"::: …\" block.",
   "group-not-image": "{{file}}: in \"::: {{name}}\", \"{{line}}\" is not an image; this group holds images only, one per line.",
   "pair-no-colon": "{{file}}: in \"::: {{name}}\", \"{{line}}\" is not a pair; this block holds one \"label: value\" per line.",
-  "group-not-closed": "{{file}}: \"::: {{name}}\" is never closed; add a \":::\" line at its end."
+  "group-not-closed": "{{file}}: \"::: {{name}}\" is never closed; add a \":::\" line at its end.",
+  "box-in-box": "{{file}}: \"{{inner}}\" opens a block inside \"::: {{name}}\"; a box holds no other. Close the first with a \":::\" line before opening the next."
 }
