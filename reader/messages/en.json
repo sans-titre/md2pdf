@@ -9,6 +9,7 @@
   "unknown-field": "{{file}}: the header line \"{{line}}\" is not a field of {{this_page}}; a line is a field, a colon, its value: title: Night Lines. Fields it can have: {{known}}.",
   "field-twice": "{{file}}: the field \"{{field}}\" is written twice in the header; keep one.",
   "field-empty": "{{file}}: the field \"{{field}}\" is empty; fill it in or remove the line.",
+  "year-format": "{{file}}: the year \"{{value}}\" is written neither 2026 nor 2026-01 (the year, then the month).",
   "image-two-layouts": "{{file}}: {{{first}}} and {{{second}}} are two layouts for one image; keep one.",
   "image-modifier": "{{file}}: the image option {{{modifier}}} does not exist in {{this_theme}}. Possible: {{known}}.",
   "fence-modifier": "{{file}}: the option {{{modifier}}} does not exist for this block in {{this_theme}}. Possible: {{known}}.",

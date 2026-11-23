@@ -3,6 +3,7 @@
 
 export { codeLines, outsideCode } from "./code-fences.js";
 export { inline, plain } from "./commonmark.js";
+export { FIELD_TYPES, readYear } from "./fields.js";
 export { header } from "./header.js";
 export { modifiers, modifierWords, VALUE_SHAPES } from "./modifiers.js";
 export { FENCE_LINE, QUOTED, read, unquote } from "./read.js";
