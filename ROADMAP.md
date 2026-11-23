@@ -39,6 +39,37 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 The header in the text and the template as a folder go together: the
 folder declares the keys the header gives.
 
+**The finish line**: Sans Titre's development memo (DEV1) made again from
+nothing but a `.md` and a template, in one command, with no script around
+Tampon. The memo leans on HTML today (a cover, a table of contents filled by
+a script, figures with captions, notes, the light and dark pages, the error
+sheets, a form), which the reader refuses: it takes three jumps, this one,
+then `:::` blocks holding paragraphs, headings, tables and images, declared
+by the template, then the memo's own template (contents, light and dark
+pages). The memo is the client's and not to be shared: it never enters this
+repository, and each jump is tried on it by hand.
+
+**The jump: the file is the source.** For a client who writes a `.md` in
+their editor, keeps its images beside it, and runs `tampon memo.md` instead
+of a script that inlines the images and posts the text to the server.
+
+- The header names the template and gives its keys (`template:`, then what
+  the template declares, all required, any other refused with the list of
+  those it takes). The template is a folder: its CSS, its fonts, a
+  `brick.json` declaring its keys with md2web's types, a starter `.md` a test
+  checks against it; `bricks/` waits for the next jump. Reading the
+  declaration moves from md2web's engine to `reader/`, written in md2web.
+- The header's values reach the page where the template places them: a
+  running head, a footer, the cover.
+- Images are read from the file's folder or below it, SVG, PNG and JPEG; one
+  missing, outside the folder or of another kind is refused with its line.
+  The formats are one table, so a new one (TIFF) is a line in it.
+- `md2pdf file.md` writes `file.pdf` beside it, tells refusals as sentences
+  in the system's language, or as data with `--json`; it needs no server,
+  which stays for the interface.
+- Tested on invented examples with an SVG and a PNG; on the memo's chapters
+  without HTML, by hand, as the real case.
+
 - **What stays of the reading**: each engine prepares its own files, md2web
   an image for a screen, Tampon for paper (full resolution, enough for its
   printed size); a video is refused. A page break, its form to choose. A
