@@ -21,6 +21,7 @@
   "superscript-in-text": "{{file}}: \"{{superscript}}\" is a superscript; {{this_site}} does not take superscripts. Write it in the text as it reads, or, to write the sign ^ itself, put \\ before it: \\^.",
   "footnote-no-note": "{{file}}: \"{{call}}\" calls a note that is nowhere; add a line \"{{call}}: …\" with its text, or, to write the signs [^ themselves, put \\ before them: \\[^.",
   "footnote-no-call": "{{file}}: the note \"{{call}}: …\" is called nowhere; write \"{{call}}\" in the text where it belongs, or remove the note.",
+  "footnote-twice": "{{file}}: the note \"{{call}}: …\" is written twice; keep one, or give the other its own name.",
   "footnote-too-long": "{{file}}: the note \"{{call}}\" holds more than a paragraph of text; a note stands at its call as one paragraph, with no list, quote, code or other note in it. Shorten it.",
   "group-unknown": "{{file}}: \"::: {{name}}\" does not exist. Possible: {{known}}.",
   "group-none": "{{file}}: \"::: {{name}}\" does not exist; {{this_site}} has no \"::: …\" block.",
