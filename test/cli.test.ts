@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Baptiste Laporte
+
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { speak } from "../reader/index.js";
+import { DoorError } from "../src/checks";
+import {
+  doneOutcome,
+  failedOutcome,
+  parseArguments,
+  pdfPathOf,
+  run,
+  wrongUseOutcome,
+} from "../src/cli";
+import { Refusal } from "../src/refusals";
+import { TemplateError } from "../src/template";
+
+describe("parseArguments", () => {
+  test("takes a file", () => {
+    expect(parseArguments(["notes.md"])).toEqual({ file: "notes.md", json: false });
+  });
+
+  test("takes --json before or after the file", () => {
+    expect(parseArguments(["notes.md", "--json"])).toEqual({ file: "notes.md", json: true });
+    expect(parseArguments(["--json", "notes.md"])).toEqual({ file: "notes.md", json: true });
+  });
+
+  test("takes a .md file of any case, in any folder", () => {
+    expect(parseArguments(["memo/Notes.MD"])).toEqual({ file: "memo/Notes.MD", json: false });
+  });
+
+  test("is wrong when there is no file", () => {
+    expect(parseArguments([])).toEqual({ wrong: "no-file", argument: "" });
+    expect(parseArguments(["--json"])).toEqual({ wrong: "no-file", argument: "" });
+  });
+
+  test("is wrong for an option it does not know", () => {
+    expect(parseArguments(["notes.md", "--pdf"])).toEqual({
+      wrong: "unknown-option",
+      argument: "--pdf",
+    });
+    expect(parseArguments(["-j", "notes.md"])).toEqual({ wrong: "unknown-option", argument: "-j" });
+  });
+
+  test("is wrong for a second file", () => {
+    expect(parseArguments(["a.md", "b.md"])).toEqual({ wrong: "two-files", argument: "b.md" });
+  });
+
+  test("is wrong for a file that is not a .md", () => {
+    expect(parseArguments(["notes.txt"])).toEqual({ wrong: "not-markdown", argument: "notes.txt" });
+    expect(parseArguments(["notes.pdf"])).toEqual({ wrong: "not-markdown", argument: "notes.pdf" });
+    expect(parseArguments(["notes"])).toEqual({ wrong: "not-markdown", argument: "notes" });
+  });
+});
+
+describe("pdfPathOf", () => {
+  test("is the file's name with .pdf, in the file's folder", () => {
+    expect(pdfPathOf("notes.md")).toBe("notes.pdf");
+    expect(pdfPathOf("memo/chapter 1.md")).toBe("memo/chapter 1.pdf");
+    expect(pdfPathOf("/home/jane/Notes.MD")).toBe("/home/jane/Notes.pdf");
+  });
+
+  test("changes only the last extension", () => {
+    expect(pdfPathOf("notes.md.md")).toBe("notes.md.pdf");
+  });
+});
+
+describe("what the command says", () => {
+  const told = [
+    {
+      id: "unknown-field",
+      file: "notes.md",
+      line: 6,
+      values: { line: "colour: blue" },
+      text: "notes.md, line 6: the header line is not a field",
+    },
+    {
+      id: "image-not-found",
+      file: "notes.md",
+      line: 10,
+      values: { src: "boat.png" },
+      text: "notes.md, line 10: the image boat.png is not there",
+    },
+  ];
+  const refusal = new Refusal(told.map((one) => one.text).join("\n"), told);
+
+  test("done gives the PDF's path alone", () => {
+    expect(doneOutcome("memo/notes.pdf", false)).toEqual({
+      out: ["memo/notes.pdf"],
+      err: [],
+      status: 0,
+    });
+  });
+
+  test("done with --json gives one line, that md2web's interface reads", () => {
+    const { out, err, status } = doneOutcome("memo/notes.pdf", true);
+    expect(out.map((line) => JSON.parse(line))).toEqual([
+      {
+        format: 0,
+        type: "done",
+        id: "pdf-ready",
+        values: { file: "memo/notes.pdf" },
+        text: "The PDF is ready: memo/notes.pdf",
+      },
+    ]);
+    expect([err, status]).toEqual([[], 0]);
+  });
+
+  test("a refusal is its sentences on stderr, one per line", () => {
+    expect(failedOutcome(refusal, "notes.md", false)).toEqual({
+      out: [],
+      err: told.map((one) => one.text),
+      status: 1,
+    });
+  });
+
+  test("a refusal with --json is one line for each thing told, and nothing else", () => {
+    const { out, err, status } = failedOutcome(refusal, "notes.md", true);
+    expect(out.map((line) => JSON.parse(line))).toEqual(
+      told.map((one) => ({ format: 0, type: "refusal", ...one })),
+    );
+    expect(Object.keys(JSON.parse(out[0]))).toEqual([
+      "format",
+      "type",
+      "id",
+      "file",
+      "line",
+      "values",
+      "text",
+    ]);
+    expect([err, status]).toEqual([[], 1]);
+  });
+
+  test("a template's fault is its designer's sentence on stderr, with --json too", () => {
+    const fault = new TemplateError("memo", ["no memo.css"]);
+    for (const json of [false, true]) {
+      expect(failedOutcome(fault, "notes.md", json)).toEqual({
+        out: [],
+        err: [fault.message],
+        status: 1,
+      });
+    }
+    const door = new DoorError("a character the fonts lack");
+    expect(failedOutcome(door, "notes.md", true)).toEqual({
+      out: [],
+      err: ["a character the fonts lack"],
+      status: 1,
+    });
+  });
+
+  test("a file that is not there is told so", () => {
+    const missing = Object.assign(new Error("ENOENT: no such file"), {
+      code: "ENOENT",
+      path: "notes.md",
+    });
+    expect(failedOutcome(missing, "notes.md", false)).toEqual({
+      out: [],
+      err: ["notes.md: there is no such file."],
+      status: 1,
+    });
+  });
+
+  test("a print that fails says why, and where the log is", () => {
+    const { out, err, status } = failedOutcome(
+      new Error("WeasyPrint failed with exit code 1"),
+      "notes.md",
+      true,
+    );
+    expect(out).toEqual([]);
+    expect(status).toBe(1);
+    expect(err).toHaveLength(1);
+    expect(err[0]).toStartWith(
+      "notes.md: the PDF could not be made (WeasyPrint failed with exit code 1); the log, ",
+    );
+  });
+
+  test("a printer that cannot be started is not a file that is missing", () => {
+    const unstartable = Object.assign(new Error("Executable not found"), {
+      code: "ENOENT",
+      path: "weasyprint",
+    });
+    expect(failedOutcome(unstartable, "notes.md", false).err[0]).toContain("could not be made");
+  });
+
+  test("a wrong use is a sentence and the usage, on stderr, with status 2", () => {
+    expect(wrongUseOutcome("no-file", "")).toEqual({
+      out: [],
+      err: [
+        "No file given: md2pdf composes a Markdown file into the PDF beside it.",
+        "Usage: md2pdf <file.md> [--json]",
+      ],
+      status: 2,
+    });
+    expect(wrongUseOutcome("two-files", "b.md").err[0]).toBe(
+      'md2pdf composes one file at a time, and "b.md" is a second one.',
+    );
+  });
+
+  test("speaks the language it is given", () => {
+    speak("fr");
+    try {
+      expect(doneOutcome("notes.pdf", true).out[0]).toContain("Le PDF est prêt : notes.pdf");
+      expect(wrongUseOutcome("no-file", "").err[1]).toBe("Usage : md2pdf <fichier.md> [--json]");
+    } finally {
+      speak("en");
+    }
+  });
+});
+
+describe("run, on a file that is refused before it is printed", () => {
+  const HEADER = "---\ntemplate: report\ntitle: Notes\ndate: June 2026\nauthor: Jane Doe\n";
+
+  // A folder with a file that has an unknown key in its header and an image
+  // that is not there; its PDF, the old one, is already beside it.
+  function refusedFile(): { md: string; dir: string } {
+    const dir = mkdtempSync(join(tmpdir(), "tampon-cli-"));
+    const md = join(dir, "notes.md");
+    writeFileSync(md, `${HEADER}colour: blue\n---\n\n# Notes\n\n![A boat](boat.png)\n`);
+    writeFileSync(join(dir, "notes.pdf"), "the old PDF");
+    return { md, dir };
+  }
+
+  test("tells each refusal as a sentence on stderr, with its line", async () => {
+    const { md, dir } = refusedFile();
+    const { out, err, status } = await run([md]);
+    expect(out).toEqual([]);
+    expect(status).toBe(1);
+    expect(err).toHaveLength(2);
+    expect(err[0]).toStartWith(`${md}, line 6: `);
+    expect(err[0]).toContain("colour: blue");
+    expect(err[1]).toStartWith(`${md}, line 11: `);
+    expect(err[1]).toContain("boat.png");
+    expect(readdirSync(dir).sort()).toEqual(["notes.md", "notes.pdf"]);
+  });
+
+  test("tells them as data with --json, and nothing else on stdout", async () => {
+    const { md } = refusedFile();
+    const { out, err, status } = await run([md, "--json"]);
+    expect([err, status]).toEqual([[], 1]);
+    const lines = out.map((line) => JSON.parse(line));
+    expect(lines.map((one) => [one.format, one.type, one.file, one.line])).toEqual([
+      [0, "refusal", md, 6],
+      [0, "refusal", md, 11],
+    ]);
+    expect(lines[1].values).toMatchObject({ src: "boat.png" });
+  });
+
+  test("tells a file that is not there", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tampon-cli-"));
+    const md = join(dir, "none.md");
+    expect(await run([md])).toEqual({
+      out: [],
+      err: [`${md}: there is no such file.`],
+      status: 1,
+    });
+  });
+
+  test("tells a wrong use before it reads anything", async () => {
+    expect((await run([])).status).toBe(2);
+    expect((await run(["notes.txt"])).err[0]).toStartWith(
+      "notes.txt: md2pdf reads a Markdown file",
+    );
+  });
+});

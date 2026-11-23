@@ -15,5 +15,13 @@
   "image-not-found": "{{file}}: the image {{src}} is not in {{folder}}.",
   "image-format": "{{file}}: the image {{src}} is not in a format that can be printed; the formats are {{formats}}: save the image again in one of them.",
   "image-bytes": "{{file}}: the image {{src}} is named as a {{extension}} file but its content is not: it was renamed or is damaged; save it again in that format.",
-  "template-fault": "The template \"{{template}}\" has a fault, for its designer: {{faults}}"
+  "template-fault": "The template \"{{template}}\" has a fault, for its designer: {{faults}}",
+  "usage": "Usage: md2pdf <file.md> [--json]",
+  "no-file": "No file given: md2pdf composes a Markdown file into the PDF beside it.",
+  "unknown-option": "\"{{argument}}\" is not an option of md2pdf.",
+  "two-files": "md2pdf composes one file at a time, and \"{{argument}}\" is a second one.",
+  "not-markdown": "{{argument}}: md2pdf reads a Markdown file, whose name ends in .md.",
+  "pdf-ready": "The PDF is ready: {{file}}",
+  "file-not-found": "{{file}}: there is no such file.",
+  "print-failed": "{{file}}: the PDF could not be made ({{reason}}); the log, {{log}}, may say more."
 }

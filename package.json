@@ -5,6 +5,7 @@
   "author": "Baptiste Laporte <contact@baptistelaporte.fr>",
   "scripts": {
     "dev": "bun run src/server.ts",
+    "md2pdf": "bun run src/cli.ts",
     "test": "bun test",
     "lint": "biome ci . && tsc",
     "format": "biome check --write .",

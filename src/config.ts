@@ -13,8 +13,8 @@ const ROOT = process.env.TAMPON_ROOT ?? ".";
 export const USER_SPACE = process.env.TAMPON_USER_SPACE === "1";
 
 export const UI_DIR = join(ROOT, "ui");
-// Tampon's own sentences and words, for the reader's refusals: bundled only,
-// there is nothing for a user to edit.
+// Tampon's own sentences and words, for the reader's refusals and for what the
+// command says: bundled only, there is nothing for a user to edit.
 export const MESSAGES_DIR = join(ROOT, "messages");
 export const OUTPUT_DIR = process.env.TAMPON_OUTPUT_DIR ?? join(homedir(), "Documents", "Tampon");
 export const LOG_DIR = process.env.TAMPON_LOG_DIR ?? join(homedir(), ".local", "state", "tampon");
