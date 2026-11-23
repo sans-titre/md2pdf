@@ -9,6 +9,8 @@ import { Refusal } from "../src/refusals";
 import {
   isLanguageTag,
   listTemplates,
+  NO_BOXES,
+  readBoxes,
   readDeclaration,
   readHeader,
   TemplateError,
@@ -142,6 +144,112 @@ describe("readDeclaration", () => {
 
   test("tells every fault at once", () => {
     expect(faultsOf({ template: "text", cover: "image" })).toHaveLength(3);
+  });
+});
+
+// A template `memo` whose bricks/ hold these folders: each name with what its
+// brick.json holds (a string is written as it is, to be wrong; null, no
+// brick.json), and files beside them.
+function bricksWith(bricks: Record<string, object | string | null>, files: string[] = []): string {
+  const dir = templatesWith({ memo: { brick: { title: "text" } } });
+  const folder = join(dir, "memo", "bricks");
+  mkdirSync(folder);
+  for (const [name, brick] of Object.entries(bricks)) {
+    mkdirSync(join(folder, name));
+    if (brick === null) continue;
+    const text = typeof brick === "string" ? brick : JSON.stringify(brick);
+    writeFileSync(join(folder, name, "brick.json"), text);
+  }
+  for (const file of files) writeFileSync(join(folder, file), "");
+  return dir;
+}
+
+// What a template's bricks are refused with.
+function boxFaultsOf(bricks: Record<string, object | string | null>): string[] {
+  try {
+    readBoxes("memo", bricksWith(bricks));
+  } catch (error) {
+    if (error instanceof TemplateError) return error.faults;
+    throw error;
+  }
+  throw new Error("the bricks were not refused");
+}
+
+describe("readBoxes", () => {
+  test("declares no box for a template with no bricks/", () => {
+    expect(readBoxes("memo", templatesWith(MEMO))).toBe(NO_BOXES);
+    expect(NO_BOXES.declaration).toEqual({ layouts: {}, modifiers: {} });
+    expect(readBoxes("report")).toBe(NO_BOXES);
+  });
+
+  test("declares each folder of bricks/ as a box for the reader, and no modifier", () => {
+    const dir = bricksWith({ note: { text: "markdown" }, cover: { text: "markdown" } });
+    const { declaration, contents } = readBoxes("memo", dir);
+    expect(declaration).toEqual({
+      layouts: { cover: { kind: "box" }, note: { kind: "box" } },
+      modifiers: {},
+    });
+    expect(contents.size).toBe(0);
+  });
+
+  test("reads the heading levels a contents box lists", () => {
+    const dir = bricksWith({
+      note: { text: "markdown" },
+      toc: { text: "markdown", contents: [1, 2] },
+      short: { text: "markdown", contents: [1] },
+    });
+    expect([...readBoxes("memo", dir).contents]).toEqual([
+      ["short", [1]],
+      ["toc", [1, 2]],
+    ]);
+  });
+
+  test("leaves aside what is no folder in bricks/", () => {
+    const dir = bricksWith({ note: { text: "markdown" } }, ["README.md", ".keep"]);
+    expect(Object.keys(readBoxes("memo", dir).declaration.layouts)).toEqual(["note"]);
+  });
+
+  test("tells a brick.json that is missing, no JSON or no object, as the designer's", () => {
+    const [missing] = boxFaultsOf({ note: null });
+    expect(missing).toStartWith("bricks/note/brick.json cannot be read");
+    expect(boxFaultsOf({ note: "{ text" })[0]).toStartWith("bricks/note/brick.json cannot be read");
+    expect(boxFaultsOf({ note: "[]" })).toEqual([
+      "bricks/note/brick.json is not an object of what the box declares",
+    ]);
+  });
+
+  test("tells the text of a box is Markdown, and nothing else of it is declared", () => {
+    expect(boxFaultsOf({ note: {} })).toEqual([
+      'bricks/note/brick.json must declare "text": "markdown", the only text a box holds',
+    ]);
+    expect(boxFaultsOf({ note: { text: "lines" } })).toEqual([
+      'bricks/note/brick.json must declare "text": "markdown", the only text a box holds',
+    ]);
+    expect(boxFaultsOf({ note: { text: "markdown", title: "text" } })).toEqual([
+      'bricks/note/brick.json has "title", which a box does not take: text, contents',
+    ]);
+  });
+
+  test("tells a contents that lists no level, a level that is none, or one twice", () => {
+    const fault = (contents: unknown) => boxFaultsOf({ toc: { text: "markdown", contents } });
+    for (const contents of [[], [0], [7], [1.5], ["1"], [1, 1], 1, "1"]) {
+      expect(fault(contents)).toEqual([
+        'bricks/toc/brick.json: "contents" lists heading levels, each once, from 1 to 6, as [1, 2]',
+      ]);
+    }
+  });
+
+  test("tells a name a box cannot have", () => {
+    expect(boxFaultsOf({ "Side Note": { text: "markdown" } })).toEqual([
+      "bricks/Side Note is not a name a box can have: lowercase letters, digits and dashes",
+    ]);
+  });
+
+  test("tells every fault at once, naming the template", () => {
+    const dir = bricksWith({ a: {}, b: "[]", C: { text: "markdown" } });
+    expect(() => readBoxes("memo", dir)).toThrow(TemplateError);
+    expect(boxFaultsOf({ a: {}, b: "[]", C: { text: "markdown" } })).toHaveLength(3);
+    expect(() => readBoxes("memo", dir)).toThrow('The template "memo" has a fault');
   });
 });
 

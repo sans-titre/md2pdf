@@ -2,10 +2,12 @@
 // Copyright (c) 2026 Baptiste Laporte
 
 // A template is a folder, templates/<name>/ (templates/README.md): its
-// stylesheet, <name>.css, and its brick.json, which says what a header gives
-// for it. This reads that declaration, and a file's header against it.
+// stylesheet, <name>.css, its brick.json, which says what a header gives for
+// it, and its bricks/, which declare the boxes a text may open with
+// "::: name". This reads those declarations, and a file's header against the
+// first.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { FIELD_TYPES, header, readYear } from "../reader/index.js";
 import { TEMPLATES_DIR } from "./config";
@@ -21,7 +23,8 @@ export const TEMPLATE_KEY = "template";
 // document by.
 const LANG_KEY = "lang";
 const TITLE_KEY = "title";
-// A key is a CSS class (running-<key>) and a line of a header.
+// A key is a CSS class (running-<key>) and a line of a header; a box's name is
+// a CSS class too, and what a text writes after ":::".
 const KEY_FORMAT = /^[a-z][a-z0-9-]*$/;
 // A language tag as hyphenation and the PDF's language take it: fr, en-GB.
 const LANGUAGE_TAG = /^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/;
@@ -88,6 +91,94 @@ export function readDeclaration(template: string, dir = TEMPLATES_DIR): Declarat
   }
   if (faults.length) throw new TemplateError(template, faults);
   return types as Declaration;
+}
+
+const BRICKS_FOLDER = "bricks";
+// A box's text is Markdown: md2web's type for the text under a header.
+const BOX_TEXT = "markdown";
+// The key that makes a box a table of contents, with the heading levels it lists.
+const CONTENTS_KEY = "contents";
+const HEADING_LEVELS = [1, 2, 3, 4, 5, 6];
+const BOX_KEYS = ["text", CONTENTS_KEY];
+
+// What a template's bricks/ declare, ready for the reader and for the renderer.
+export type Boxes = {
+  // The reader's declaration: each box a layout of the kind "box", and no
+  // modifier, which a template cannot declare yet.
+  declaration: { layouts: Record<string, { kind: "box" }>; modifiers: Record<string, never> };
+  // The heading levels each contents box lists, by the box's name.
+  contents: Map<string, number[]>;
+};
+
+// A template with no bricks/ has no box, and a text may open none.
+export const NO_BOXES: Boxes = {
+  declaration: { layouts: {}, modifiers: {} },
+  contents: new Map(),
+};
+
+// What is wrong in one box's brick.json; the box's levels when it lists any.
+function readBox(name: string, file: string): { contents?: number[]; faults: string[] } {
+  const where = `${BRICKS_FOLDER}/${name}/brick.json`;
+  let declared: unknown;
+  try {
+    declared = JSON.parse(readFileSync(file, "utf-8"));
+  } catch (error) {
+    return { faults: [`${where} cannot be read: ${(error as Error).message}`] };
+  }
+  if (typeof declared !== "object" || declared === null || Array.isArray(declared)) {
+    return { faults: [`${where} is not an object of what the box declares`] };
+  }
+
+  const faults: string[] = [];
+  const fields = declared as Record<string, unknown>;
+  if (fields.text !== BOX_TEXT) {
+    faults.push(`${where} must declare "text": "${BOX_TEXT}", the only text a box holds`);
+  }
+  for (const key of Object.keys(fields).filter((key) => !BOX_KEYS.includes(key))) {
+    faults.push(`${where} has "${key}", which a box does not take: ${BOX_KEYS.join(", ")}`);
+  }
+  const levels = fields[CONTENTS_KEY];
+  if (levels === undefined) return { faults };
+  const valid =
+    Array.isArray(levels) &&
+    levels.length > 0 &&
+    new Set(levels).size === levels.length &&
+    levels.every((level) => HEADING_LEVELS.includes(level));
+  if (!valid) {
+    faults.push(
+      `${where}: "${CONTENTS_KEY}" lists heading levels, each once, from 1 to 6, as [1, 2]`,
+    );
+    return { faults };
+  }
+  return { contents: levels as number[], faults };
+}
+
+// The boxes a template declares: one folder of its bricks/ each, named as the
+// text names it. A template with no bricks/ has none. Throws a TemplateError,
+// every fault told at once, when a declaration is wrong.
+export function readBoxes(template: string, dir = TEMPLATES_DIR): Boxes {
+  const folder = join(dir, template, BRICKS_FOLDER);
+  if (!existsSync(folder)) return NO_BOXES;
+
+  const boxes: Boxes = { declaration: { layouts: {}, modifiers: {} }, contents: new Map() };
+  const faults: string[] = [];
+  const names = readdirSync(folder)
+    .filter((name) => statSync(join(folder, name)).isDirectory())
+    .sort();
+  for (const name of names) {
+    if (!KEY_FORMAT.test(name)) {
+      faults.push(
+        `${BRICKS_FOLDER}/${name} is not a name a box can have: lowercase letters, digits and dashes`,
+      );
+      continue;
+    }
+    const box = readBox(name, join(folder, name, "brick.json"));
+    faults.push(...box.faults);
+    boxes.declaration.layouts[name] = { kind: "box" };
+    if (box.contents) boxes.contents.set(name, box.contents);
+  }
+  if (faults.length) throw new TemplateError(template, faults);
+  return boxes;
 }
 
 export type Header = {

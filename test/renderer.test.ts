@@ -25,6 +25,27 @@ const MEMO_TEMPLATES = (() => {
   return dir;
 })();
 
+// A folder of templates holding `boxed`, which declares a cover, a note, a
+// contents of the first two heading levels and another of the first.
+const BOXED_TEMPLATES = (() => {
+  const dir = mkdtempSync(join(tmpdir(), "tampon-renderer-boxes-"));
+  const boxes: Record<string, object> = {
+    couverture: { text: "markdown" },
+    note: { text: "markdown" },
+    sommaire: { text: "markdown", contents: [1, 2] },
+    plan: { text: "markdown", contents: [1] },
+  };
+  mkdirSync(join(dir, "boxed"));
+  writeFileSync(join(dir, "boxed", "brick.json"), JSON.stringify({ title: "text" }));
+  writeFileSync(join(dir, "boxed", "boxed.css"), "");
+  for (const [name, brick] of Object.entries(boxes)) {
+    mkdirSync(join(dir, "boxed", "bricks", name), { recursive: true });
+    writeFileSync(join(dir, "boxed", "bricks", name, "brick.json"), JSON.stringify(brick));
+  }
+  return dir;
+})();
+const BOXED_HEADER = "---\ntemplate: boxed\ntitle: Notes\n---\n";
+
 // A folder holding the `.md` file with `text`, an image `a.png`, and one
 // below. Returns the file's path.
 function fileWith(text: string): string {
@@ -49,10 +70,10 @@ function refusalOf(markdown: string): Refusal {
   throw new Error("the text was not refused");
 }
 
-// The Refusal a file is refused with.
-function fileRefusalOf(text: string): Refusal {
+// The Refusal a file is refused with, under the templates of `dir`.
+function fileRefusalOf(text: string, dir?: string): Refusal {
   try {
-    renderFile(fileWith(text), "token");
+    renderFile(fileWith(text), "token", null, dir);
   } catch (error) {
     if (error instanceof Refusal) return error;
     throw error;
@@ -78,6 +99,12 @@ function body(markdown: string): string {
   return bodyOf(renderPage(markdown, "report", {}));
 }
 
+// The body of a file with `markdown` under the header of the `boxed` template.
+function boxedBody(markdown: string): string {
+  const path = fileWith(`${BOXED_HEADER}\n${markdown}`);
+  return bodyOf(renderFile(path, "token", null, BOXED_TEMPLATES).composition.html);
+}
+
 // The body of a file with `markdown` under the report's header.
 function fileBody(markdown: string): string {
   return bodyOf(renderFile(fileWith(`${HEADER}\n${markdown}`), "token").composition.html);
@@ -86,7 +113,7 @@ function fileBody(markdown: string): string {
 describe("renderPage", () => {
   test("renders Markdown inside the document body", () => {
     const html = renderPage("# Hello", "report", {});
-    expect(html).toContain('<div class="document-body">\n<h1>Hello</h1>');
+    expect(html).toContain('<div class="document-body">\n<h1 id="h-1">Hello</h1>');
   });
 
   test("links the selected template's stylesheet, in its folder", () => {
@@ -252,20 +279,31 @@ describe("renderFile, the header's values on the page", () => {
   });
 
   test("reads the text under the header, from its first line", () => {
-    expect(fileBody("# Hello")).toContain('<div class="document-body">\n<h1>Hello</h1>');
+    expect(fileBody("# Hello")).toContain('<div class="document-body">\n<h1 id="h-1">Hello</h1>');
   });
 });
 
 describe("renderFile, the images", () => {
-  test("writes an image alone on its line as an img, its src the server's address", () => {
-    expect(fileBody('![A & B](a.png "A *short* caption")')).toContain(
-      '<p><img src="/sans-titre.art/tampon/files/token/a.png" alt="A &amp; B" title="A short caption"></p>',
+  test("writes an image alone on its line as an img in a paragraph, its src the server's address", () => {
+    expect(fileBody("![A & B](a.png)")).toContain(
+      '<p><img src="/sans-titre.art/tampon/files/token/a.png" alt="A &amp; B"></p>',
     );
   });
 
-  test("writes an image in a link inside that link", () => {
+  test("writes an image with a caption as a figure, its caption shown as the client wrote it", () => {
+    expect(fileBody('![A boat](a.png "Figure 1 : A *short* caption")')).toContain(
+      '<figure><img src="/sans-titre.art/tampon/files/token/a.png" alt="A boat">' +
+        "<figcaption>Figure 1 : A <em>short</em> caption</figcaption></figure>",
+    );
+  });
+
+  test("writes an image in a link inside that link, in its figure when it has a caption", () => {
     expect(fileBody("[![Logo](images/b.png)](https://example.org)")).toContain(
       '<p><a href="https://example.org"><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="Logo"></a></p>',
+    );
+    expect(fileBody('[![Logo](images/b.png "The logo")](https://example.org)')).toContain(
+      '<figure><a href="https://example.org"><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="Logo"></a>' +
+        "<figcaption>The logo</figcaption></figure>",
     );
   });
 
@@ -325,5 +363,158 @@ describe("renderFile, the starters and the example", () => {
     const { composition } = renderFile("examples/field-notes/field-notes.md", "token");
     expect([...composition.images.keys()]).toEqual(["images/harbour.svg", "images/tides.png"]);
     expect(composition.html).toContain("<title>Field notes from the harbour</title>");
+  });
+});
+
+describe("renderFile, the boxes", () => {
+  test("writes a box as a div of its name, its blocks written as the text's are", () => {
+    const html = boxedBody(
+      "::: note\nA *small* note.\n\n- one\n- two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n:::",
+    );
+    expect(html).toStartWith(
+      '<div class="document-body">\n<div class="note">\n<p>A <em>small</em> note.</p>\n<ul>',
+    );
+    expect(html).toContain("</ul>\n<table>");
+    expect(html).toContain("</table>\n</div>\n");
+  });
+
+  test("writes the text around a box in its order, a box with no line as an empty div", () => {
+    expect(boxedBody("Before.\n\n::: note\n:::\n\nAfter.")).toBe(
+      '<div class="document-body">\n<p>Before.</p>\n<div class="note">\n</div>\n<p>After.</p>\n',
+    );
+  });
+
+  test("calls a note inside a box, written in the box or outside it", () => {
+    expect(boxedBody("::: note\nCalled[^1] here.\n:::\n\n[^1]: The note.")).toContain(
+      '<p>Called<span class="footnote">The note.</span> here.</p>',
+    );
+    expect(boxedBody("::: note\nCalled[^1] here.\n\n[^1]: The note.\n:::")).toContain(
+      '<p>Called<span class="footnote">The note.</span> here.</p>',
+    );
+  });
+
+  test("writes the images of a box as the text's, checked and held for the server", () => {
+    const path = fileWith(
+      `${BOXED_HEADER}\n::: note\n![A boat](images/b.png "Its caption")\n:::\n`,
+    );
+    const { composition } = renderFile(path, "token", null, BOXED_TEMPLATES);
+    expect(composition.html).toContain(
+      '<div class="note">\n<figure><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="A boat">',
+    );
+    expect([...composition.images.keys()]).toEqual(["images/b.png"]);
+  });
+
+  test("refuses the image of a box that is missing, with its line", () => {
+    const refusal = fileRefusalOf(
+      `${BOXED_HEADER}\n::: note\n![A boat](nope.png)\n:::\n`,
+      BOXED_TEMPLATES,
+    );
+    expect(refusal.told.map(({ id, line }) => ({ id, line }))).toEqual([
+      { id: "image-not-found", line: 7 },
+    ]);
+  });
+
+  test("refuses a box the template does not declare, naming those it does", () => {
+    const refusal = fileRefusalOf(`${BOXED_HEADER}\n::: nuit\nx\n:::\n`, BOXED_TEMPLATES);
+    expect(refusal.told[0]).toMatchObject({ id: "group-unknown", line: 6 });
+    expect(refusal.message).toContain("Possible: couverture, note, plan, sommaire.");
+  });
+
+  test("refuses a box in a box, an option the template does not declare, a box never closed", () => {
+    const refusal = fileRefusalOf(
+      `${BOXED_HEADER}\n::: note\n::: couverture\n:::\n\n::: sommaire {wide}\nx\n:::\n\n::: plan\nx\n`,
+      BOXED_TEMPLATES,
+    );
+    expect(refusal.told.map(({ id }) => id).sort()).toEqual([
+      "box-in-box",
+      "fence-modifier",
+      "group-not-closed",
+    ]);
+    expect(refusal.message).toContain(
+      "does not exist for this block in this template. Possible: —.",
+    );
+  });
+
+  test("keeps refusing every box where the template has no bricks", () => {
+    expect(fileRefusalOf(`${HEADER}\n::: note\nx\n:::\n`).told[0].id).toBe("group-none");
+  });
+
+  test("tells a template whose bricks are wrong as the designer's fault, not the text's", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tampon-renderer-wrong-"));
+    mkdirSync(join(dir, "wrong", "bricks", "note"), { recursive: true });
+    writeFileSync(join(dir, "wrong", "brick.json"), JSON.stringify({ title: "text" }));
+    writeFileSync(join(dir, "wrong", "wrong.css"), "");
+    writeFileSync(join(dir, "wrong", "bricks", "note", "brick.json"), "{}");
+    expect(() => renderPage("x", "wrong", {}, null)).not.toThrow(Refusal);
+    expect(() =>
+      renderFile(fileWith("---\ntemplate: wrong\ntitle: x\n---\n"), "token", null, dir),
+    ).toThrow(TemplateError);
+  });
+});
+
+describe("renderFile, the headings and the contents", () => {
+  test("gives every heading an id, in the order of the text, the headings of a box included", () => {
+    const html = boxedBody("# One\n\n::: note\n## Two\n\nText\n\nThree\n=====\n:::\n\n### Four");
+    expect([...html.matchAll(/<h(\d) id="(h-\d+)">/g)].map(([, level, id]) => [level, id])).toEqual(
+      [
+        ["1", "h-1"],
+        ["2", "h-2"],
+        ["1", "h-3"],
+        ["3", "h-4"],
+      ],
+    );
+  });
+
+  test("follows a contents box with the links to the headings of its levels, in its div", () => {
+    const html = boxedBody(
+      "::: sommaire\n# Contents\n:::\n\n# One\n\n## Two\n\n### Deep\n\n# Three",
+    );
+    expect(html).toContain(
+      '<div class="sommaire">\n<h1 id="h-1">Contents</h1>\n' +
+        '<nav><ol>\n<li class="level-1"><a href="#h-2">One</a></li>\n' +
+        '<li class="level-2"><a href="#h-3">Two</a></li>\n' +
+        '<li class="level-1"><a href="#h-5">Three</a></li>\n</ol></nav>\n</div>',
+    );
+  });
+
+  test("lists what comes after the box only, so a cover before it is left out", () => {
+    const html = boxedBody(
+      "::: couverture\n# The title\n:::\n\n::: sommaire\n# Contents\n:::\n\n# One\n\n::: note\n## In a box\n:::",
+    );
+    expect(html).not.toContain('href="#h-1"');
+    expect(html).not.toContain('href="#h-2"');
+    expect(html).toContain('<a href="#h-3">One</a>');
+    expect(html).toContain('<li class="level-2"><a href="#h-4">In a box</a></li>');
+  });
+
+  test("lists the levels each contents box declares, and two boxes list each their own", () => {
+    const html = boxedBody("::: plan\n:::\n\n::: sommaire\n:::\n\n# One\n\n## Two");
+    const [plan, sommaire] = html.split('<div class="sommaire">');
+    expect(plan).toContain('<li class="level-1"><a href="#h-1">One</a></li>');
+    expect(plan).not.toContain("level-2");
+    expect(sommaire).toContain('<li class="level-2"><a href="#h-2">Two</a></li>');
+  });
+
+  test("keeps the inline HTML of a heading, and leaves out its links and notes", () => {
+    const html = boxedBody(
+      "::: sommaire\n:::\n\n# A *new* [site](https://example.org)[^1] & more\n\n[^1]: A note.",
+    );
+    expect(html).toContain(
+      '<li class="level-1"><a href="#h-1">A <em>new</em> site &amp; more</a></li>',
+    );
+    // The heading itself keeps its link and its note.
+    expect(html).toContain('<h1 id="h-1">A <em>new</em> <a href="https://example.org">site</a>');
+    expect(html).toContain('<span class="footnote">A note.</span> &amp; more</h1>');
+  });
+
+  test("writes no list when no heading follows the box", () => {
+    const html = boxedBody("# One\n\n::: sommaire\n# Contents\n:::\n\nText.");
+    expect(html).toContain('<div class="sommaire">\n<h1 id="h-2">Contents</h1>\n</div>');
+    expect(html).not.toContain("<nav>");
+  });
+
+  test("writes no contents where the template declares none", () => {
+    expect(boxedBody("::: note\n# Aside\n:::\n\n# One")).not.toContain("<nav>");
+    expect(fileBody("# One\n\n## Two")).not.toContain("<nav>");
   });
 });

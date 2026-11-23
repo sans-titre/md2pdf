@@ -9,7 +9,14 @@ import { type CheckedImage, checkImage } from "./images";
 import type { Printer } from "./printers";
 import { noting, type Refusal, say, together } from "./refusals";
 import type { Composition } from "./routes";
-import { isLanguageTag, readDeclaration, readHeader } from "./template";
+import {
+  type Boxes,
+  isLanguageTag,
+  NO_BOXES,
+  readBoxes,
+  readDeclaration,
+  readHeader,
+} from "./template";
 
 // What a pasted text is given with it, by key, for the keys its template
 // declares: the interface's title, date and author, and a language.
@@ -28,16 +35,18 @@ const DEFAULT_LANGUAGE = "en";
 // at its call, where print puts it, and Pandoc's superscript.
 const EXTENSIONS = ["table", { footnote: "call" }, "superscript"];
 
-// Tampon's templates declare no `::: block` and no image option yet, so the
-// reader refuses every one.
-const NO_DECLARATION = { layouts: {}, modifiers: {} };
+// A heading as the reader writes it, which no other HTML of a text can be:
+// HTML in a text is refused and the text between tags is escaped.
+const HEADING = /<h([1-6])>([\s\S]*?)<\/h\1>/g;
+const HEADING_OPEN = /<h([1-6])>/g;
 
-// A tag of the inline HTML the reader writes for a caption, which a title
-// attribute cannot hold.
-const HTML_TAG = /<[^>]+>/g;
+// A contents entry is itself a link, and a note called there would be printed
+// twice: its heading's links and notes are left out of it.
+const NOTE = /<span class="footnote">[\s\S]*?<\/span>/g;
+const LINK_TAG = /<\/?a\b[^>]*>/g;
 
-// What the reader gives back that Tampon uses: what CommonMark wrote, and an
-// image alone on its line, read and not prepared.
+// What the reader gives back that Tampon uses: what CommonMark wrote, an
+// image alone on its line, read and not prepared, and a box's blocks.
 type Image = {
   alt: string;
   src: string;
@@ -46,10 +55,25 @@ type Image = {
   href?: string;
   mods?: string;
 };
-type Block = { html: string } | { image: Image };
+type Box = {
+  brick: string;
+  blocks: Block[];
+  values: { class?: string };
+};
+type Block = { html: string } | { image: Image } | Box;
+
+// A heading of the text, in the order of the text.
+type Heading = { level: number; html: string };
 
 type Reading = {
   extensions: typeof EXTENSIONS;
+  // The boxes the template declares, which is what the reader reads of "::: …".
+  declaration: Boxes["declaration"];
+  contents: Boxes["contents"];
+  // Every heading of the text, and how many of them are written so far, so a
+  // contents lists those that come after it.
+  headings: Heading[];
+  identified: number;
   where: (at: string) => { file: string; at: string; text: string };
   noted: Refusal[];
   // The folder of the file the text is read from, none for a pasted text.
@@ -77,20 +101,78 @@ function imageAddress(image: Image, reading: Reading): string {
   return `${BASE}/files/${reading.token}/${path}`;
 }
 
-// An image alone on its line, an img in a paragraph with its alt and its
-// caption as the title, in a link when it has one. Making the image fit paper
-// is the print needs' work, not this one's. Its {…} are refused: no option is
-// declared.
+// An image alone on its line: an img with its alt, in a paragraph, or in a
+// figure when it has a caption, which is shown. In a link when it has one.
+// Making the image fit paper is the print needs' work, not this one's. Its
+// {…} are refused unless the template declares them.
 function imageHtml(image: Image, reading: Reading): string {
   const { alt, caption, href, mods } = image;
   if (mods) {
     const written = `{${mods}}`;
-    noting(reading.noted, () => modifiers(mods, NO_DECLARATION, reading.where(written), "image"));
+    noting(reading.noted, () =>
+      modifiers(mods, reading.declaration, reading.where(written), "image"),
+    );
   }
   const src = noting(reading.noted, () => imageAddress(image, reading)) ?? "";
-  const title = caption ? ` title="${escapeHtml(caption.replace(HTML_TAG, ""))}"` : "";
-  const picture = `<img src="${escapeHtml(src)}" alt="${escapeHtml(plain(alt, reading))}"${title}>`;
-  return `<p>${href ? `<a href="${escapeHtml(href)}">${picture}</a>` : picture}</p>`;
+  const picture = `<img src="${escapeHtml(src)}" alt="${escapeHtml(plain(alt, reading))}">`;
+  const shown = href ? `<a href="${escapeHtml(href)}">${picture}</a>` : picture;
+  return caption
+    ? `<figure>${shown}<figcaption>${caption}</figcaption></figure>`
+    : `<p>${shown}</p>`;
+}
+
+// Each heading's id, h-1, h-2… in the order of the text, a box's included, so
+// a link can lead to it.
+function withIds(html: string, reading: Reading): string {
+  return html.replace(HEADING_OPEN, (_open, level) => `<h${level} id="h-${++reading.identified}">`);
+}
+
+// The headings of blocks, in the order withIds numbers them.
+function headingsOf(blocks: Block[]): Heading[] {
+  return blocks.flatMap((block) => {
+    if ("image" in block) return [];
+    if ("html" in block) {
+      return [...block.html.matchAll(HEADING)].map(([, level, html]) => ({
+        level: Number(level),
+        html,
+      }));
+    }
+    return headingsOf(block.blocks);
+  });
+}
+
+// The links to the headings of these levels that come after what is written so
+// far: a contents box lists what follows it, so a cover before it is left out.
+// None when there is none, as an empty list is no list.
+function contentsHtml(levels: number[], reading: Reading): string {
+  const items = reading.headings
+    .map((heading, index) => ({ ...heading, id: `h-${index + 1}` }))
+    .slice(reading.identified)
+    .filter(({ level }) => levels.includes(level))
+    .map(({ level, id, html }) => {
+      const entry = html.replace(NOTE, "").replace(LINK_TAG, "");
+      return `<li class="level-${level}"><a href="#${id}">${entry}</a></li>`;
+    });
+  return items.length ? `<nav><ol>\n${items.join("\n")}\n</ol></nav>` : "";
+}
+
+// "::: name" … ":::": a div of that name, then of the fence's own classes, its
+// blocks written as the text's are, and its contents when the template makes
+// the box one.
+function boxHtml(box: Box, reading: Reading): string {
+  const classes = [box.brick, box.values.class].filter(Boolean).join(" ");
+  const inner = box.blocks.map((block) => blockHtml(block, reading));
+  const levels = reading.contents.get(box.brick);
+  const contents = levels ? contentsHtml(levels, reading) : "";
+  return [`<div class="${escapeHtml(classes)}">`, ...inner, contents, "</div>"]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function blockHtml(block: Block, reading: Reading): string {
+  if ("html" in block) return withIds(block.html, reading);
+  if ("image" in block) return imageHtml(block.image, reading);
+  return boxHtml(block, reading);
 }
 
 // Where a text is read from, for a refusal to name: the file as its client
@@ -106,9 +188,14 @@ function readBody(
   folder: string | null,
   token: string,
   noted: Refusal[],
+  boxes: Boxes,
 ): { html: string; images: Map<string, CheckedImage> } {
   const reading: Reading = {
     extensions: EXTENSIONS,
+    declaration: boxes.declaration,
+    contents: boxes.contents,
+    headings: [],
+    identified: 0,
     where: (at) => ({ file: source.file, at, text: source.text }),
     noted,
     folder,
@@ -116,9 +203,8 @@ function readBody(
     images: new Map(),
   };
   const blocks: Block[] = read(body, reading);
-  const html = blocks.map((block) =>
-    "html" in block ? block.html : imageHtml(block.image, reading),
-  );
+  reading.headings = headingsOf(blocks);
+  const html = blocks.map((block) => blockHtml(block, reading));
   return { html: html.join("\n"), images: reading.images };
 }
 
@@ -196,6 +282,7 @@ export function renderPage(
     null,
     "",
     noted,
+    readBoxes(template),
   );
   if (noted.length) throw together(noted);
   // The interface sends the browser's language whatever the template declares.
@@ -222,7 +309,15 @@ export function renderFile(
   const source = readFileSync(path, "utf-8");
   const { template, keys, values, body, noted } = readHeader(source, path, dir);
   const folder = dirname(resolve(path));
-  const { html, images } = readBody(body, { file: path, text: source }, folder, token, noted);
+  const boxes = template === undefined ? NO_BOXES : readBoxes(template, dir);
+  const { html, images } = readBody(
+    body,
+    { file: path, text: source },
+    folder,
+    token,
+    noted,
+    boxes,
+  );
   if (noted.length || template === undefined) throw together(noted);
 
   const lang = values.lang ?? DEFAULT_LANGUAGE;
