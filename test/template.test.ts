@@ -67,7 +67,7 @@ const FULL =
 
 describe("listTemplates", () => {
   test("lists the bundled templates, each a folder", () => {
-    expect(listTemplates()).toEqual(["letter", "report"]);
+    expect(listTemplates()).toEqual(["letter", "livret", "report"]);
   });
 
   test("takes a folder with a brick.json and its stylesheet, and leaves the rest aside", () => {
@@ -84,6 +84,14 @@ describe("listTemplates", () => {
 describe("readDeclaration", () => {
   test("reads the keys of a bundled template, with their types", () => {
     expect(readDeclaration("report")).toEqual({ title: "text", date: "text", author: "text" });
+  });
+
+  test("reads the keys of the booklet: its title, the collection it belongs to, its language", () => {
+    expect(Object.entries(readDeclaration("livret"))).toEqual([
+      ["title", "text"],
+      ["collection", "text"],
+      ["lang", "text"],
+    ]);
   });
 
   test("keeps the order the template declares its keys in, and takes dates and a language", () => {
@@ -190,6 +198,20 @@ describe("readBoxes", () => {
       modifiers: {},
     });
     expect(contents.size).toBe(0);
+  });
+
+  test("declares the booklet's boxes, and its contents as a list of two levels", () => {
+    const { declaration, contents } = readBoxes("livret");
+    expect(Object.keys(declaration.layouts).sort()).toEqual([
+      "couverture",
+      "fiches",
+      "formulaire",
+      "lumiere",
+      "note",
+      "nuit",
+      "sommaire",
+    ]);
+    expect([...contents]).toEqual([["sommaire", [1, 2]]]);
   });
 
   test("reads the heading levels a contents box lists", () => {

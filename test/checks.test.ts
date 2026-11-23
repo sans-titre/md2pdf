@@ -14,7 +14,7 @@ import {
   rgbColoursIn,
 } from "../src/checks";
 import { isCmykOutputProfile, type Printer } from "../src/printers";
-import { TemplateError } from "../src/template";
+import { listTemplates, TemplateError } from "../src/template";
 
 const PRINTER: Printer = { profile: "FOGRA39", bleed: "3mm", cropMarks: false };
 
@@ -34,6 +34,17 @@ describe("checkFonts", () => {
     const { errors, characters } = checkFonts("report");
     expect(errors).toEqual([]);
     expect(characters.has("é".codePointAt(0) as number)).toBe(true);
+  });
+});
+
+describe("checkFonts, the bundled starters", () => {
+  test("draws every character of each starter, the booklet's French included", () => {
+    for (const name of listTemplates()) {
+      const starter = readFileSync(join("templates", name, `${name}.md`), "utf-8");
+      const { errors, characters } = checkFonts(name);
+      expect(errors).toEqual([]);
+      expect(missingCharacters(starter, characters)).toEqual([]);
+    }
   });
 });
 
@@ -158,6 +169,7 @@ describe("rgbColoursIn", () => {
   test("finds the bundled templates in CMYK", () => {
     expect(rgbColours("report")).toEqual([]);
     expect(rgbColours("letter")).toEqual([]);
+    expect(rgbColours("livret")).toEqual([]);
   });
 });
 
