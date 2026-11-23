@@ -159,6 +159,9 @@ flowchart LR
 - `printer.ts` runs WeasyPrint, which fetches the page, the template's files and
   the images from the routes of `routes.ts`, over HTTP only, and writes the PDF.
   Only the images checked for that page are answered, never a path of the disk.
+  WeasyPrint runs through `printing/print_pdf.py`, which lets it fetch over
+  HTTP and take the `data:` pictures a drawing carries inside itself, and
+  nothing else: WeasyPrint's own option refuses every `data:`.
 - `cli.ts` is the command: it serves those routes on a port the system picks for
   the time of a print, composes the file beside itself, and tells a refusal as
   sentences or as `--json` lines. Its own sentences are in `messages/`.

@@ -39,38 +39,12 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 The header in the text and the template as a folder go together: the
 folder declares the keys the header gives.
 
-**The finish line**: Sans Titre's development memo (DEV1) made again from
-nothing but a `.md` and a template, in one command, with no script around
-Tampon. The memo leans on HTML today (a cover, a table of contents filled by
-a script, figures with captions, notes, the light and dark pages, the error
-sheets, a form), which the reader refuses: it takes three jumps, this one,
-then `:::` blocks holding paragraphs, headings, tables and images, declared
-by the template, then the memo's own template (contents, light and dark
-pages). The first, the file as the source, is in place: the memo's chapters
-without HTML compose from their `.md` and images. The memo is the client's
-and not to be shared: it never enters this repository, and each jump is tried
-on it by hand.
-
-**The jump: the booklet.** For Sans Titre's booklets, the DEV1 memo first
-and the next one after: a `.md` with no HTML, the `livret` template, one
-`md2pdf` command, no script, no image encoded by hand, no retouch of the PDF.
-
-- A `:::` box holds Markdown blocks (paragraphs, headings, lists, tables,
-  images, notes called inside it): its brick declares `"text": "markdown"`.
-  No box inside a box. Written in md2web's `reader/`.
-- A template's `bricks/` declares its boxes. An image with a caption is a
-  figure, its caption shown. A contents box is followed by the text's main
-  headings, linked, the template numbering their pages.
-- The `livret` template, nothing in it the memo's own: a cover, the contents,
-  `note`, `lumiere` and `nuit` boxes, error sheets, a form, running heads and
-  footers. WeasyPrint draws no CSS filter, so a figure on a dark page sits on
-  a light card. Its starter is invented.
-- `make same-text`: two texts compared with their markup removed, tested on
-  invented texts.
-- By hand, outside the repository: `memo-dev1-v1.2.md` written from the v1.1,
-  the same text in another syntax, checked by `make same-text`;
-  `memo-dev1-v1.2.pdf` made by `md2pdf` and compared page by page with the
-  v1.1.
+**The finish line, reached**: Sans Titre's development memo (DEV1) is made
+again from nothing but a `.md` and the `livret` template, in one `md2pdf`
+command, with no script around it: the same text as the v1.1, word for word,
+in as many pages, its contents numbered by the template. The memo is the
+client's and not to be shared: it never enters this repository, and is tried
+by hand.
 
 - **What stays of the reading**: each engine prepares its own files, md2web
   an image for a screen, Tampon for paper (full resolution, enough for its
@@ -79,12 +53,11 @@ and the next one after: a `.md` with no HTML, the `livret` template, one
   number and its unit) are the engine's, with no syntax.
 - **A key described**: a line describing each key of a template, for the
   client's sheet, decided with md2web's.
-- **A template's blocks**: a `bricks/` folder in the template, for the
-  `:::` blocks it accepts, each with its own `brick.json`. The HTML
-  is optional: the engine writes a plain one for each kind of block (lines,
-  pairs, images) and the designer styles it, as `md2pdf.md` has them write
-  a style sheet; a designer who wants another structure brings a `.html`. A
-  format is a template: an A4 and an A5 letter are two folders.
+- **A template's other blocks**: its `bricks/` declares boxes today; the
+  other kinds of md2web's `:::` (lines, pairs, a group of images), a box's
+  options (`{wide}`), and a `.html` for a designer who wants another
+  structure than the plain one the engine writes. A format is a template: an
+  A4 and an A5 letter are two folders.
 - **Messages for the client**: the language is the writer's, not the
   document's (for md2web too).
 
@@ -95,8 +68,8 @@ and the next one after: a `.md` with no HTML, the `livret` template, one
   both projects, is to choose.
 - **Comments** in a text (`<!-- -->` or another form): decided for both
   engines at once.
-- **A box holding a list or several paragraphs**: a `:::` block of md2web
-  takes inline Markdown only; to lift in the shared module, for both.
+- **A box inside a box**: refused by the reader; the memo needed none once
+  its last note was put after its error sheets.
 - **Invoices** (Factur-X, `00-foundations/pdf.md`): after the print needs.
 - **A preview whose example is refused**: `/preview/<template>` answers a
   failure when the template's own example is refused; tell it as a compose does.
@@ -114,6 +87,12 @@ and the next one after: a `.md` with no HTML, the `livret` template, one
 - A pasted text opening on a `---` header, read as the file's is.
 - Symlinks in an image's folder: followed today, the policy to decide.
 - `md2pdf` for a printer, once the header names the printer.
+- WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
+  protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
+- A drawing on a dark page drawn white, if WeasyPrint gains CSS `filter`.
+- `figure` and `figcaption` styled in the report and letter templates.
+- A screenshot of the `livret` in the README.
+- `make same-text` in md2web too, as both are run the same way.
 
 ## Out of scope for now
 
@@ -130,7 +109,9 @@ comes from the engine. PDFs are printed by WeasyPrint, chosen over Paged.js
 in Chromium for what print asks natively (PDF/X with a CMYK output intent,
 `device-cmyk()`, bleed and crop marks, a PDF/UA veraPDF passes); the `.deb`
 carries it with a Python of its own, as Debian and Ubuntu package versions
-too old for PDF/X, and lets it fetch over HTTP and HTTPS only. Every PDF is
+too old for PDF/X, and lets it fetch over HTTP and HTTPS only, and a
+`data:` picture a drawing carries inside itself (`printing/print_pdf.py`
+reads each address's scheme, which WeasyPrint's own option misreads). Every PDF is
 accessible, PDF/UA, which veraPDF validates in the integration tests; it
 needs a title, so a document without one is refused. A PDF for a printer is
 PDF/X-4 in its CMYK profile, with its bleed and, if asked, crop marks: the
@@ -186,3 +167,14 @@ the text's folder or below it, checked by their extension and their first
 bytes against one table of formats (SVG, PNG, JPEG), and served to WeasyPrint
 alone, so HTTP stays its only way in. `templates/README.md` is how a template
 is made.
+
+A booklet is a `.md` with no HTML: a `:::` box holds Markdown (paragraphs,
+headings, lists, tables, figures, notes, the text's own notes among them),
+read by md2web's `reader/`, and a template declares its boxes in its
+`bricks/`, one of them maybe a contents, which the engine follows with the
+text's headings, linked, the template numbering their pages. An image with a
+caption is a figure, its caption shown. The `livret` template is Sans Titre's
+booklet: a cover, a contents, notes, light and dark pages (a drawing on a
+dark page on a light card, as WeasyPrint draws no CSS filter), error sheets,
+a form. `make same-text` says whether two texts hold the same words, markup
+aside, for a text rewritten in another syntax.
