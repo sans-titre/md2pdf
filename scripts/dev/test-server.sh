@@ -137,6 +137,93 @@ verapdf --flavour ua1 --format text "/data/$file" | grep '^PASS' > /dev/null \
   || fail "a PDF with footnotes is not an accessible PDF (PDF/UA)"
 echo "✓ Puts a footnote at the foot of its page, numbered across pages, accessible (PDF/UA)"
 
+# md2pdf, run as a person runs it, with no server asked: a file of the example,
+# composed beside its images. It is copied into the output folder, which the
+# app container may write, and the old PDF that is there is replaced.
+md2pdf_dir=$(mktemp -d output/md2pdf-XXXXXX)
+# mktemp makes it private to the host user, and veraPDF's container is another.
+chmod 755 "$md2pdf_dir"
+trap 'rm -rf "$md2pdf_dir"' EXIT
+md2pdf() { in_app bun run src/cli.ts "$@"; }
+cp -r examples/field-notes/. "$md2pdf_dir/"
+printf 'the old PDF' > "$md2pdf_dir/field-notes.pdf"
+
+done_line=$(md2pdf "$md2pdf_dir/field-notes.md")
+[ "$done_line" = "$md2pdf_dir/field-notes.pdf" ] || fail "md2pdf does not say where the PDF is: $done_line"
+[ "$(head -c 5 "$md2pdf_dir/field-notes.pdf")" = "%PDF-" ] || fail "md2pdf does not replace the PDF beside the file"
+[ "$(ls -A "$md2pdf_dir" | sort | tr '\n' ' ')" = "field-notes.md field-notes.pdf images " ] \
+  || fail "md2pdf leaves something beside the file: $(ls -A "$md2pdf_dir")"
+pdf="/app/$md2pdf_dir/field-notes.pdf"
+text=$(in_app pdftotext "$pdf" -)
+for expected in "Field notes from the harbour" "June 2026" "Jane Doe" "The anchorage"; do
+  grep -qF "$expected" <<< "$text" || fail "md2pdf: \"$expected\" missing from the PDF of the example"
+done
+# The PNG, by the size its own header gives (width, then height, 4 bytes each, big-endian).
+png_size=$(od -An -tu1 -j16 -N8 examples/field-notes/images/tides.png \
+  | awk '{ print $1 * 16777216 + $2 * 65536 + $3 * 256 + $4, $5 * 16777216 + $6 * 65536 + $7 * 256 + $8 }')
+in_app pdfimages -list "$pdf" | awk -v size="$png_size" '$3 == "image" && ($4 " " $5) == size { found = 1 } END { exit !found }' \
+  || fail "md2pdf: the PNG of the example is not in its PDF"
+# The container reads the PDF where it was written; veraPDF reads it from output/.
+verapdf --flavour ua1 --format text "/data/${md2pdf_dir#output/}/field-notes.pdf" | grep '^PASS' > /dev/null \
+  || fail "md2pdf: the PDF of the example is not an accessible PDF (PDF/UA)"
+echo "✓ md2pdf composes the example beside its images, replacing the PDF there, accessible (PDF/UA)"
+
+# A file refused: every refusal at once on stderr, one per line, exit 1, nothing
+# on stdout and no PDF; as data, one line each on stdout and nothing else.
+cat > "$md2pdf_dir/refused.md" <<'MARKDOWN'
+---
+template: report
+title: Refused
+date: June 2026
+author: Jane Doe
+colour: blue
+---
+
+# Refused
+
+![A boat that is not there](images/missing.png)
+MARKDOWN
+refused="$md2pdf_dir/refused.md"
+status=0
+md2pdf "$refused" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf exits $status for a refused file, not 1"
+[ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf writes on stdout for a refused file"
+[ "$(wc -l < "$md2pdf_dir/stderr")" = 2 ] || fail "md2pdf does not tell the two refusals, one per line"
+head -n 1 "$md2pdf_dir/stderr" | grep -q "^$refused, line 6: the header line \"colour: blue\" is not a field" \
+  || fail "md2pdf does not tell the unknown key with its line"
+tail -n 1 "$md2pdf_dir/stderr" | grep -q "^$refused, line 11: the image images/missing.png is not in" \
+  || fail "md2pdf does not tell the missing image with its line"
+[ ! -e "$md2pdf_dir/refused.pdf" ] || fail "md2pdf left a PDF for a refused file"
+
+status=0
+md2pdf "$refused" --json > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf --json exits $status for a refused file, not 1"
+[ ! -s "$md2pdf_dir/stderr" ] || fail "md2pdf --json writes on stderr for a refused file"
+jq -s -e --arg file "$refused" '
+  length == 2 and all(.format == 0 and .type == "refusal" and .file == $file)
+  and (map(.id) == ["unknown-field", "image-not-found"])
+  and (map(.line) == [6, 11])
+  and (.[1].values.src == "images/missing.png")
+  and (all(.text | startswith($file + ", line ")))' "$md2pdf_dir/stdout" > /dev/null \
+  || fail "md2pdf --json does not give one refusal line each, with its id, file and line"
+
+status=0
+in_app env LANG=fr_FR.UTF-8 bun run src/cli.ts "$refused" 2> "$md2pdf_dir/stderr" || status=$?
+grep -q ", ligne 6 : " "$md2pdf_dir/stderr" || fail "md2pdf does not tell a refusal in the system's language"
+echo "✓ md2pdf tells a refused file's sentences on stderr, or as one line each with --json, and makes no PDF"
+
+# A wrong use is a usage sentence on stderr and status 2, a done file its PDF's path or its done line.
+status=0
+md2pdf > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 2 ] || fail "md2pdf with no file exits $status, not 2"
+[ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf with no file writes on stdout"
+grep -q '^Usage: md2pdf <file.md> \[--json\]$' "$md2pdf_dir/stderr" || fail "md2pdf with no file does not say its usage"
+md2pdf "$md2pdf_dir/field-notes.md" --json | jq -e --arg file "$md2pdf_dir/field-notes.pdf" '
+  .format == 0 and .type == "done" and .id == "pdf-ready" and .values.file == $file and (.text | contains($file))' > /dev/null \
+  || fail "md2pdf --json does not end on its done line"
+echo "✓ md2pdf tells its usage with status 2, and ends on a done line with --json"
+rm -rf "$md2pdf_dir"
+
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "", "template": "report", "meta": {}}' | jq -e '.error' > /dev/null
 echo "✓ Rejects empty content"
