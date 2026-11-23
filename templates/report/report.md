@@ -1,3 +1,10 @@
+---
+template: report
+title: Annual report
+date: June 2026
+author: Jane Doe
+---
+
 # Annual report
 ## 2025–2026 season
 

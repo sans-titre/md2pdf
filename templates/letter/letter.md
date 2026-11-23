@@ -1,3 +1,10 @@
+---
+template: letter
+title: Partnership request
+date: June 2026
+author: Jane Doe
+---
+
 # Partnership request for the 2026–2027 season
 
 *Lyon, 12 July 2026*
