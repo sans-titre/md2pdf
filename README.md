@@ -5,7 +5,7 @@
 
 Tampon turns Markdown into print-ready PDFs. Paste your text, pick a template,
 get a typeset document with running headers, page numbers and proper
-hyphenation.
+hyphenation. Or write a `.md` file and run `md2pdf` on it.
 
 Templates are plain CSS ([Paged Media](https://www.w3.org/TR/css-page-3/)),
 rendered by [WeasyPrint](https://weasyprint.org/).
@@ -26,7 +26,8 @@ tampon
 ```
 
 Tampon opens in your browser and is also listed in the desktop application
-menu. Launching it again reopens the running instance.
+menu. Launching it again reopens the running instance. The package installs
+`md2pdf` too, which needs no Tampon running (see [Usage](#from-a-file-md2pdf)).
 
 To update, install the newer `.deb` the same way. To remove Tampon:
 
@@ -37,6 +38,8 @@ sudo apt remove tampon
 Your documents and templates in `~/Documents/Tampon/` are never deleted.
 
 ## Usage
+
+### In the interface
 
 1. Write or paste Markdown.
 2. Fill in the title (required: it names the PDF for screen readers), the date
@@ -63,6 +66,41 @@ its stylesheet, its fonts, the keys its header takes and a starter document;
 `examples/` holds a document with images beside it. Edit them freely: upgrades
 add new files but never overwrite yours. See [templates/README.md](templates/README.md)
 to customise a template or create your own.
+
+### From a file: `md2pdf`
+
+`md2pdf` composes a `.md` file into the PDF beside it, named after it, and
+needs no Tampon running:
+
+```bash
+md2pdf memo.md      # writes memo.pdf, replacing the one that is there
+```
+
+The file is the whole source. Its header names the template and gives what that
+template asks for, and its images are files beside it, in its folder or below.
+Each template comes with a starter, a `.md` whose header shows its keys
+(`~/Documents/Tampon/templates/report/report.md`), and `~/Documents/Tampon/examples/`
+holds a document with images beside it. A key the template does not take is
+refused, with the list of those it takes.
+
+It tells you, in your system's language:
+
+| It ends | What it says | Exit status |
+|---|---|---|
+| done | the PDF's path, on stdout | 0 |
+| your text is refused | every refusal on stderr, one per line, with its line | 1 |
+| a template has a fault | the sentence for its designer, on stderr | 1 |
+| the file is not there, or the print fails | a sentence on stderr, and the log has more | 1 |
+| no file, or a wrong use | the usage, on stderr | 2 |
+
+`md2pdf memo.md --json` tells the same as data, for an interface to read: one
+JSON object per line on stdout, as md2web's `--json` does. Each refusal is a
+`refusal` line (`id`, `file`, `line`, `values`, `text`), and a PDF made ends on
+a `done` line whose `values.file` is its path. Nothing else is on stdout. The
+lines carry `"format": 0`, which promises nothing yet.
+
+In development, `make pdf MD=examples/field-notes/field-notes.md` runs it in the
+app container and leaves the PDF beside the file.
 
 ### Templates
 
@@ -100,10 +138,12 @@ with the log lines and the Markdown that triggers it.
 ```mermaid
 flowchart LR
     Browser -->|POST /compose| Server[server.ts]
+    Shell -->|md2pdf file.md| Command[cli.ts]
     Server --> Renderer["renderer.ts<br>Markdown → HTML"]
+    Command --> Renderer
     Renderer --> Printer["printer.ts"]
     Printer --> WeasyPrint["WeasyPrint<br>HTML + CSS → PDF"]
-    WeasyPrint --> Output[(~/Documents/Tampon)]
+    WeasyPrint --> Output[(the PDF)]
 ```
 
 - `renderer.ts` reads the Markdown with the reader it shares with md2web
@@ -116,9 +156,13 @@ flowchart LR
 - `printer.ts` runs WeasyPrint, which fetches the page, the template's files and
   the images from the routes of `routes.ts`, over HTTP only, and writes the PDF.
   Only the images checked for that page are answered, never a path of the disk.
+- `cli.ts` is the command: it serves those routes on a port the system picks for
+  the time of a print, composes the file beside itself, and tells a refusal as
+  sentences or as `--json` lines. Its own sentences are in `messages/`.
 
-The server compiles to a single binary with `bun build --compile`; the `.deb`
-ships it with WeasyPrint and a Python of its own.
+The server and the command each compile to a single binary with
+`bun build --compile`; the `.deb` ships them with WeasyPrint and a Python of its
+own.
 
 ## Configuration
 
@@ -126,8 +170,8 @@ ships it with WeasyPrint and a Python of its own.
 |---|---|---|
 | `PORT` | first free port from 3000 | HTTP port |
 | `TAMPON_HOST` | `127.0.0.1` | Listening address. Requests must still use `localhost`, `127.0.0.1` or `[::1]` as host name. |
-| `TAMPON_OUTPUT_DIR` | `~/Documents/Tampon` | Where PDFs are saved |
-| `TAMPON_LOG_DIR` | `~/.local/state/tampon` | Where `tampon.log` is written |
+| `TAMPON_OUTPUT_DIR` | `~/Documents/Tampon` | Where the interface saves PDFs, and your copies of the templates (`md2pdf` writes its PDF beside the file) |
+| `TAMPON_LOG_DIR` | `~/.local/state/tampon` | Where `tampon.log` is written, by the server and by `md2pdf` |
 | `TAMPON_RENDER_TIMEOUT` | `60000` | Printing timeout, in milliseconds |
 | `TAMPON_NO_BROWSER` | unset | Do not open a browser on startup |
 | `TAMPON_WEASYPRINT` | `weasyprint` | WeasyPrint command |

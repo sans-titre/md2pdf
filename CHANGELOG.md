@@ -44,6 +44,12 @@ were published from the previous repository with a French interface.
 - Images beside a document written in a file (SVG, PNG, JPEG), refused with
   their line when missing, outside the document's folder, remote or of another
   format. A pasted text refuses them.
+- `md2pdf <file.md>`: composes a file into the PDF beside it, named after it,
+  with no Tampon running. Its header names the template and gives what it asks
+  for, and its images are files beside it. A refusal is told as sentences on
+  stderr, in the language of the system (exit status 1), or with `--json` as one
+  line each on stdout, as md2web's `--json` does. The package installs it as
+  `md2pdf`, and `make pdf MD=<file.md>` runs it in development.
 
 ### Changed
 
@@ -54,6 +60,8 @@ were published from the previous repository with a French interface.
   header's values reach the page as `running-<key>` elements, which the template
   places.
 - Environment variables are prefixed with `TAMPON_`.
+- `make pdf` composes through `md2pdf`, the PDF beside the file instead of in
+  `output/`.
 - Markdown is read by the reader Tampon shares with md2web (CommonMark, through
   markdown-it) instead of marked. HTML in a text is refused, with no
   exception.

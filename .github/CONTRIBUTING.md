@@ -42,6 +42,9 @@ restarts when a file changes, so there is no rebuild between edits:
 - `messages/` and `reader/` are mounted too.
 
 Stop it with `make down`, or run `make dev` to keep the logs in the foreground.
+`make pdf MD=examples/field-notes/field-notes.md` composes a file with `md2pdf`,
+the command the server does not need, in the same image; the PDF is left beside
+the file (and git ignores it under `examples/` and `templates/`).
 See all targets with `make help`.
 The image is built on the first `make up`. Rebuild it with `make build` after
 changing dependencies (`package.json` or `bun.lock`); `make lock` writes
@@ -54,7 +57,7 @@ make lint         # Biome and the TypeScript type check
 make format       # apply Biome fixes
 make test         # unit tests, then integration tests
 make unit         # unit tests (bun test) and their coverage
-make integration  # HTTP tests against the dev server
+make integration  # HTTP tests against the dev server, and md2pdf on the example
 ```
 
 `make lint` also installs the dependencies into `node_modules/`, which gives
@@ -101,7 +104,9 @@ fixing it shows up.
 `make unit` prints the coverage of the files a test loads. Its floor,
 `coverageThreshold` in `bunfig.toml`, goes up with the tests and never down; Bun
 applies it to each file. `src/server.ts` starts the server as it is imported, so
-the integration tests cover it, not the unit tests.
+the integration tests cover it, not the unit tests; `src/cli.ts` runs the command
+only when it is the program started, so the unit tests check its arguments and
+what it says, and the integration tests its print.
 
 The integration tests compose each template's starter and read the PDF as a
 person would: its page format, the title, date and author in it, no font but the
@@ -113,11 +118,19 @@ prints it; that is why `src/printer.ts` has no unit test. They read it with
 printer is checked as PDF/X-4 by the rules of `test/pdfx/`: a veraPDF
 validation profile, and a policy over the features veraPDF reports.
 
+`md2pdf` is run in the app container on the invented example of `examples/`,
+copied into a temporary folder of `output/`: its PDF is named after the file, in
+it the header's values and the PNG, accessible (PDF/UA), and replaces one that was
+there. A file refused, with an unknown key in its header and an image that is
+missing, gets its sentences on stderr and status 1, or one `--json` line each and
+nothing else on stdout. The temporary folder is removed after.
+
 They also read what a client is told: a text with HTML and an unknown block
 is answered with each refusal and its line, and a text with a footnote gives
 a PDF whose note is at the foot of its page. `make test-deb` has the compiled
 server tell a refusal in English and in French, so the package carries the
-reader's catalogs and Tampon's `messages/`.
+reader's catalogs and Tampon's `messages/`, and has the compiled `md2pdf`, with
+no server running, compose the example and refuse a file.
 
 ### Working on templates
 
@@ -130,9 +143,9 @@ PDF, printed from its starter. See [templates/README.md](../templates/README.md)
 
 | Path | Contents |
 |---|---|
-| `src/` | Server (`server.ts`), the routes the printer fetches (`routes.ts`), templates, images, rendering, printing and configuration |
+| `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates, images, rendering, printing and configuration |
 | `reader/` | md2web's reader, a git subtree: never edited here |
-| `messages/` | Tampon's words and sentences for what the reader refuses, one file per language |
+| `messages/` | Tampon's words and sentences for what the reader refuses and what the command says, one file per language |
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |
 | `templates/` | Bundled templates, one folder each: CSS Paged Media, fonts, declaration and starter |
 | `examples/` | Invented documents, each with its images beside it |
