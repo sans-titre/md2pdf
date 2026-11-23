@@ -19,9 +19,11 @@ export type Variant = "pdf/ua-1" | "pdf/x-4";
 
 export async function printToPdf(url: string, pdfPath: string, variant: Variant): Promise<void> {
   // The page, its stylesheets and its profile come over HTTP: a file:// in a
-  // text would put a file of the disk into the PDF.
+  // text would put a file of the disk into the PDF. A data: address carries
+  // its own bytes and reads nothing of the disk: a drawing (an SVG) may hold
+  // its pictures that way.
   const weasyprint = Bun.spawn(
-    [WEASYPRINT, "--allowed-protocols", "http,https", "--pdf-variant", variant, url, pdfPath],
+    [WEASYPRINT, "--allowed-protocols", "http,https,data", "--pdf-variant", variant, url, pdfPath],
     {
       stdout: "ignore",
       stderr: "pipe",

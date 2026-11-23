@@ -98,38 +98,39 @@ debug: up
 	@$(COMPOSE) logs --no-log-prefix app
 	$(MAKE) down
 
+# A path made absolute by the shell, in quotes: make's own path functions
+# (abspath, dir, notdir) cut a name at its spaces, and a client's folder may
+# hold some.
+#   abs_dir,path    the folder of path, absolute
+#   abs_file,path   path, absolute
+#   base_name,path  path without its folder
+abs_dir   = "$$(cd "$$(dirname "$(1)")" && pwd)"
+abs_file  = "$$(cd "$$(dirname "$(1)")" && pwd)/$$(basename "$(1)")"
+base_name = "$$(basename "$(1)")"
+
 # make pdf MD=<file.md>: md2pdf run in the app image, which has WeasyPrint. The
 # file's folder is mounted there and md2pdf writes the PDF beside the file.
 # It is named from inside that folder, as a person runs md2pdf in it, so a
 # refusal names it short.
-#   md_dir    the folder of MD, as an absolute path
-#   md_name   MD without its folder
-#   md2pdf    the command, run in that folder
-md_dir  = $(abspath $(dir $(MD)))
-md_name = $(notdir $(MD))
-md2pdf  = $(COMPOSE) run --rm -T -v "$(md_dir)":/work -w /work app bun run /app/src/cli.ts
+#   md2pdf    the command, run in MD's folder
+md2pdf  = $(COMPOSE) run --rm -T -v $(call abs_dir,$(MD)):/work -w /work app bun run /app/src/cli.ts
 
 pdf:
 	@[ -f "$(MD)" ] || { echo "✗ $(MD) is not a file: MD=<file.md>" >&2; exit 1; }
-	@$(md2pdf) "$(md_name)" > /dev/null && echo "PDF: $(MD:.md=.pdf)"
+	@$(md2pdf) $(call base_name,$(MD)) > /dev/null && echo "PDF: $(MD:.md=.pdf)"
 
 # ── Rewriting a text
 # make same-text OLD=<a.md> NEW=<b.md>: whether two texts hold the same words
 # once their markup is removed, and else where they part. Make ends with 0 for
 # the same text and 2 for anything else, as it does for any recipe that fails.
-# The folder of each file is mounted where it is on this host, read only.
-#   old_file,new_file   the two files, as absolute paths
-#   texts_dirs          their folders, each once
-#   mount,dir           dir handed to the container, read only
-#   locale_vars         the variables the language is read from, handed on
-#   same_text           the command, run through Bun
-old_file    = $(abspath $(OLD))
-new_file    = $(abspath $(NEW))
-texts_dirs  = $(sort $(abspath $(dir $(old_file)) $(dir $(new_file))))
-mount       = -v "$(1)":"$(1)":ro
+# Each file is mounted where it is on this host, read only.
+#   mount,path    path handed to the container at the same place, read only
+#   locale_vars   the variables the language is read from, handed on
+#   same_text     the command, run through Bun
+mount       = -v $(call abs_file,$(1)):$(call abs_file,$(1)):ro
 locale_vars = -e LC_ALL -e LC_MESSAGES -e LANG
-same_text   = $(BUN_DOCKER) $(foreach dir,$(texts_dirs),$(call mount,$(dir))) $(locale_vars) \
-	$(BUN_IMAGE) bun run src/same-text.ts "$(old_file)" "$(new_file)"
+same_text   = $(BUN_DOCKER) $(call mount,$(OLD)) $(call mount,$(NEW)) $(locale_vars) \
+	$(BUN_IMAGE) bun run src/same-text.ts $(call abs_file,$(OLD)) $(call abs_file,$(NEW))
 
 same-text:
 	@[ -f "$(OLD)" ] && [ -f "$(NEW)" ] || { echo "✗ OLD and NEW are files: make same-text OLD=<a.md> NEW=<b.md>" >&2; exit 2; }

@@ -169,6 +169,24 @@ verapdf --flavour ua1 --format text "/data/${md2pdf_dir#output/}/field-notes.pdf
   || fail "md2pdf: the PDF of the example is not an accessible PDF (PDF/UA)"
 echo "✓ md2pdf composes the example beside its images, replacing the PDF there, accessible (PDF/UA)"
 
+# A drawing that carries its picture inside itself (data:, as Inkscape embeds
+# one) is printed whole; one that names a file of the disk (file://, here the
+# example's own PNG, which the container has) gets nothing of it.
+pixel='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+cat > "$md2pdf_dir/drawing.svg" <<SVG
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+  <image x="0" y="0" width="20" height="20" href="data:image/png;base64,$pixel"/>
+  <image x="20" y="0" width="20" height="20" href="file:///app/examples/field-notes/images/tides.png"/>
+</svg>
+SVG
+printf -- '---\ntemplate: report\ntitle: Drawing\ndate: June 2026\nauthor: Jane Doe\n---\n\n![A drawing](drawing.svg)\n' \
+  > "$md2pdf_dir/drawing.md"
+md2pdf "$md2pdf_dir/drawing.md" > /dev/null || fail "md2pdf: a drawing with a picture inside is not composed"
+sizes=$(in_app pdfimages -list "/app/$md2pdf_dir/drawing.pdf" | awk 'NR > 2 && $3 == "image" { print $4 "x" $5 }')
+grep -qx '1x1' <<< "$sizes" || fail "md2pdf: the picture a drawing carries inside itself (data:) is not printed"
+! grep -qx "${png_size/ /x}" <<< "$sizes" || fail "md2pdf: a drawing put a file of the disk (file://) into the PDF"
+echo "✓ md2pdf prints the picture a drawing carries inside itself, never a file of the disk it names"
+
 # A file refused: every refusal at once on stderr, one per line, exit 1, nothing
 # on stdout and no PDF; as data, one line each on stdout and nothing else.
 cat > "$md2pdf_dir/refused.md" <<'MARKDOWN'

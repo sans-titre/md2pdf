@@ -19,6 +19,7 @@ services:
     command: ["bun", "--watch", "src/server.ts"]
     volumes:
       - ../src:/app/src:ro
+      - ../printing:/app/printing:ro
       - ../reader:/app/reader:ro
       - ../messages:/app/messages:ro
       - ../ui:/app/ui:ro

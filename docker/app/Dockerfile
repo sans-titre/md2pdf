@@ -19,7 +19,12 @@ RUN python3 -m venv /opt/weasyprint \
   && /opt/weasyprint/bin/pip install --quiet --require-hashes --only-binary=:all: \
     -r /opt/weasyprint-requirements.txt
 
-ENV TAMPON_WEASYPRINT=/opt/weasyprint/bin/weasyprint
+# md2pdf prints through printing/print_pdf.py, WeasyPrint with the protocols
+# it may fetch read as URL schemes (its own option refuses every data:).
+RUN printf '#!/bin/sh\nexec /opt/weasyprint/bin/python3 -I -B /app/printing/print_pdf.py "$@"\n' \
+    > /usr/local/bin/tampon-print \
+  && chmod 755 /usr/local/bin/tampon-print
+ENV TAMPON_WEASYPRINT=/usr/local/bin/tampon-print
 ENV TAMPON_ROOT=/app
 ENV TAMPON_OUTPUT_DIR=/app/output
 ENV TAMPON_LOG_DIR=/tmp/tampon

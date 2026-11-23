@@ -50,7 +50,7 @@ mkdir -p "$DEB/DEBIAN" "$DEB/usr/bin" "$LIB/bin" "$LIB/share"
 
 cp "$BUILD/tampon-bin" "$LIB/bin/tampon"
 cp "$BUILD/md2pdf-bin" "$LIB/bin/md2pdf"
-cp -r ui templates examples printers profiles messages "$LIB/share/"
+cp -r ui templates examples printers profiles messages printing "$LIB/share/"
 # make pdf writes its PDFs beside the texts of templates/ and examples/.
 find "$LIB/share" -name '*.pdf' -delete
 chmod 755 "$LIB/bin/tampon" "$LIB/bin/md2pdf"
@@ -62,11 +62,13 @@ tar -xzf "dist/cache/$PYTHON_TGZ" -C "$LIB"
 # Compiled here, written nowhere at run time: a file Python adds under
 # /usr/lib/tampon would outlive an uninstall.
 "$LIB/python/bin/python3" -m compileall -q "$LIB/python/lib"
-# Called as a module: the scripts pip writes name this build's path.
+# WeasyPrint through printing/print_pdf.py, which reads the protocols it may
+# fetch as URL schemes (WeasyPrint's own option refuses every data:). Python
+# isolated (-I) and writing no bytecode (-B): nothing is added under
+# /usr/lib/tampon at run time.
 cat > "$LIB/bin/weasyprint" <<'WEASYPRINT'
 #!/bin/sh
-export PYTHONDONTWRITEBYTECODE=1
-exec /usr/lib/tampon/python/bin/python3 -m weasyprint "$@"
+exec /usr/lib/tampon/python/bin/python3 -I -B /usr/lib/tampon/share/printing/print_pdf.py "$@"
 WEASYPRINT
 chmod 755 "$LIB/bin/weasyprint"
 
