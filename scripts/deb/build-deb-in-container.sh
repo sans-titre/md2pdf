@@ -30,11 +30,12 @@ else
 fi
 echo "— tampon ${DEB_VERSION} / ${PYTHON_TGZ}"
 
-echo "— compiling the server"
+echo "— compiling the server and the command"
 bun install --silent --frozen-lockfile
 rm -rf "$BUILD"
 mkdir -p "$BUILD" dist/cache
 bun build --compile src/server.ts --outfile "$BUILD/tampon-bin" > /dev/null
+bun build --compile src/cli.ts --outfile "$BUILD/md2pdf-bin" > /dev/null
 
 echo "— fetching Python"
 if [ ! -f "dist/cache/$PYTHON_TGZ" ]; then
@@ -48,8 +49,11 @@ LIB="$DEB/usr/lib/tampon"
 mkdir -p "$DEB/DEBIAN" "$DEB/usr/bin" "$LIB/bin" "$LIB/share"
 
 cp "$BUILD/tampon-bin" "$LIB/bin/tampon"
+cp "$BUILD/md2pdf-bin" "$LIB/bin/md2pdf"
 cp -r ui templates examples printers profiles messages "$LIB/share/"
-chmod 755 "$LIB/bin/tampon"
+# make pdf writes its PDFs beside the texts of templates/ and examples/.
+find "$LIB/share" -name '*.pdf' -delete
+chmod 755 "$LIB/bin/tampon" "$LIB/bin/md2pdf"
 
 echo "— installing WeasyPrint"
 tar -xzf "dist/cache/$PYTHON_TGZ" -C "$LIB"
@@ -66,14 +70,19 @@ exec /usr/lib/tampon/python/bin/python3 -m weasyprint "$@"
 WEASYPRINT
 chmod 755 "$LIB/bin/weasyprint"
 
-cat > "$DEB/usr/bin/tampon" <<'LAUNCHER'
+# The server and the command run in the same environment: the files they share
+# are under /usr/lib/tampon/share, the user's own copies in their documents,
+# and WeasyPrint is the package's.
+for command in tampon md2pdf; do
+  cat > "$DEB/usr/bin/$command" <<LAUNCHER
 #!/bin/sh
 export TAMPON_ROOT=/usr/lib/tampon/share
 export TAMPON_USER_SPACE=1
 export TAMPON_WEASYPRINT=/usr/lib/tampon/bin/weasyprint
-exec /usr/lib/tampon/bin/tampon "$@"
+exec /usr/lib/tampon/bin/$command "\$@"
 LAUNCHER
-chmod 755 "$DEB/usr/bin/tampon"
+  chmod 755 "$DEB/usr/bin/$command"
+done
 
 mkdir -p "$DEB/usr/share/doc/tampon"
 cp scripts/deb/copyright "$DEB/usr/share/doc/tampon/copyright"
@@ -108,7 +117,8 @@ Description: Markdown to print-ready PDF typesetting
  Tampon turns Markdown into print-ready PDF documents using CSS Paged Media
  templates rendered by WeasyPrint.
  Self-contained: ships a compiled Bun server and WeasyPrint with its own
- Python, nothing else to install.
+ Python, nothing else to install. The md2pdf command composes a Markdown
+ file into the PDF beside it, with no server running.
 CONTROL
 
 dpkg-deb --build --root-owner-group "$DEB" "dist/tampon_${VERSION}_amd64.deb" > /dev/null

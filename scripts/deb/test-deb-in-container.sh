@@ -20,7 +20,9 @@ grep -q "Baptiste Laporte" /usr/share/doc/tampon/copyright
 # grep reads the whole listing: -q would stop early and break dpkg-deb's pipe.
 dpkg-deb -c /tmp/tampon.deb | grep '/usr/share/doc/tampon/THIRD-PARTY-NOTICES.md$' > /dev/null
 ls /usr/lib/tampon/python/lib/python3.*/LICENSE.txt > /dev/null
-echo "✓ Desktop entry, icon and copyright"
+[ -x /usr/bin/tampon ]
+[ -x /usr/bin/md2pdf ]
+echo "✓ Desktop entry, icon, copyright and the two commands"
 
 echo "— starting tampon"
 TAMPON_NO_BROWSER=1 tampon > /tmp/tampon.log 2>&1 &
@@ -95,13 +97,40 @@ grep -q "^Votre texte, ligne 1" <<< "$french"
 grep -q "ce modèle n'a aucun bloc" <<< "$french"
 echo "✓ Tells a refused text in the system's language, French, with Tampon's words"
 
+# md2pdf needs no server: the one running is stopped, and a file of the example,
+# copied where a person keeps their texts, is composed beside its images.
+kill "$SERVER_PID" 2>/dev/null || true
+wait "$SERVER_PID" 2>/dev/null || true
+WORK=$(mktemp -d)
+cp -r "$USER_SPACE/examples/field-notes/." "$WORK/"
+[ "$(md2pdf "$WORK/field-notes.md")" = "$WORK/field-notes.pdf" ]
+pdftotext "$WORK/field-notes.pdf" - | grep -q "Field notes from the harbour"
+pdfimages -list "$WORK/field-notes.pdf" | awk '$3 == "image" { found = 1 } END { exit !found }'
+echo "✓ md2pdf composes the example beside its images, with no server running"
+
+# A file refused: its sentences on stderr and status 1, no PDF; in the system's
+# language when it is French.
+printf -- '---\ntemplate: report\ntitle: Refused\ndate: June 2026\nauthor: Jane Doe\ncolour: blue\n---\n\n# Refused\n' \
+  > "$WORK/refused.md"
+status=0
+md2pdf "$WORK/refused.md" > /tmp/md2pdf.out 2> /tmp/md2pdf.err || status=$?
+[ "$status" = 1 ]
+[ ! -s /tmp/md2pdf.out ]
+grep -q "line 6: the header line \"colour: blue\" is not a field" /tmp/md2pdf.err
+[ ! -e "$WORK/refused.pdf" ]
+french=$(LANG=fr_FR.UTF-8 md2pdf "$WORK/refused.md" 2>&1 || true)
+grep -q ", ligne 6 : la ligne d'en-tête « colour: blue »" <<< "$french"
+echo "✓ md2pdf refuses a file with its sentences, status 1, in the system's language"
+
 echo "— uninstalling"
 kill "$SERVER_PID" 2>/dev/null || true
 wait "$SERVER_PID" 2>/dev/null || true
 apt-get purge -y -qq tampon > /dev/null
 hash -r
 ! command -v tampon > /dev/null 2>&1
+! command -v md2pdf > /dev/null 2>&1
 [ ! -e /usr/bin/tampon ]
+[ ! -e /usr/bin/md2pdf ]
 [ ! -e /usr/lib/tampon ]
 [ ! -e /usr/share/applications/tampon.desktop ]
 [ ! -e /usr/share/icons/hicolor/scalable/apps/tampon.svg ]
