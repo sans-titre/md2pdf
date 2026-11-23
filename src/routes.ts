@@ -6,14 +6,20 @@
 // printer's profile, and the images the page was checked to hold. The server
 // answers them for the interface, and the command for the time of a print.
 
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { file } from "bun";
 import { BASE, PROFILES_DIR, TEMPLATES_DIR } from "./config";
+import { invertDrawing } from "./drawings";
 import type { CheckedImage } from "./images";
 
-// A page to print and the images it holds, by their path from the text's folder.
-export type Composition = { html: string; images: ReadonlyMap<string, CheckedImage> };
+// A page to print and the images it holds, by their path from the text's
+// folder: as they are, and the drawings a box has inverted.
+export type Composition = {
+  html: string;
+  images: ReadonlyMap<string, CheckedImage>;
+  inverted: ReadonlyMap<string, CheckedImage>;
+};
 
 const MIME_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -59,17 +65,21 @@ export function serveFile(dir: string, name: string): Response {
 }
 
 // A held composition's image: only one it checked, by the path it was named
-// by, never a path of the disk.
-function serveImage(rest: string): Response {
+// by, never a path of the disk. An inverted one is a drawing, its colours
+// turned as it is served.
+function serveImage(rest: string, inverted: boolean): Response {
   const cut = rest.indexOf("/");
   const composition = cut === -1 ? undefined : held.get(rest.slice(0, cut));
   let path: string | undefined;
   try {
     path = decodeURIComponent(rest.slice(cut + 1));
   } catch {}
-  const image = path === undefined ? undefined : composition?.images.get(path);
+  const images = inverted ? composition?.inverted : composition?.images;
+  const image = path === undefined ? undefined : images?.get(path);
   if (!image) return new Response("File not found", { status: 404 });
-  return new Response(file(image.path), { headers: { "Content-Type": image.type } });
+  const headers = { "Content-Type": image.type };
+  if (!inverted) return new Response(file(image.path), { headers });
+  return new Response(invertDrawing(readFileSync(image.path, "utf-8")), { headers });
 }
 
 // The part of a request's path after the application's own, or null when the
@@ -86,7 +96,10 @@ export function answerFetch(route: string | null): Response | undefined {
   if (route?.startsWith("/templates/")) {
     return serveFile(TEMPLATES_DIR, route.slice("/templates/".length));
   }
-  if (route?.startsWith("/files/")) return serveImage(route.slice("/files/".length));
+  if (route?.startsWith("/files/")) return serveImage(route.slice("/files/".length), false);
+  if (route?.startsWith("/inverted/")) {
+    return serveImage(route.slice("/inverted/".length), true);
+  }
   if (route?.startsWith("/print/")) {
     const html = held.get(route.slice("/print/".length))?.html;
     if (!html) return new Response("Print page expired", { status: 404 });

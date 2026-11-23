@@ -34,6 +34,7 @@ const BOXED_TEMPLATES = (() => {
     note: { text: "markdown" },
     sommaire: { text: "markdown", contents: [1, 2] },
     plan: { text: "markdown", contents: [1] },
+    dark: { text: "markdown", drawings: "inverted" },
   };
   mkdirSync(join(dir, "boxed"));
   writeFileSync(join(dir, "boxed", "brick.json"), JSON.stringify({ title: "text" }));
@@ -54,6 +55,7 @@ function fileWith(text: string): string {
   writeFileSync(join(dir, "a.png"), PNG);
   writeFileSync(join(dir, "my photo.png"), PNG);
   writeFileSync(join(dir, "images", "b.png"), PNG);
+  writeFileSync(join(dir, "images", "c.svg"), "<svg></svg>");
   const path = join(dir, "notes.md");
   writeFileSync(path, text);
   return path;
@@ -393,6 +395,27 @@ describe("renderFile, the boxes", () => {
     );
   });
 
+  test("has the drawings of a box the template inverts fetched inverted, and only those", () => {
+    const path = fileWith(
+      `${BOXED_HEADER}\n![Day](images/c.svg)\n\n::: dark\n![Night](images/c.svg)\n\n![A boat](images/b.png)\n:::\n\n::: note\n![Note](images/c.svg)\n:::\n`,
+    );
+    const { composition } = renderFile(path, "token", null, BOXED_TEMPLATES);
+    expect(composition.html).toContain(
+      `<img src="/sans-titre.art/tampon/files/token/images/c.svg" alt="Day">`,
+    );
+    expect(composition.html).toContain(
+      `<img src="/sans-titre.art/tampon/inverted/token/images/c.svg" alt="Night">`,
+    );
+    expect(composition.html).toContain(
+      `<img src="/sans-titre.art/tampon/files/token/images/b.png" alt="A boat">`,
+    );
+    expect(composition.html).toContain(
+      `<img src="/sans-titre.art/tampon/files/token/images/c.svg" alt="Note">`,
+    );
+    expect([...composition.images.keys()].sort()).toEqual(["images/b.png", "images/c.svg"]);
+    expect([...composition.inverted.keys()]).toEqual(["images/c.svg"]);
+  });
+
   test("writes the images of a box as the text's, checked and held for the server", () => {
     const path = fileWith(
       `${BOXED_HEADER}\n::: note\n![A boat](images/b.png "Its caption")\n:::\n`,
@@ -417,7 +440,7 @@ describe("renderFile, the boxes", () => {
   test("refuses a box the template does not declare, naming those it does", () => {
     const refusal = fileRefusalOf(`${BOXED_HEADER}\n::: nuit\nx\n:::\n`, BOXED_TEMPLATES);
     expect(refusal.told[0]).toMatchObject({ id: "group-unknown", line: 6 });
-    expect(refusal.message).toContain("Possible: couverture, note, plan, sommaire.");
+    expect(refusal.message).toContain("Possible: couverture, dark, note, plan, sommaire.");
   });
 
   test("refuses a box in a box, an option the template does not declare, a box never closed", () => {
@@ -552,10 +575,10 @@ describe("renderFile, the booklet starter", () => {
   test("writes its figures with their captions and serves its three images", () => {
     expect(html.match(/<figcaption>Figure \d : /g)).toHaveLength(3);
     expect([...composition.images.keys()].sort()).toEqual([
-      "images/darkroom-frame.svg",
       "images/sun-exposure.svg",
       "images/test-strip.png",
     ]);
+    expect([...composition.inverted.keys()]).toEqual(["images/darkroom-frame.svg"]);
   });
 
   test("calls a note inside a box, and another in the text", () => {

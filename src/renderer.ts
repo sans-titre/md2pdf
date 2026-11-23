@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { modifiers, plain, read } from "../reader/index.js";
 import { BASE, TEMPLATES_DIR } from "./config";
-import { type CheckedImage, checkImage } from "./images";
+import { type CheckedImage, checkImage, SVG_TYPE } from "./images";
 import type { Printer } from "./printers";
 import { noting, type Refusal, say, together } from "./refusals";
 import type { Composition } from "./routes";
@@ -70,6 +70,7 @@ type Reading = {
   // The boxes the template declares, which is what the reader reads of "::: …".
   declaration: Boxes["declaration"];
   contents: Boxes["contents"];
+  invertedBoxes: Boxes["inverted"];
   // Every heading of the text, and how many of them are written so far, so a
   // contents lists those that come after it.
   headings: Heading[];
@@ -78,9 +79,12 @@ type Reading = {
   noted: Refusal[];
   // The folder of the file the text is read from, none for a pasted text.
   folder: string | null;
-  // What the printer is told to fetch the images found by, once checked.
+  // What the printer is told to fetch the images found by, once checked, and
+  // the drawings of a box the template has inverted, while one is written.
   token: string;
   images: Map<string, CheckedImage>;
+  inverted: Map<string, CheckedImage>;
+  inverting: boolean;
 };
 
 function escapeHtml(text: string): string {
@@ -92,13 +96,16 @@ function escapeHtml(text: string): string {
 }
 
 // The address the printer fetches an image at: the server's, under the token
-// of the composition, where only the images checked here are answered.
+// of the composition, where only the images checked here are answered. A
+// drawing in a box the template inverts is fetched inverted; a picture (PNG,
+// JPEG) is a photograph's, never turned.
 function imageAddress(image: Image, reading: Reading): string {
   const { alt, src, srcRaw } = image;
   const found = checkImage(src, reading.folder, reading.where(`![${alt}](${srcRaw})`));
-  reading.images.set(found.relative, found);
+  const inverted = reading.inverting && found.type === SVG_TYPE;
+  (inverted ? reading.inverted : reading.images).set(found.relative, found);
   const path = found.relative.split("/").map(encodeURIComponent).join("/");
-  return `${BASE}/files/${reading.token}/${path}`;
+  return `${BASE}/${inverted ? "inverted" : "files"}/${reading.token}/${path}`;
 }
 
 // An image alone on its line: an img with its alt, in a paragraph, or in a
@@ -161,7 +168,9 @@ function contentsHtml(levels: number[], reading: Reading): string {
 // the box one.
 function boxHtml(box: Box, reading: Reading): string {
   const classes = [box.brick, box.values.class].filter(Boolean).join(" ");
+  reading.inverting = reading.invertedBoxes.has(box.brick);
   const inner = box.blocks.map((block) => blockHtml(block, reading));
+  reading.inverting = false;
   const levels = reading.contents.get(box.brick);
   const contents = levels ? contentsHtml(levels, reading) : "";
   return [`<div class="${escapeHtml(classes)}">`, ...inner, contents, "</div>"]
@@ -189,11 +198,12 @@ function readBody(
   token: string,
   noted: Refusal[],
   boxes: Boxes,
-): { html: string; images: Map<string, CheckedImage> } {
+): Pick<Composition, "images" | "inverted"> & { html: string } {
   const reading: Reading = {
     extensions: EXTENSIONS,
     declaration: boxes.declaration,
     contents: boxes.contents,
+    invertedBoxes: boxes.inverted,
     headings: [],
     identified: 0,
     where: (at) => ({ file: source.file, at, text: source.text }),
@@ -201,11 +211,13 @@ function readBody(
     folder,
     token,
     images: new Map(),
+    inverted: new Map(),
+    inverting: false,
   };
   const blocks: Block[] = read(body, reading);
   reading.headings = headingsOf(blocks);
   const html = blocks.map((block) => blockHtml(block, reading));
-  return { html: html.join("\n"), images: reading.images };
+  return { html: html.join("\n"), images: reading.images, inverted: reading.inverted };
 }
 
 // What a printer asks, over the template: its CMYK profile for the colours
@@ -310,7 +322,7 @@ export function renderFile(
   const { template, keys, values, body, noted } = readHeader(source, path, dir);
   const folder = dirname(resolve(path));
   const boxes = template === undefined ? NO_BOXES : readBoxes(template, dir);
-  const { html, images } = readBody(
+  const { html, images, inverted } = readBody(
     body,
     { file: path, text: source },
     folder,
@@ -324,6 +336,10 @@ export function renderFile(
   return {
     template,
     source,
-    composition: { html: documentHtml(template, keys, values, lang, html, printer), images },
+    composition: {
+      html: documentHtml(template, keys, values, lang, html, printer),
+      images,
+      inverted,
+    },
   };
 }

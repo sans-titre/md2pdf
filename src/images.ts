@@ -21,8 +21,10 @@ type ImageFormat = {
 // The formats an image may have: what WeasyPrint reads and a printer takes.
 // A new one is a line: TIFF would be
 //   { extensions: [".tif", ".tiff"], type: "image/tiff", signatures: ["II*\0", "MM\0*"] }
+export const SVG_TYPE = "image/svg+xml";
+
 const IMAGE_FORMATS: ImageFormat[] = [
-  { extensions: [".svg"], type: "image/svg+xml", signatures: [/<svg[\s>]/] },
+  { extensions: [".svg"], type: SVG_TYPE, signatures: [/<svg[\s>]/] },
   { extensions: [".png"], type: "image/png", signatures: ["\x89PNG\r\n\x1a\n"] },
   { extensions: [".jpg", ".jpeg"], type: "image/jpeg", signatures: ["\xff\xd8\xff"] },
 ];

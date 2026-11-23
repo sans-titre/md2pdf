@@ -70,7 +70,7 @@ export async function compose(
 
   try {
     log.info(`Printing ${output.name}`);
-    await printPage({ html, images: new Map() }, output.path, port, printer);
+    await printPage({ html, images: new Map(), inverted: new Map() }, output.path, port, printer);
   } catch (err) {
     rmSync(output.path, { force: true });
     throw err;

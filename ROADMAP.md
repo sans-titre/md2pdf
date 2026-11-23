@@ -89,7 +89,6 @@ by hand.
 - `md2pdf` for a printer, once the header names the printer.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
-- A drawing on a dark page drawn white, if WeasyPrint gains CSS `filter`.
 - `figure` and `figcaption` styled in the report and letter templates.
 - A screenshot of the `livret` in the README.
 - `make same-text` in md2web too, as both are run the same way.
@@ -174,7 +173,7 @@ read by md2web's `reader/`, and a template declares its boxes in its
 `bricks/`, one of them maybe a contents, which the engine follows with the
 text's headings, linked, the template numbering their pages. An image with a
 caption is a figure, its caption shown. The `livret` template is Sans Titre's
-booklet: a cover, a contents, notes, light and dark pages (a drawing on a
-dark page on a light card, as WeasyPrint draws no CSS filter), error sheets,
-a form. `make same-text` says whether two texts hold the same words, markup
+booklet: a cover, a contents, notes, light and dark pages (a box may have
+its drawings inverted, as CSS's `filter: invert(1) hue-rotate(180deg)` would
+draw them, which WeasyPrint does not), error sheets, a form. `make same-text` says whether two texts hold the same words, markup
 aside, for a text rewritten in another syntax.

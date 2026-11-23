@@ -102,8 +102,8 @@ templates/booklet/bricks/note/brick.json
 ```
 
 - `"text": "markdown"` is what a box declares, md2web's type for the text under
-  a header. It is the only text a box holds, and with `contents` below the only
-  field a `brick.json` of a box takes.
+  a header. It is the only text a box holds, and with `contents` and `drawings`
+  below the only fields a `brick.json` of a box takes.
 - A box holds no other box: a `:::` opened inside one is refused, with its line.
 - A template with no `bricks/` has no box, and a `:::` is refused saying so.
   A name the template does not declare is refused with the list of those it
@@ -121,6 +121,23 @@ bring: style the `div` and what it holds.
 <p>A <em>small</em> note.</p>
 </div>
 ```
+
+## Drawings for a dark page
+
+A box whose `brick.json` declares `"drawings": "inverted"` has its SVG drawings
+printed in inverted colours, for a box drawn on a dark page:
+
+```json
+{ "text": "markdown", "drawings": "inverted" }
+```
+
+The engine serves each drawing of the box with its colours turned as CSS's
+`filter: invert(1) hue-rotate(180deg)` would draw them, which WeasyPrint does
+not draw: black is white, white is black, and a hue stays itself, a red arrow
+red. It turns the colours the SVG writes (`fill`, `stroke`, `stop-color`… as
+attributes or in its styles), and what it leaves in the default black. A PNG or
+a JPEG is a photograph's, printed as it is, and so is a picture a drawing holds
+inside itself. `drawings` takes `"inverted"` or is left out.
 
 ## The contents
 
@@ -248,7 +265,7 @@ lang: fr
 | `sommaire` | A title (`# Sommaire`); the engine adds the list. Declares `"contents": [1, 2]`. | The titles of the first two levels after it, the number of each page at the right (`leader(" ")`), a rule above each chapter. |
 | `note` | Sources and renvois. | Small type, under a rule two thirds of the column wide. |
 | `lumiere` | A step done in daylight. | Its pages carry a circle with a white centre in the top right margin. |
-| `nuit` | A step done in the dark. | Its pages are black, the text white, the circle black ringed in white. A figure sits on a light card. |
+| `nuit` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black, the text white, the circle black ringed in white. A drawing is drawn in inverted colours, its black lines white. |
 | `fiches` | Error sheets: a `###` title, then paragraphs opening on bold words (`**Symptom** …`). | The bold words become a label in a column of their own. |
 | `formulaire` | A list, each item a line to fill; an emphasised word ends the line; a paragraph of bold words. | Each item a ruled line, its `*unit*` at the right, not in italic; each bold word a box to tick, drawn in CSS so a font need not have the glyph. |
 
@@ -264,10 +281,10 @@ What is worth knowing when you copy it:
   starts on a page of its own. WeasyPrint puts an element with no page name on the
   page of the box before it, so the rest of the text is named too
   (`.document-body > * { page: texte; }`) and the box's pages end with it.
-- **A light card on dark pages.** WeasyPrint draws no CSS `filter`, nor
-  `mix-blend-mode`, nor a page's CSS inside an SVG, so a black drawing cannot
-  be turned white. A figure in a `nuit` box sits on a light card (the image's
-  own background and padding) instead, and its caption stays on the dark page.
+- **Drawings on dark pages.** WeasyPrint draws no CSS `filter`, nor
+  `mix-blend-mode`, nor a page's CSS inside an SVG, so a stylesheet cannot turn
+  a black drawing white: the `nuit` box declares its drawings inverted, and the
+  engine serves them so.
 - **The head.** The rule above it is the page's own top border. The brand is
   the `@top-left` margin box, as wide as its words, and the title, a running
   element, is the `@top-center` box, which starts where the brand's ends: only
@@ -299,7 +316,8 @@ when something would break the PDF:
   as `text`, a type Tampon takes, and no `template` key.
 - **Boxes**: each folder of `bricks/` has a name a text can write and a
   `brick.json` declaring `"text": "markdown"`, and `contents` when it has it,
-  a list of heading levels from 1 to 6.
+  a list of heading levels from 1 to 6, and `drawings` when it has it,
+  `"inverted"`.
 - **Imports**: each `@import` is a file of this folder.
 - **Fonts**: each `@font-face` file is TrueType or OpenType (`.ttf`, `.otf`),
   in this folder, and its licence lets a PDF embed it. Convert a WOFF or WOFF2

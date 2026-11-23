@@ -99,7 +99,11 @@ const BOX_TEXT = "markdown";
 // The key that makes a box a table of contents, with the heading levels it lists.
 const CONTENTS_KEY = "contents";
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6];
-const BOX_KEYS = ["text", CONTENTS_KEY];
+// The key that has a box's drawings printed in inverted colours, for a dark
+// page, and the one value it takes.
+const DRAWINGS_KEY = "drawings";
+const INVERTED = "inverted";
+const BOX_KEYS = ["text", CONTENTS_KEY, DRAWINGS_KEY];
 
 // What a template's bricks/ declare, ready for the reader and for the renderer.
 export type Boxes = {
@@ -108,16 +112,22 @@ export type Boxes = {
   declaration: { layouts: Record<string, { kind: "box" }>; modifiers: Record<string, never> };
   // The heading levels each contents box lists, by the box's name.
   contents: Map<string, number[]>;
+  // The boxes whose drawings are printed in inverted colours.
+  inverted: Set<string>;
 };
 
 // A template with no bricks/ has no box, and a text may open none.
 export const NO_BOXES: Boxes = {
   declaration: { layouts: {}, modifiers: {} },
   contents: new Map(),
+  inverted: new Set(),
 };
 
-// What is wrong in one box's brick.json; the box's levels when it lists any.
-function readBox(name: string, file: string): { contents?: number[]; faults: string[] } {
+// What one box's brick.json declares: its levels when it lists any, whether
+// its drawings are inverted, and what is wrong in it.
+type Box = { contents?: number[]; inverted?: boolean; faults: string[] };
+
+function readBox(name: string, file: string): Box {
   const where = `${BRICKS_FOLDER}/${name}/brick.json`;
   let declared: unknown;
   try {
@@ -137,8 +147,13 @@ function readBox(name: string, file: string): { contents?: number[]; faults: str
   for (const key of Object.keys(fields).filter((key) => !BOX_KEYS.includes(key))) {
     faults.push(`${where} has "${key}", which a box does not take: ${BOX_KEYS.join(", ")}`);
   }
+  const drawings = fields[DRAWINGS_KEY];
+  if (drawings !== undefined && drawings !== INVERTED) {
+    faults.push(`${where}: "${DRAWINGS_KEY}" takes "${INVERTED}", for a dark page, or is left out`);
+  }
+  const inverted = drawings === INVERTED;
   const levels = fields[CONTENTS_KEY];
-  if (levels === undefined) return { faults };
+  if (levels === undefined) return { inverted, faults };
   const valid =
     Array.isArray(levels) &&
     levels.length > 0 &&
@@ -148,9 +163,9 @@ function readBox(name: string, file: string): { contents?: number[]; faults: str
     faults.push(
       `${where}: "${CONTENTS_KEY}" lists heading levels, each once, from 1 to 6, as [1, 2]`,
     );
-    return { faults };
+    return { inverted, faults };
   }
-  return { contents: levels as number[], faults };
+  return { contents: levels as number[], inverted, faults };
 }
 
 // The boxes a template declares: one folder of its bricks/ each, named as the
@@ -160,7 +175,11 @@ export function readBoxes(template: string, dir = TEMPLATES_DIR): Boxes {
   const folder = join(dir, template, BRICKS_FOLDER);
   if (!existsSync(folder)) return NO_BOXES;
 
-  const boxes: Boxes = { declaration: { layouts: {}, modifiers: {} }, contents: new Map() };
+  const boxes: Boxes = {
+    declaration: { layouts: {}, modifiers: {} },
+    contents: new Map(),
+    inverted: new Set(),
+  };
   const faults: string[] = [];
   const names = readdirSync(folder)
     .filter((name) => statSync(join(folder, name)).isDirectory())
@@ -176,6 +195,7 @@ export function readBoxes(template: string, dir = TEMPLATES_DIR): Boxes {
     faults.push(...box.faults);
     boxes.declaration.layouts[name] = { kind: "box" };
     if (box.contents) boxes.contents.set(name, box.contents);
+    if (box.inverted) boxes.inverted.add(name);
   }
   if (faults.length) throw new TemplateError(template, faults);
   return boxes;

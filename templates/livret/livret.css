@@ -507,14 +507,6 @@ tbody td {
   color: var(--paper);
 }
 
-/* WeasyPrint draws no filter, so a black drawing cannot be turned white: a
-   figure on a dark page sits on a light card. */
-.nuit img {
-  box-sizing: border-box;
-  padding: 4mm;
-  background: var(--paper);
-}
-
 .nuit > p:first-child {
   font-size: var(--size-h3);
   line-height: 18pt;

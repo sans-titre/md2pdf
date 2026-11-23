@@ -16,6 +16,7 @@ beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "tampon-routes-"));
   mkdirSync(join(dir, "images"));
   writeFileSync(join(dir, "images", "map.svg"), "<svg/>");
+  writeFileSync(join(dir, "night.svg"), '<svg fill="none"><path stroke="#000"/></svg>');
   writeFileSync(join(dir, "my photo.png"), "png bytes");
   writeFileSync(join(dir, "secret.txt"), "not an image of the page");
   hold(TOKEN, {
@@ -26,6 +27,9 @@ beforeAll(() => {
         { path: join(dir, "images", "map.svg"), relative: "", type: "image/svg+xml" },
       ],
       ["my photo.png", { path: join(dir, "my photo.png"), relative: "", type: "image/png" }],
+    ]),
+    inverted: new Map([
+      ["night.svg", { path: join(dir, "night.svg"), relative: "", type: "image/svg+xml" }],
     ]),
   });
 });
@@ -49,7 +53,7 @@ describe("answerFetch, the page", () => {
     expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(await page.text()).toBe("<p>the page</p>");
 
-    hold("gone", { html: "x", images: new Map() });
+    hold("gone", { html: "x", images: new Map(), inverted: new Map() });
     release("gone");
     expect(answer("/print/gone").status).toBe(404);
   });
@@ -78,6 +82,17 @@ describe("answerFetch, the images", () => {
     }
   });
 
+  test("answers a drawing a box inverts with its colours turned, and only under that route", async () => {
+    const night = answer(`/inverted/${TOKEN}/night.svg`);
+    expect(night.headers.get("content-type")).toBe("image/svg+xml");
+    expect(await night.text()).toBe(
+      '<svg color="#ffffff" fill="none"><path stroke="#ffffff"/></svg>',
+    );
+    expect(answer(`/files/${TOKEN}/night.svg`).status).toBe(404);
+    expect(answer(`/inverted/${TOKEN}/images/map.svg`).status).toBe(404);
+    expect(answer(`/inverted/${TOKEN}/../secret.txt`).status).toBe(404);
+  });
+
   test("answers nothing for another token, a released one, or no path", () => {
     expect(answer("/files/other/images/map.svg").status).toBe(404);
     expect(answer(`/files/${TOKEN}`).status).toBe(404);
@@ -90,6 +105,7 @@ describe("answerFetch, the images", () => {
       images: new Map([
         ["a.png", { path: join(dir, "my photo.png"), relative: "", type: "image/png" }],
       ]),
+      inverted: new Map(),
     });
     expect(answer("/files/short/a.png").status).toBe(200);
     release("short");

@@ -104,8 +104,9 @@ debug: up
 #   abs_dir,path    the folder of path, absolute
 #   abs_file,path   path, absolute
 #   base_name,path  path without its folder
-abs_dir   = "$$(cd "$$(dirname "$(1)")" && pwd)"
-abs_file  = "$$(cd "$$(dirname "$(1)")" && pwd)/$$(basename "$(1)")"
+# cd is silenced: with CDPATH set, it prints the folder it goes to.
+abs_dir   = "$$(cd "$$(dirname "$(1)")" > /dev/null && pwd)"
+abs_file  = "$$(cd "$$(dirname "$(1)")" > /dev/null && pwd)/$$(basename "$(1)")"
 base_name = "$$(basename "$(1)")"
 
 # make pdf MD=<file.md>: md2pdf run in the app image, which has WeasyPrint. The

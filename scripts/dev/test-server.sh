@@ -245,8 +245,8 @@ rm -rf "$md2pdf_dir"
 
 # The booklet: the livret starter composed as a person would, then read as one
 # reads the PDF. Its cover has no running head, its contents tells the page
-# of each heading, its dark page is dark, and a note called in a box is at the
-# foot of its page.
+# of each heading, its dark page is dark with its drawing light, and a note
+# called in a box is at the foot of its page.
 md2pdf_dir=$(mktemp -d output/md2pdf-XXXXXX)
 chmod 755 "$md2pdf_dir"
 cp -r templates/livret/livret.md templates/livret/images "$md2pdf_dir/"
@@ -305,20 +305,30 @@ margin_pixel() { # page
 light_pixels() { # page
   in_app pdftoppm -gray -r 10 -f "$1" -l "$1" "/app/output/$file" | od -An -v -tu1 | tr -s ' ' '\n' | awk '$1 > 200 { n++ } END { print n + 0 }'
 }
+# The share of light pixels, in hundredths, of the band of a page above the
+# word that opens a caption, between the margins: where its drawing is.
+light_above() { # page word
+  local y
+  y=$(in_app pdftotext -bbox -f "$1" -l "$1" "/app/output/$file" - | awk -F'"' -v w=">$2<" 'index($0, w) { print int($4); exit }')
+  in_app pdftoppm -gray -r 36 -f "$1" -l "$1" -x 50 -y $(((y - 100) / 2)) -W 198 -H 45 "/app/output/$file" | tail -c $((198 * 45)) | od -An -v -tu1 | tr -s ' ' '\n' | awk 'NF { n++; if ($1 > 128) l++ } END { print int(100 * l / n) }'
+}
 dark=$(heading_page "Enduire la feuille")
 day=$(heading_page "Exposer au soleil")
 [ "$(margin_pixel "$dark")" -lt 64 ] || fail "livret: the page of total darkness is not dark"
 [ "$(margin_pixel "$day")" -gt 250 ] || fail "livret: the page of daylight is not white"
 [ "$(margin_pixel 2)" -gt 250 ] || fail "livret: a page of text is not white"
-# The figure on the dark page sits on a light card, which is far more light than its white text.
-[ "$(light_pixels "$dark")" -gt 400 ] || fail "livret: the figure on the dark page has no light card"
+# The drawing on the dark page is inverted: light lines on the dark page, not
+# black ones lost on it (none light), nor a light card behind it (most light).
+drawn=$(light_above "$dark" "Figure")
+[ "$drawn" -ge 1 ] || fail "livret: the drawing on the dark page is not drawn light"
+[ "$drawn" -le 30 ] || fail "livret: the drawing on the dark page is on a light card"
 [ "$(light_pixels "$day")" -gt 5000 ] || fail "livret: the page of daylight is not mostly white"
 
 in_app pdffonts "/app/output/$file" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /Atkinson-?Hyperlegible/ { bad = 1 } END { exit bad }' \
   || fail "livret: a font is not the template's, or not embedded"
 verapdf --flavour ua1 --format text "/data/$file" | grep '^PASS' > /dev/null \
   || fail "livret: not an accessible PDF (PDF/UA)"
-echo "✓ Composes the livret starter: a cover with no running head, a contents with each heading's page, a caption, a note in a box, a dark page, accessible (PDF/UA)"
+echo "✓ Composes the livret starter: a cover with no running head, a contents with each heading's page, a caption, a note in a box, a dark page with its drawing light, accessible (PDF/UA)"
 rm -rf "$md2pdf_dir"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \

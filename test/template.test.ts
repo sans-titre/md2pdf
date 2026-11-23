@@ -248,8 +248,22 @@ describe("readBoxes", () => {
       'bricks/note/brick.json must declare "text": "markdown", the only text a box holds',
     ]);
     expect(boxFaultsOf({ note: { text: "markdown", title: "text" } })).toEqual([
-      'bricks/note/brick.json has "title", which a box does not take: text, contents',
+      'bricks/note/brick.json has "title", which a box does not take: text, contents, drawings',
     ]);
+  });
+
+  test("inverts the drawings of a box that declares it, and tells another value", () => {
+    const dir = bricksWith({
+      note: { text: "markdown" },
+      night: { text: "markdown", drawings: "inverted" },
+    });
+    expect([...readBoxes("memo", dir).inverted]).toEqual(["night"]);
+    expect(readBoxes("livret").inverted).toEqual(new Set(["nuit"]));
+    for (const drawings of ["white", true, null]) {
+      expect(boxFaultsOf({ night: { text: "markdown", drawings } })).toEqual([
+        'bricks/night/brick.json: "drawings" takes "inverted", for a dark page, or is left out',
+      ]);
+    }
   });
 
   test("tells a contents that lists no level, a level that is none, or one twice", () => {
