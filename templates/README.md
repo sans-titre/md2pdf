@@ -1,34 +1,85 @@
 # Templates
 
-Templates are the stylesheets that decide how a PDF looks. The files in this
-folder are yours to edit: changes apply to the next document you compose.
+A template is a folder: the stylesheet that decides how a PDF looks, with
+everything it needs and the list of what a document gives it. The folders in
+this one are yours to edit: changes apply to the next document you compose.
 
-## How templates are discovered
+## What a template is
 
-Every file named `template-<name>.css` shows up in the template menu as
-`<name>`. There is nothing else to register.
+```
+templates/report/
+  report.css     the stylesheet: the page, the colours, the running heads
+  brick.json     the keys a document's header gives it, each with its type
+  report.md      the starter: a document whose header gives every key
+  tokens.css     what report.css imports, from this folder only
+  base.css
+  fonts/         its fonts, with their licence
+```
 
-- `template-report.css` appears as "Report"
-- `template-letter.css` appears as "Letter"
+A folder with a `brick.json` and a `<name>.css` is a template, and shows up in
+the template menu as `<name>`. Anything else in this folder is left aside.
+There is nothing to register, and nothing outside the folder: `tokens.css`,
+`base.css` and the fonts are copied into each template, so a template is shared
+by copying its folder.
+
+A format is a template too: an A4 letter and an A5 letter are two folders.
 
 ## Creating a template
 
-1. Copy an existing template, for example `template-report.css`, and rename the
-   copy `template-<your-name>.css`.
+1. Copy a folder, for example `report/`, and rename the copy and its files:
+   `poster/`, `poster.css`, `poster.md`.
 2. Edit it. It appears in the menu without restarting Tampon.
-3. Write your document in Markdown (see the `examples/` folder next to this one)
-   and pick your template.
+3. Write its starter, `poster.md`, so a client learns from it what the header
+   takes.
 
 Templates are written in [CSS Paged Media](https://www.w3.org/TR/css-page-3/)
 and rendered by [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/),
 whose documentation lists the CSS it supports.
 
-## Previewing
+## What the header gives: `brick.json`
 
-Add `/preview/<name>` to Tampon's address to see a template's PDF in the
-browser, for example <http://localhost:3000/sans-titre.art/tampon/preview/report>.
-Reload after each edit. The preview uses `examples/<name>.md` when it exists,
-so add one to see your template with representative content.
+```json
+{ "title": "text", "date": "text", "author": "text" }
+```
+
+The keys a document's header may hold, each with its type, in the order the
+template wants them. A document gives every one of them: a key missing is
+refused, and so is a key the template does not declare, with the list of those
+it takes.
+
+- The types are md2web's. Tampon takes two: `text`, the value as written, and
+  `date`, a year or a year and a month (`2026`, `2026-06`), shown as written.
+- `title` is required, as `text`: an accessible PDF names its document.
+- `lang`, when declared, is the language of the document, which hyphenation and
+  the PDF's language follow: its value is a language tag (`fr`, `en-GB`).
+  Without it the document is in English.
+- `template` is the engine's own key, which names the template, and is never
+  declared.
+
+A declaration that does not hold is the designer's error: the client is told
+the template has a fault, and which.
+
+## The header, and the starter
+
+A document starts with its header, which names the template and gives what it
+declares. The starter is the model of one:
+
+```markdown
+---
+template: report
+title: Field notes
+date: June 2026
+author: Jane Doe
+---
+
+# Field notes
+```
+
+A test reads each bundled template's starter against its declaration: it gives
+every key and is read without a refusal. Add `/preview/<name>` to Tampon's
+address to see a template's PDF, printed from its starter, for example
+<http://localhost:3000/sans-titre.art/tampon/preview/report>. Reload after each
+edit.
 
 ## The HTML your styles receive
 
@@ -36,20 +87,27 @@ Every document has the same structure, whatever the template:
 
 ```html
 <body>
-  <div class="running-title">Document title</div>
-  <div class="running-date">Date</div>
-  <div class="running-author">Author</div>
+  <div class="running-title" aria-hidden="true">Field notes</div>
+  <div class="running-date" aria-hidden="true">June 2026</div>
+  <div class="running-author" aria-hidden="true">Jane Doe</div>
   <div class="document-body">
     <!-- the rendered Markdown: h1-h6, p, ul, ol, table, blockquote, pre, hr,
-         sup, and a span.footnote inside the paragraph that calls a note... -->
+         img, sup, and a span.footnote inside the paragraph that calls a note... -->
   </div>
 </body>
 ```
 
-The three `running-*` elements are not drawn in the page. `base.css` turns them
-into running headers and footers with `position: running(...)` and places them
-in the page margins with `content: element(...)` inside `@page`. Override those
-rules after the imports to move or restyle them.
+Each key the template declares, but `lang`, is a `running-<key>` element, in the
+order of the declaration, with the value as written. Nothing else of the header
+is written: a key the template does not place shows nowhere. `<title>` is the
+title.
+
+None of them is drawn in the page by itself. `base.css` turns `running-title`,
+`running-date` and `running-author` into running headers and footers with
+`position: running(...)` and places them in the page margins with
+`content: element(...)` inside `@page`. A template places each key where it
+wants it: a running head, a footer, a cover in the flow. Override those rules
+after the imports to move or restyle them.
 
 ## Footnotes
 
@@ -60,15 +118,33 @@ across the document. To restyle it, override `.footnote`,
 (the number before the note) and `@page { @footnote { … } }` (the area the notes
 sit in) after the imports.
 
+## Images
+
+An image is a file beside the text, in its folder or below it: SVG, PNG or
+JPEG. A document composed from a file (`![A boat](images/boat.svg)`) has them
+read from there. A format is told by its extension and checked by its first
+bytes, so a renamed file is refused, not printed blank. An image is refused,
+with its line, when it is:
+
+- an address (`https://…`) or an absolute path;
+- outside the folder of the text (`../`);
+- missing;
+- of another format, or a file whose bytes are not its format's.
+
+A text pasted into the interface has no folder, so an image in it is refused,
+saying to compose the file instead. Tampon prints an image as the file gives
+it: making it fit a printed size is the print needs' work.
+
 ## Shared files
 
 - **`tokens.css`**: fonts, sizes, colors and margins as CSS variables
   (`--size-body`, `--margin-x`…). Changing a value here updates every template
-  that imports it.
+  that imports it, which is the one of its own folder.
 - **`base.css`**: page setup, running headers and footers, tables, lists, code,
   footnotes and rules.
 - **`fonts/`**: font files. Add one, then declare it with `@font-face` (see
-  `tokens.css`). Paths are relative to this folder: `url("fonts/MyFont.ttf")`.
+  `tokens.css`). Paths are relative to the file that names them:
+  `url("fonts/MyFont.ttf")`.
 
 Start your templates with `@import "tokens.css";` and `@import "base.css";` to
 inherit the shared settings.
@@ -78,6 +154,9 @@ inherit the shared settings.
 Before composing, Tampon reads your template and refuses it, naming the file,
 when something would break the PDF:
 
+- **Declaration**: `brick.json` is an object of keys and types, with a `title`
+  as `text`, a type Tampon takes, and no `template` key.
+- **Imports**: each `@import` is a file of this folder.
 - **Fonts**: each `@font-face` file is TrueType or OpenType (`.ttf`, `.otf`),
   in this folder, and its licence lets a PDF embed it. Convert a WOFF or WOFF2
   font back with any font tool.
@@ -92,3 +171,6 @@ when something would break the PDF:
 
 - PDFs are saved to `~/Documents/Tampon/`, the parent folder.
 - Uninstalling Tampon does not delete this folder.
+- An upgrade adds the files it brings and never overwrites yours. A template
+  of an earlier layout, a stylesheet named `template-<name>.css` beside
+  `tokens.css`, is not a template any more: copy its rules into a folder.

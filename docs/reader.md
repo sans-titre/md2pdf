@@ -36,15 +36,33 @@ extension borrowed from an existing flavour:
 - superscripts, `^…^`, from Pandoc.
 
 HTML is refused, with no exception and one sentence: the engine never guesses
-which tag was meant. Tampon's templates declare no `::: block` and no image
-option yet, so the reader refuses a `:::` block, and the engine an image's
-`{…}`, saying the template has none. Once a template declares its blocks, the
-declaration is the template's, as md2web's is its theme's.
+which tag was meant. Tampon's templates declare keys for the header
+(`brick.json`) and no `::: block` and no image option yet, so the reader
+refuses a `:::` block, and the engine an image's `{…}`, saying the template has
+none. Once a template declares its blocks, the declaration is the template's,
+as md2web's is its theme's.
 
 An image alone on its line comes back as an image block; Tampon writes it as
 an `<img>` with its alt and its caption (the title), in a link when it has
 one. What the reader gives is the text as written: making the image fit paper
-is the print needs' work, not the reading's.
+is the print needs' work, not the reading's. The reader touches no file: Tampon
+finds each image beside the `.md` it reads (`src/images.ts`), refuses one that
+is an address, outside the folder, missing or of another format, with its line,
+and refuses every image in a pasted text, which has no folder.
+
+## What a template declares
+
+A template is a folder with a `brick.json`: the keys a document's header takes,
+each with a type of md2web's, read from the reader (`FIELD_TYPES`). Tampon takes
+`text` and `date` (a year, or a year and a month, checked by the reader's
+`readYear`). `src/template.ts` reads the declaration, then a file's header
+against it with the reader's `header`: once for the `template:` line alone, as
+what the header may hold depends on the template, then whole. A key missing,
+unknown, or a language that is no tag is refused with its line, and all of a
+file's refusals, its header's with its body's, are told at once. A declaration
+that is wrong is the designer's error, not a refusal of the text. The header's
+values reach the page as `running-<key>` elements, which the template places:
+`templates/README.md` says how.
 
 ## What a refusal says
 
@@ -53,9 +71,10 @@ line, each naming its line: a text with a `<br>` and an unknown `::: box` hears
 both. The reader collects them (`noted`, as it does for a header), and the
 engine throws them together.
 
-- **Where it points.** The text is pasted, there is no file: the reader is
-  handed the text itself to find the line in, and `file` is Tampon's word for
-  it, « Votre texte », "Your text", from its own catalog.
+- **Where it points.** A pasted text has no file: the reader is handed the
+  text itself to find the line in, and `file` is Tampon's word for it,
+  « Votre texte », "Your text", from its own catalog. A file is named by its
+  path, and the reader is handed the whole file, so a line is the file's.
 - **Tampon's words.** The reader's sentences speak of a theme, a site and a
   page, which are md2web's. Tampon's catalog, `messages/<lang>.json`, gives its
   own: "this template" for the theme and the site (the template declares the
@@ -75,21 +94,24 @@ engine throws them together.
   error, its lines kept.
 
 A text is read before a file is reserved for its PDF, so a refused text leaves
-nothing behind.
+nothing behind. A file is read the same way; there, `file` is the path as the
+client gave it and the line is the file's own, the header's lines counted.
 
 ## Footnotes on paper
 
-`templates/base.css` gives `.footnote` WeasyPrint's `float: footnote`: the note
+each template's `base.css` gives `.footnote` WeasyPrint's `float: footnote`: the note
 sits at the foot of its page, numbered across the pages, its call and its
 number drawn by `::footnote-call` and `::footnote-marker`. The PDF stays
 accessible (PDF/UA), which veraPDF checks. A template may restyle any of it.
 
 ## What is tested
 
-- Unit tests (`test/renderer.test.ts`, `test/language.test.ts`): what the
-  renderer writes for each extension and for an image; the shape of a refusal,
-  its lines, its data and its words in both languages; the language read from
-  the environment.
+- Unit tests (`test/renderer.test.ts`, `test/template.test.ts`,
+  `test/images.test.ts`, `test/language.test.ts`): what the renderer writes for
+  each extension and for an image; the declaration and the header read, each
+  fault and refusal; each image format and refusal; the shape of a refusal, its
+  lines, its data and its words in both languages; the language read from the
+  environment.
 - Integration tests (`scripts/dev/test-server.sh`): a text with a `<br>` and an
   unknown block is answered with both sentences, each with its line; a text
   with a footnote gives a PDF whose note is at the foot of its page, numbered

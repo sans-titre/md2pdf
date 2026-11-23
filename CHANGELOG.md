@@ -21,7 +21,7 @@ were published from the previous repository with a French interface.
   package ships a Debian `copyright` file covering the bundled components.
 - Unit tests and a TypeScript type check, run by `make lint`.
 - Template preview at `/preview/<name>`: the template's PDF, printed from its
-  example.
+  starter.
 - Every PDF is accessible (PDF/UA-1): tagged, with its language and title, so
   a screen reader can read it. A document needs a title.
 - A PDF for a printer: PDF/X-4 in the printer's CMYK profile, with its bleed
@@ -41,12 +41,18 @@ were published from the previous repository with a French interface.
 - A text Tampon does not take is refused with a sentence that names its line,
   every refusal told at once, in the language of the system (English or
   French). The interface shows them one per line.
+- Images beside a document written in a file (SVG, PNG, JPEG), refused with
+  their line when missing, outside the document's folder, remote or of another
+  format. A pasted text refuses them.
 
 ### Changed
 
-- Interface, code, templates and documentation are now in English. Template
-  files are named `template-<name>.css`, and the shared files are `tokens.css`
-  and `base.css`.
+- Interface, code, templates and documentation are now in English.
+- A template is a folder, `templates/<name>/`: its stylesheet, `<name>.css`, its
+  fonts, a `brick.json` declaring the keys its header takes, and a starter
+  document. Folders are shared by copying them, with nothing to register. The
+  header's values reach the page as `running-<key>` elements, which the template
+  places.
 - Environment variables are prefixed with `TAMPON_`.
 - Markdown is read by the reader Tampon shares with md2web (CommonMark, through
   markdown-it) instead of marked. HTML in a text is refused, with no

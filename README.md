@@ -51,14 +51,22 @@ Tampon refuses it, and anything else it does not take, telling you every
 refusal at once with the line it is on, in your system's language (English or
 French).
 
+An image is a file beside a text written in a `.md` file, in its folder or below
+it, as SVG, PNG or JPEG. A text pasted into the interface has no folder, so an
+image in it is refused.
+
 ![The Tampon interface](docs/screenshots/interface.png)
 
 The bundled templates and examples are copied to `~/Documents/Tampon/templates/`
-and `~/Documents/Tampon/examples/` on first launch. Edit them freely: upgrades
+and `~/Documents/Tampon/examples/` on first launch. A template is a folder with
+its stylesheet, its fonts, the keys its header takes and a starter document;
+`examples/` holds a document with images beside it. Edit them freely: upgrades
 add new files but never overwrite yours. See [templates/README.md](templates/README.md)
 to customise a template or create your own.
 
 ### Templates
+
+Each is a folder of `templates/`, named after it.
 
 | Template | Description |
 |---|---|
@@ -100,12 +108,14 @@ flowchart LR
 
 - `renderer.ts` reads the Markdown with the reader it shares with md2web
   (`reader/`, built on [markdown-it](https://github.com/markdown-it/markdown-it)),
-  which refuses what Tampon does not take, and adds the running header and
-  footer elements.
-- `compose.ts` serves that page in memory, asks `printer.ts` to print it, and
-  returns the PDF file name.
-- `printer.ts` runs WeasyPrint, which fetches the page and its stylesheets from
-  the server, over HTTP only, and writes the PDF.
+  which refuses what Tampon does not take, and writes each value of the header
+  its template declares (`template.ts` reads the template's folder) as a running
+  element; `images.ts` checks the images a file names.
+- `compose.ts` holds that page and its images in memory, asks `printer.ts` to
+  print it, and returns the PDF.
+- `printer.ts` runs WeasyPrint, which fetches the page, the template's files and
+  the images from the routes of `routes.ts`, over HTTP only, and writes the PDF.
+  Only the images checked for that page are answered, never a path of the disk.
 
 The server compiles to a single binary with `bun build --compile`; the `.deb`
 ships it with WeasyPrint and a Python of its own.

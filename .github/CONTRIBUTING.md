@@ -103,8 +103,8 @@ fixing it shows up.
 applies it to each file. `src/server.ts` starts the server as it is imported, so
 the integration tests cover it, not the unit tests.
 
-The integration tests compose each example and read the PDF as a person
-would: its page format, the title, date and author in it, no font but the
+The integration tests compose each template's starter and read the PDF as a
+person would: its page format, the title, date and author in it, no font but the
 template's (another is a fallback for a character the template's font lacks).
 They check the PDF, not how it is printed, so they hold whatever engine
 prints it; that is why `src/printer.ts` has no unit test. They read it with
@@ -121,20 +121,21 @@ reader's catalogs and Tampon's `messages/`.
 
 ### Working on templates
 
-Open <http://localhost:3000/sans-titre.art/tampon/preview/report> to see a
-template's PDF, printed from its example. See
-[templates/README.md](../templates/README.md).
+A template is a folder of `templates/`: its stylesheet, its fonts, a
+`brick.json` saying what its header takes, and a starter `.md`. Open
+<http://localhost:3000/sans-titre.art/tampon/preview/report> to see a template's
+PDF, printed from its starter. See [templates/README.md](../templates/README.md).
 
 ## Project layout
 
 | Path | Contents |
 |---|---|
-| `src/` | Server (`server.ts`), rendering, printing and configuration |
+| `src/` | Server (`server.ts`), the routes the printer fetches (`routes.ts`), templates, images, rendering, printing and configuration |
 | `reader/` | md2web's reader, a git subtree: never edited here |
 | `messages/` | Tampon's words and sentences for what the reader refuses, one file per language |
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |
-| `templates/` | Bundled CSS Paged Media templates and fonts |
-| `examples/` | Sample Markdown documents |
+| `templates/` | Bundled templates, one folder each: CSS Paged Media, fonts, declaration and starter |
+| `examples/` | Invented documents, each with its images beside it |
 | `printers/` | Printer files, and the guide to writing them |
 | `profiles/` | Free CMYK colour profiles, named after their printing condition |
 | `test/` | Unit tests |
