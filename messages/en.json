@@ -4,5 +4,16 @@
     "this_site": "this template",
     "this_page": "this document"
   },
-  "pasted-text": "Your text"
+  "pasted-text": "Your text",
+  "no-template": "{{file}}: the header names no template; add a line \"template: …\" with one of: {{known}}.",
+  "template-unknown": "{{file}}: there is no template \"{{template}}\"; the templates are: {{known}}.",
+  "field-missing": "{{file}}: no \"{{field}}\", which {{this_theme}} asks for; add a line \"{{field}}: …\" to the header.",
+  "lang-format": "{{file}}: the language \"{{value}}\" is not a language tag; write it as fr or en-GB.",
+  "image-in-pasted-text": "{{file}}: the image {{src}} cannot be in a pasted text, which has no folder to find it in; write the text in a .md file beside its images, and compose that file with md2pdf.",
+  "image-not-beside": "{{file}}: the image {{src}} is an address or an absolute path; an image is a file beside the text: copy it into the text's folder and write its name.",
+  "image-outside": "{{file}}: the image {{src}} is outside the folder of the text; an image is a file in that folder or below it: copy it there.",
+  "image-not-found": "{{file}}: the image {{src}} is not in {{folder}}.",
+  "image-format": "{{file}}: the image {{src}} is not in a format that can be printed; the formats are {{formats}}: save the image again in one of them.",
+  "image-bytes": "{{file}}: the image {{src}} is named as a {{extension}} file but its content is not: it was renamed or is damaged; save it again in that format.",
+  "template-fault": "The template \"{{template}}\" has a fault, for its designer: {{faults}}"
 }
