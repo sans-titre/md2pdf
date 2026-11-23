@@ -2,20 +2,24 @@
 // Copyright (c) 2026 Baptiste Laporte
 
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { BASE, OUTPUT_DIR } from "./config";
+import { basename, dirname, join } from "node:path";
+import { checkDoor } from "./checks";
+import { BASE, OUTPUT_DIR, TEMPLATES_DIR } from "./config";
 import { log } from "./log";
 import { printToPdf } from "./printer";
 import type { Printer } from "./printers";
-import { type Metadata, renderPage } from "./renderer";
-
-const pendingPages = new Map<string, string>();
-
-export function getPrintPage(token: string): string | undefined {
-  return pendingPages.get(token);
-}
+import { type Metadata, renderFile, renderPage } from "./renderer";
+import { type Composition, hold, release } from "./routes";
 
 export function slugify(text: string): string {
   return text
@@ -46,6 +50,10 @@ export function reserveOutputFile(dir: string, base: string): { name: string; pa
   }
 }
 
+// A text pasted into the interface, composed into the output folder under a
+// name its title or filename gives. Returns that name. Throws the Refusal of a
+// text the reader does not take, a TemplateError for a template that is wrong,
+// and a DoorError for a character a printer's PDF cannot have.
 export async function compose(
   markdown: string,
   template: string,
@@ -55,13 +63,14 @@ export async function compose(
   printer: Printer | null = null,
 ): Promise<string> {
   // A text the reader refuses throws here, before a file is reserved.
-  const page = renderPage(markdown, template, meta, printer);
+  const html = renderPage(markdown, template, meta, printer);
+  checkDoor(template, printer, markdown, [meta.title, meta.date, meta.author].join(" "));
   mkdirSync(OUTPUT_DIR, { recursive: true });
   const output = reserveOutputFile(OUTPUT_DIR, baseName(filename, meta));
 
   try {
     log.info(`Printing ${output.name}`);
-    await printPage(page, output.path, port, printer);
+    await printPage({ html, images: new Map() }, output.path, port, printer);
   } catch (err) {
     rmSync(output.path, { force: true });
     throw err;
@@ -70,36 +79,66 @@ export async function compose(
   return output.name;
 }
 
-// A template's PDF for its designer, kept nowhere.
-export async function preview(
-  markdown: string,
-  template: string,
-  meta: Metadata,
+// A `.md` file composed into a PDF at `pdfPath`, through the server answering
+// on `port` (the interface's, or one the command starts for the time of the
+// print). The PDF is written aside and moved in place, so a failure leaves the
+// PDF that was there untouched. The folder of `pdfPath` must exist.
+// Throws what a header and a body refused, all at once, as one Refusal; a
+// TemplateError for a template that is wrong; a DoorError for a character a
+// printer's PDF cannot have; an Error when the print fails; and the system's
+// own error when the file cannot be read.
+export async function composeFile(
+  markdownPath: string,
+  pdfPath: string,
   port: number,
-): Promise<Uint8Array<ArrayBuffer>> {
+  printer: Printer | null = null,
+): Promise<void> {
+  const token = randomUUID();
+  const { template, source, composition } = renderFile(markdownPath, token, printer);
+  checkDoor(template, printer, source);
+
+  const aside = mkdtempSync(join(dirname(pdfPath), ".tampon-"));
+  try {
+    const written = join(aside, basename(pdfPath));
+    await printPage(composition, written, port, printer, token);
+    renameSync(written, pdfPath);
+  } finally {
+    rmSync(aside, { recursive: true, force: true });
+  }
+}
+
+// A template's PDF for its designer, printed from its starter composed as a
+// file, and kept nowhere. Returns undefined when the template has no starter.
+export async function preview(
+  template: string,
+  port: number,
+): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  const starter = join(TEMPLATES_DIR, template, `${template}.md`);
+  if (!existsSync(starter)) return undefined;
   const dir = mkdtempSync(join(tmpdir(), "tampon-preview-"));
   try {
     const path = join(dir, "preview.pdf");
-    await printPage(renderPage(markdown, template, meta), path, port);
+    await composeFile(starter, path, port);
     return new Uint8Array(readFileSync(path));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-// The printer fetches the page from the server, so it is held until printed.
+// The printer fetches the page and its images from the server, so they are held
+// until printed.
 async function printPage(
-  html: string,
+  composition: Composition,
   path: string,
   port: number,
-  printer: Printer | null = null,
+  printer: Printer | null,
+  token = randomUUID(),
 ): Promise<void> {
-  const token = randomUUID();
-  pendingPages.set(token, html);
+  hold(token, composition);
   try {
     const variant = printer ? "pdf/x-4" : "pdf/ua-1";
     await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path, variant);
   } finally {
-    pendingPages.delete(token);
+    release(token);
   }
 }

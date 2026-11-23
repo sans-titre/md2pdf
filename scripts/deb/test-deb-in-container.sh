@@ -29,25 +29,27 @@ wait_for_server 30 0.5
 echo "✓ UI is served"
 
 USER_SPACE="$HOME/Documents/Tampon"
-[ -f "$USER_SPACE/templates/template-report.css" ]
-[ -f "$USER_SPACE/templates/template-letter.css" ]
-[ -f "$USER_SPACE/templates/tokens.css" ]
+[ -f "$USER_SPACE/templates/report/report.css" ]
+[ -f "$USER_SPACE/templates/letter/letter.css" ]
+[ -f "$USER_SPACE/templates/report/brick.json" ]
+[ -f "$USER_SPACE/templates/report/tokens.css" ]
 [ -f "$USER_SPACE/templates/README.md" ]
-[ -n "$(ls -A "$USER_SPACE/templates/fonts"/*.ttf 2>/dev/null)" ]
-[ -f "$USER_SPACE/examples/report.md" ]
-[ -f "$USER_SPACE/examples/letter.md" ]
+[ -n "$(ls -A "$USER_SPACE/templates/report/fonts"/*.ttf 2>/dev/null)" ]
+[ -f "$USER_SPACE/templates/report/report.md" ]
+[ -f "$USER_SPACE/templates/letter/letter.md" ]
+[ -f "$USER_SPACE/examples/field-notes/field-notes.md" ]
 [ -f "$USER_SPACE/printers/sample.txt" ]
 [ -f "$USER_SPACE/profiles/FOGRA39.icc" ]
 echo "✓ Templates, examples, guide, printers and profiles seeded into ~/Documents/Tampon"
-[ -w "$USER_SPACE/templates/template-report.css" ]
+[ -w "$USER_SPACE/templates/report/report.css" ]
 echo "✓ Seeded files are writable"
 
 curl -sf "$BASE_URL/preview/letter" -o /tmp/preview.pdf
 pdftotext /tmp/preview.pdf - | grep -q "Partnership request"
 echo "✓ Previews a seeded template with its example"
 
-for job in "Report test:report:$USER_SPACE/examples/report.md" \
-           "Letter test:letter:$USER_SPACE/examples/letter.md"; do
+for job in "Report test:report:$USER_SPACE/templates/report/report.md" \
+           "Letter test:letter:$USER_SPACE/templates/letter/letter.md"; do
   IFS=: read -r title template markdown <<< "$job"
   pdf=$(compose "$title" "$template" "$markdown" | jq -re .file)
   pages=$(pdfinfo "$USER_SPACE/$pdf" | awk '/^Pages:/{print $2}')
@@ -78,13 +80,13 @@ grep -q "already running" /tmp/tampon2.log
 echo "✓ A second launch reuses the running instance"
 
 # A second launch exits before seeding, so restart cold to exercise it.
-echo "/* user-edit */" >> "$USER_SPACE/templates/template-report.css"
+echo "/* user-edit */" >> "$USER_SPACE/templates/report/report.css"
 kill "$SERVER_PID" 2>/dev/null || true
 wait "$SERVER_PID" 2>/dev/null || true
 TAMPON_NO_BROWSER=1 LANG=fr_FR.UTF-8 tampon > /tmp/tampon3.log 2>&1 &
 SERVER_PID=$!
 wait_for_server 30 0.5
-grep -q "user-edit" "$USER_SPACE/templates/template-report.css"
+grep -q "user-edit" "$USER_SPACE/templates/report/report.css"
 echo "✓ Seeding does not overwrite user edits"
 
 # This server was started in French: the system's language.
@@ -107,6 +109,6 @@ hash -r
 ! dpkg -s tampon > /dev/null 2>&1
 echo "✓ Clean uninstall, nothing left under /usr"
 
-[ -d "$USER_SPACE/templates" ] && [ -f "$USER_SPACE/examples/report.md" ]
-grep -q "user-edit" "$USER_SPACE/templates/template-report.css"
+[ -d "$USER_SPACE/templates" ] && [ -f "$USER_SPACE/examples/field-notes/field-notes.md" ]
+grep -q "user-edit" "$USER_SPACE/templates/report/report.css"
 echo "✓ User data in ~/Documents/Tampon is preserved"

@@ -7,7 +7,7 @@ ships the following components, which keep their own licenses.
 |---|---|---|---|
 | [markdown-it](https://github.com/markdown-it/markdown-it), with [markdown-it-footnote](https://github.com/markdown-it/markdown-it-footnote) and [markdown-it-sup](https://github.com/markdown-it/markdown-it-sup) | vendored in `reader/vendor/` | MIT; markdown-it carries entities (BSD-2-Clause), linkify-it, mdurl, punycode.js and uc.micro (MIT) | Markdown to HTML, in md2web's reader (`reader/`) |
 | [basICColor](https://www.basiccolor.de/) printing profiles | 2009 set, as Debian's `icc-profiles-free` ships it | Zlib | CMYK profiles of a printer (`profiles/`) |
-| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Default font (`templates/fonts/`) |
+| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Default font (`templates/<name>/fonts/`, one copy in each template) |
 | [Bun](https://bun.com) runtime | see `docker/bun-version` | MIT, with LGPL and other components | Embedded in the compiled server of the `.deb` |
 | [WeasyPrint](https://weasyprint.org/) and the packages it pulls | see `docker/weasyprint/requirements.txt` | BSD-3-Clause, with packages under their own licenses | PDF rendering, bundled in the `.deb` |
 | [Python](https://www.python.org/), built by [python-build-standalone](https://github.com/astral-sh/python-build-standalone) | see `scripts/deb/python.sha256` | PSF-2.0, with libraries under their own licenses | Runs WeasyPrint, bundled in the `.deb` |
@@ -89,7 +89,7 @@ ISO12647, from <https://sources.debian.org/src/icc-profiles-free/>.
 ## Atkinson Hyperlegible
 
 Copyright 2020 Braille Institute of America, Inc. Licensed under the SIL Open
-Font License 1.1. The full text is in [templates/fonts/OFL.txt](templates/fonts/OFL.txt).
+Font License 1.1. The full text is in [templates/report/fonts/OFL.txt](templates/report/fonts/OFL.txt).
 
 ## Bun runtime
 

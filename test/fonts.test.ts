@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { FontError, readFont } from "../src/fonts";
 
-const ATKINSON = readFileSync("templates/fonts/AtkinsonHyperlegible-Regular.ttf");
+const ATKINSON = readFileSync("templates/report/fonts/AtkinsonHyperlegible-Regular.ttf");
 
 // The OS/2 table's fsType, set to "Restricted License embedding".
 function restricted(font: Uint8Array): Uint8Array {

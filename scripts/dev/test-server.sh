@@ -32,7 +32,7 @@ check_pdfx() { # file
 # What a person reads in a composed PDF, whatever engine printed it.
 check_pdf() { # template title body_line
   local template="$1" title="$2" body="$3" file pdf text
-  file=$(compose "$title" "$template" "examples/$template.md" "June 2026" "Jane Doe" | jq -r .file)
+  file=$(compose "$title" "$template" "templates/$template/$template.md" "June 2026" "Jane Doe" | jq -r .file)
   pdf="/app/output/$file"
   in_app pdfinfo "$pdf" | grep -q 'Page size:.*(A4)' || fail "$template: not A4"
   text=$(in_app pdftotext "$pdf" -)
@@ -54,7 +54,7 @@ check_pdf letter "Letter test" "Partnership request"
 echo "✓ Composes a letter, accessible (PDF/UA)"
 
 # A PDF for a printer: PDF/X-4, its trim box inside a bleed box 3 mm wider.
-file=$(jq -n --rawfile md examples/report.md \
+file=$(jq -n --rawfile md <(body_of templates/report/report.md) \
   '{markdown: $md, template: "report", printer: "sample", meta: {title: "Print test"}}' \
   | curl -sf -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d @- | jq -r .file)
 in_app pdfinfo -meta "/app/output/$file" | grep -q 'PDF/X-4' || fail "a printer's PDF is not PDF/X-4"

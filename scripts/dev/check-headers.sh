@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.." > /dev/null
 
 missing=$(git ls-files --cached --others --exclude-standard \
   | grep -E '\.(ts|js|css|html|sh)$|^Makefile$' \
-  | grep -v -e '^ui/vendor/' -e '^reader/' -e '^templates/fonts/' \
+  | grep -v -e '^ui/vendor/' -e '^reader/' -e '^templates/[^/]*/fonts/' \
   | xargs grep -L 'SPDX-License-Identifier: GPL-3.0-or-later' || true)
 
 if [ -n "$missing" ]; then

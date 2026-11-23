@@ -24,7 +24,7 @@ COMPOSE := docker compose -f docker/docker-compose.yml
 BUN_RUN := docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$$PWD":/src -w /src \
 	oven/bun:$(BUN_VERSION)-debian@$(BUN_DIGEST) sh -c
 
-MD       ?= examples/report.md
+MD       ?= templates/report/report.md
 TEMPLATE ?= report
 TITLE    ?= Test
 DATE     ?= May 2026

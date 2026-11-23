@@ -28,28 +28,29 @@ function launch(root: string, home: string): void {
 function bundle(): { root: string; home: string } {
   const dir = mkdtempSync(join(tmpdir(), "tampon-bootstrap-"));
   const root = join(dir, "bundle");
-  mkdirSync(join(root, "templates"), { recursive: true });
+  mkdirSync(join(root, "templates", "report"), { recursive: true });
   mkdirSync(join(root, "examples"), { recursive: true });
-  writeFileSync(join(root, "templates", "template-report.css"), "bundled");
-  writeFileSync(join(root, "examples", "report.md"), "# Bundled");
+  writeFileSync(join(root, "templates", "report", "report.css"), "bundled");
+  writeFileSync(join(root, "examples", "memo.md"), "# Bundled");
   return { root, home: join(dir, "Tampon") };
 }
 
 describe("seedUserSpace", () => {
-  test("copies the templates and examples on first launch", () => {
+  test("copies the template folders and the examples on first launch", () => {
     const { root, home } = bundle();
     launch(root, home);
-    expect(readFileSync(join(home, "templates", "template-report.css"), "utf8")).toBe("bundled");
-    expect(readFileSync(join(home, "examples", "report.md"), "utf8")).toBe("# Bundled");
+    expect(readFileSync(join(home, "templates", "report", "report.css"), "utf8")).toBe("bundled");
+    expect(readFileSync(join(home, "examples", "memo.md"), "utf8")).toBe("# Bundled");
   });
 
-  test("keeps a file the user edited and adds one an upgrade brings", () => {
+  test("keeps a file the user edited and adds a folder an upgrade brings", () => {
     const { root, home } = bundle();
     launch(root, home);
-    writeFileSync(join(home, "templates", "template-report.css"), "edited");
-    writeFileSync(join(root, "templates", "template-poster.css"), "new");
+    writeFileSync(join(home, "templates", "report", "report.css"), "edited");
+    mkdirSync(join(root, "templates", "poster"));
+    writeFileSync(join(root, "templates", "poster", "poster.css"), "new");
     launch(root, home);
-    expect(readFileSync(join(home, "templates", "template-report.css"), "utf8")).toBe("edited");
-    expect(readFileSync(join(home, "templates", "template-poster.css"), "utf8")).toBe("new");
+    expect(readFileSync(join(home, "templates", "report", "report.css"), "utf8")).toBe("edited");
+    expect(readFileSync(join(home, "templates", "poster", "poster.css"), "utf8")).toBe("new");
   });
 });

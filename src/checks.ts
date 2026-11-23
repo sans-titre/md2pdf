@@ -7,9 +7,12 @@
 // draws is the text's, and a printer's PDF refuses it where a screen's warns.
 
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+import { dirname, join, normalize, sep } from "node:path";
 import { TEMPLATES_DIR } from "./config";
 import { FontError, readFont } from "./fonts";
+import { log } from "./log";
+import type { Printer } from "./printers";
+import { TemplateError } from "./template";
 
 type CssFile = { name: string; text: string };
 
@@ -54,21 +57,32 @@ const NAMED_COLOURS = new Set(
 // Properties whose words are names, never colours.
 const NOT_COLOURS = new Set(["font-family", "content", "font", "quotes", "string-set"]);
 
-// The template's own file and every file it imports, in its folder.
-function templateFiles(template: string): CssFile[] {
+// Whether a path is inside the template's folder: a template is shared by
+// copying its folder, so what it reads is there and nowhere else.
+function inFolder(folder: string, path: string): boolean {
+  return normalize(path).startsWith(`${normalize(folder)}${sep}`);
+}
+
+// The template's own file and every file it imports, named from its folder,
+// and the imports that leave the folder, which no copy of the folder carries.
+function templateFiles(template: string, dir: string): { files: CssFile[]; faults: string[] } {
+  const folder = join(dir, template);
   const files: CssFile[] = [];
+  const faults: string[] = [];
   const visit = (name: string) => {
     if (files.some((f) => f.name === name)) return;
-    const path = join(TEMPLATES_DIR, name);
-    if (!normalize(path).startsWith(TEMPLATES_DIR) || !existsSync(path)) return;
+    const path = join(folder, name);
+    if (!existsSync(path)) return;
     const text = readFileSync(path, "utf-8");
     files.push({ name, text });
     for (const [, imported] of text.replace(COMMENT, "").matchAll(IMPORT)) {
-      visit(normalize(join(dirname(name), imported)));
+      const importedName = normalize(join(dirname(name), imported));
+      if (inFolder(folder, join(folder, importedName))) visit(importedName);
+      else faults.push(`${name}: the import ${imported} is not in the template's folder`);
     }
   };
-  visit(`template-${template}.css`);
-  return files;
+  visit(`${template}.css`);
+  return { files, faults };
 }
 
 function lineOf(text: string, index: number): number {
@@ -85,16 +99,18 @@ export type FontCheck = { errors: string[]; characters: Set<number> };
 
 // The template's fonts: each a font Tampon reads, its licence letting a PDF
 // embed it; together, the characters they draw.
-export function checkFonts(template: string): FontCheck {
-  const errors: string[] = [];
+export function checkFonts(template: string, dir = TEMPLATES_DIR): FontCheck {
+  const folder = join(dir, template);
+  const { files, faults } = templateFiles(template, dir);
+  const errors = [...faults];
   const characters = new Set<number>();
-  for (const file of templateFiles(template)) {
+  for (const file of files) {
     const css = blank(file.text, COMMENT);
     for (const [, block] of css.matchAll(FONT_FACE)) {
       for (const [, url] of block.matchAll(URL)) {
         const name = normalize(join(dirname(file.name), url));
-        const path = join(TEMPLATES_DIR, name);
-        if (!normalize(path).startsWith(TEMPLATES_DIR) || !existsSync(path)) {
+        const path = join(folder, name);
+        if (!inFolder(folder, path) || !existsSync(path)) {
           errors.push(`${file.name}: the font ${url} is not in the template's folder`);
           continue;
         }
@@ -133,8 +149,8 @@ export function missingCharacters(text: string, characters: Set<number>): string
 
 // The colours of the template written in RGB, which a PDF for a printer
 // refuses: print colours are written device-cmyk().
-export function rgbColours(template: string): string[] {
-  return templateFiles(template).flatMap((file) => rgbColoursIn(file.text, file.name));
+export function rgbColours(template: string, dir = TEMPLATES_DIR): string[] {
+  return templateFiles(template, dir).files.flatMap((file) => rgbColoursIn(file.text, file.name));
 }
 
 export function rgbColoursIn(text: string, name: string): string[] {
@@ -151,4 +167,46 @@ export function rgbColoursIn(text: string, name: string): string[] {
     }
   }
   return found;
+}
+
+// A character no font of the template draws, in a text for a printer, which
+// refuses it where a screen's PDF warns: the text's fault, not the template's.
+export class DoorError extends Error {}
+
+// What a text has to pass before it is printed with a template: the template's
+// fonts, then the text against them, then, for a printer, the template's
+// colours. `text` is read for its lines; `values` is what a text pasted gives
+// besides, which has none. Throws a TemplateError for the designer's fault and
+// a DoorError for a character a printer's PDF cannot have.
+export function checkDoor(
+  template: string,
+  printer: Printer | null,
+  text: string,
+  values = "",
+  dir = TEMPLATES_DIR,
+): void {
+  const fonts = checkFonts(template, dir);
+  if (fonts.errors.length) throw new TemplateError(template, fonts.errors);
+  // The engine's own characters are named by both readings: told once.
+  const missing = [
+    ...new Set([
+      ...missingCharacters(text, fonts.characters),
+      ...missingCharacters(values, fonts.characters).map((char) =>
+        char.replace(/ \(line 1\)$/, " (title, date or author)"),
+      ),
+    ]),
+  ];
+  if (missing.length) {
+    const message = `No font of the template "${template}" draws ${missing.join(", ")}`;
+    if (printer) throw new DoorError(message);
+    log.error(`${message}: another font draws them`);
+  }
+  if (printer) {
+    const colours = rgbColours(template, dir);
+    if (colours.length) {
+      throw new TemplateError(template, [
+        `a PDF for a printer takes colours in CMYK, device-cmyk(), not ${colours.join("; ")}`,
+      ]);
+    }
+  }
 }
