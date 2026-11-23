@@ -293,14 +293,14 @@ describe("renderFile, the images", () => {
     ]);
   });
 
-  test("tells the file's refusals at once, its header's with its body's", () => {
+  test("tells the file's refusals at once, in the order of the text, the whole file's first", () => {
     const text =
       "---\ntemplate: report\ntitle: Notes\nsubtitle: x\n---\n\nOne<br>two\n\n![a](nope.png)\n";
     const refusal = fileRefusalOf(text);
     expect(refusal.told.map(({ id, line }) => ({ id, line }))).toEqual([
+      { id: "field-missing", line: undefined },
+      { id: "field-missing", line: undefined },
       { id: "unknown-field", line: 4 },
-      { id: "field-missing", line: undefined },
-      { id: "field-missing", line: undefined },
       { id: "html-in-text", line: 7 },
       { id: "image-not-found", line: 9 },
     ]);

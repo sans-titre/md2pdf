@@ -67,8 +67,9 @@ values reach the page as `running-<key>` elements, which the template places:
 ## What a refusal says
 
 A text is read to its end and every refusal it holds is told at once, one per
-line, each naming its line: a text with a `<br>` and an unknown `::: box` hears
-both. The reader collects them (`noted`, as it does for a header), and the
+line, each naming its line, in the order of the text (what concerns the whole
+file, a key missing, first): a text with a `<br>` and an unknown `::: box`
+hears both. The reader collects them (`noted`, as it does for a header), and the
 engine throws them together.
 
 - **Where it points.** A pasted text has no file: the reader is handed the
@@ -99,7 +100,10 @@ client gave it and the line is the file's own, the header's lines counted.
 
 ## Footnotes on paper
 
-each template's `base.css` gives `.footnote` WeasyPrint's `float: footnote`: the note
+A note is the whole text's: called anywhere, written anywhere, at the end as
+is the custom, even with a `:::` block between the two (the reader takes the
+notes out of each stretch and hands them to all). Each template's `base.css`
+gives `.footnote` WeasyPrint's `float: footnote`: the note
 sits at the foot of its page, numbered across the pages, its call and its
 number drawn by `::footnote-call` and `::footnote-marker`. The PDF stays
 accessible (PDF/UA), which veraPDF checks. A template may restyle any of it.

@@ -149,11 +149,12 @@ CommonMark through markdown-it, with tables, footnotes and superscripts, each
 borrowed from an existing flavour and turned on in one place. HTML is refused,
 with no exception and one message, and so is a `:::` block or an image's
 `{…}`, as no template declares any yet. Every refusal of a text is told at
-once, one per line, naming its line, in Tampon's words (a template, a
+once, one per line, naming its line, in the order of the text, in Tampon's words (a template, a
 document) and in the system's language (`messages/`, English and French); the
 interface shows them as it shows any error and the answer carries them as
-data. A footnote is set at the foot of its page, numbered across pages, in a
-PDF that stays accessible. The examples give the same pages as before the
+data. A footnote is the whole text's, written at the end or anywhere, a
+`:::` block between it and its call; it is set at the foot of its page,
+numbered across pages, in a PDF that stays accessible. The examples give the same pages as before the
 change. `docs/reader.md` is how Tampon reads a text.
 
 A text is a file: `md2pdf memo.md` writes `memo.pdf` beside it, with no
