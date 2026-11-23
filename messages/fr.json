@@ -9,6 +9,7 @@
   "unknown-field": "{{file}} : la ligne d'en-tête « {{line}} » n'est pas un champ de {{this_page}} ; une ligne est un champ, deux-points, sa valeur : title: Lignes de nuit. Champs possibles : {{known}}.",
   "field-twice": "{{file}} : le champ « {{field}} » est écrit deux fois dans l'en-tête ; gardez-en seulement un.",
   "field-empty": "{{file}} : le champ « {{field}} » est vide ; remplissez-le ou supprimez la ligne.",
+  "year-format": "{{file}} : l'année « {{value}} » ne s'écrit ni 2026 ni 2026-01 (l'année, puis le mois).",
   "image-two-layouts": "{{file}} : {{{first}}} et {{{second}}} sont deux mises en page pour une seule image ; gardez-en une.",
   "image-modifier": "{{file}} : l'option {{{modifier}}} de l'image n'existe pas dans {{this_theme}}. Existants : {{known}}.",
   "fence-modifier": "{{file}} : l'option {{{modifier}}} n'existe pas pour ce bloc dans {{this_theme}}. Existants : {{known}}.",
