@@ -9,7 +9,18 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: the booklet is Sans Titre's, it leaves the repository
+## Now: we try it ourselves
+
+For the real case: the user, as a designer then as a client, with the guide
+alone, before any `.deb` is sent to anyone.
+
+- `md2pdf --watch` makes the PDF again at each save of the text, its images
+  or its template, and tells its refusals without removing the PDF before:
+  the preview, as md2web's `make site watch`, in a PDF reader that reloads.
+- The trial: a template made from `booklet` in the user's templates folder,
+  then a text written with it. Each snag noted in this ROADMAP.
+
+## Before: the booklet is Sans Titre's, it leaves the repository
 
 For the real case: the DEV1 memo is made the same, by the same `md2pdf`
 command, from a template that lives with Sans Titre, not in Tampon.
@@ -178,7 +189,10 @@ change. `docs/reader.md` is how Tampon reads a text.
 
 A text is a file: `md2pdf memo.md` writes `memo.pdf` beside it, with no
 Tampon running, and tells its refusals as sentences in the system's language
-or, with `--json`, as md2web's lines of data. Its header names the template
+or, with `--json`, as md2web's lines of data. `md2pdf --watch` is the
+preview, for the client and the designer alike: the PDF made again at each
+save of the text, its images or its template, in a PDF reader that reloads it,
+a refusal told over the PDF before it. Its header names the template
 and gives every key the template declares, any other refused with the list of
 those it takes. A template is a folder, whole, shared by copying it: its CSS,
 its fonts, a `brick.json` declaring its keys with md2web's types (`text`,
