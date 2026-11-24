@@ -20,8 +20,9 @@ alone, before any `.deb` is sent to anyone.
 - The trial: a template made from `booklet` in the user's templates folder,
   then a text written with it. Each snag noted in this ROADMAP.
 
-The client's side, tried with the `.deb` installed: a text written and
-watched with `report`, no snag. Left: the designer's side.
+Tried with the `.deb` installed, no snag on either side: as a client, a text
+written and watched with `report`; as a designer, a one-page invoice template
+in a client's identity, its stylesheet changed while watched.
 
 Snags:
 
