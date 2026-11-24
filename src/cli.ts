@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // md2pdf <file.md> [--json]: a Markdown file composed into the PDF beside it,
 // with no Tampon running. The routes WeasyPrint fetches are served on a port

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Copyright (c) 2026 Baptiste Laporte -->
 <!-- The PDF/X-4 rules (ISO 15930-7) a Tampon PDF could break that veraPDF's
      validation profiles do not see: the page boxes, the trapping key, the
      output intent's embedded profile and the XMP that names PDF/X-4. Read

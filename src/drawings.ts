@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // A drawing printed in inverted colours, for a dark page: what CSS's
 // `filter: invert(1) hue-rotate(180deg)` draws, which WeasyPrint does not.

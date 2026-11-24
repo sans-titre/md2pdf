@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // What WeasyPrint fetches while it prints, over HTTP only so that a text can
 // never put a file of the disk into a PDF: the page, the template's files, the

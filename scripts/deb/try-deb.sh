@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Installs the .deb in a clean container and serves it on http://localhost:$PORT.
 # PDFs land in ./output/. Ctrl-C to stop. Env: IMAGE (ubuntu:24.04), PORT (3000).
 set -euo pipefail

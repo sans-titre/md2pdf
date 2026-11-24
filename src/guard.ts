@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // Tampon only talks to its own UI. Any web page the user visits can send requests
 // to localhost, so refuse what a browser would send on behalf of another site.

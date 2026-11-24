@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // What comes in is checked at the door, so what goes out stays within what
 // Tampon can check: a template's fonts and colours, against the text. A

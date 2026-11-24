@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // The reader's refusals, with Tampon's own sentences added to its catalogs:
 // they say "this template" and "this document" and name the pasted text in

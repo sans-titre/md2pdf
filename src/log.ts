@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";

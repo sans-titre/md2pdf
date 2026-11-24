@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 
 # ── Configuration
 HOST_PORT ?= 3000

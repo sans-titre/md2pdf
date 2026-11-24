@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Runs inside a clean container, called by test-deb.sh.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -15,7 +14,7 @@ apt-get install -y -qq /tmp/tampon.deb curl jq poppler-utils desktop-file-utils 
 desktop-file-validate /usr/share/applications/tampon.desktop
 [ -f /usr/share/icons/hicolor/scalable/apps/tampon.svg ]
 [ -f /usr/share/doc/tampon/copyright ]
-grep -q "Baptiste Laporte" /usr/share/doc/tampon/copyright
+grep -q "^Upstream-Name: Tampon$" /usr/share/doc/tampon/copyright
 # Minimal Ubuntu images drop /usr/share/doc/* except copyright, so check the package itself.
 # grep reads the whole listing: -q would stop early and break dpkg-deb's pipe.
 dpkg-deb -c /tmp/tampon.deb | grep '/usr/share/doc/tampon/THIRD-PARTY-NOTICES.md$' > /dev/null

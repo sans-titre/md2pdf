@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // A template is a folder, templates/<name>/ (templates/README.md): its
 // stylesheet, <name>.css, its brick.json, which says what a header gives for

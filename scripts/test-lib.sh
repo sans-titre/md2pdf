@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Shared by test-server.sh, test-deb-in-container.sh and the Makefile debug targets.
 
 BASE_URL="${BASE_URL:-http://localhost:3000/sans-titre.art/tampon}"

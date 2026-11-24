@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Runs inside the tampon-build image, called by build-deb.sh.
 set -euo pipefail
 

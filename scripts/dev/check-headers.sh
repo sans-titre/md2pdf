@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Fails when a source file has no license header. Untracked files count too.
 set -euo pipefail
 cd "$(dirname "$0")/../.." > /dev/null

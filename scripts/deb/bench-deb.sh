@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Times the start, export and stop cycle of the .deb in a clean container.
 # Prints Markdown, which CI appends to the job summary. Env: IMAGE (ubuntu:24.04).
 set -euo pipefail

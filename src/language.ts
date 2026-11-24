@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // The language a person's system speaks, for the sentences that tell them what
 // is wrong in their text: the first of these variables that is set, as the

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // Reads what a template's font file says of itself, as the OpenType
 // specification lays it out (https://learn.microsoft.com/typography/opentype/spec/):

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // The images a text names: files beside it, in its folder or below. What is
 // printed is what was checked here, so each one is found, of a format Tampon

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # HTTP tests against a running Tampon server. Exits on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/../.." > /dev/null

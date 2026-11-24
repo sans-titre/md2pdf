@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Docker reports a taken port with an unreadable error, so check it beforehand.
 set -euo pipefail
 port="${1:?usage: check-port.sh <port>}"

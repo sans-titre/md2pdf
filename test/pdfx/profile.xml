@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Copyright (c) 2026 Baptiste Laporte -->
 <!-- The PDF/X-4 rules (ISO 15930-7) a PDF of Tampon's could break, that a
      veraPDF validation profile can see: colours, fonts, the output profile,
      encryption, embedded files. The page boxes, the trapping key and the XMP

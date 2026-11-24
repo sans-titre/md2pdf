@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // same-text <old.md> <new.md>: whether two texts hold the same words once their
 // markup is removed, and else the first place they part. A text rewritten from

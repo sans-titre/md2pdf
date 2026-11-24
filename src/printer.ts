@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // Prints a page served by Tampon to PDF with WeasyPrint, which fetches the page
 // and its stylesheets over HTTP. Each job is a WeasyPrint process of its own,

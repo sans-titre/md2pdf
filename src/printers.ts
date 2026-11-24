@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (c) 2026 Baptiste Laporte
 
 // A printer's requirements, written once by the client in printers/: a
 // `key: value` file of Tampon's (`<name>.txt`), or the Adobe `.joboptions` a

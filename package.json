@@ -2,7 +2,6 @@
   "name": "tampon",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "author": "Baptiste Laporte <contact@baptistelaporte.fr>",
   "scripts": {
     "dev": "bun run src/server.ts",
     "md2pdf": "bun run src/cli.ts",

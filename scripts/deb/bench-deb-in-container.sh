@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Runs inside a clean container, called by bench-deb.sh.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (c) 2026 Baptiste Laporte
 # Builds dist/tampon_<version>_amd64.deb inside the build image.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
