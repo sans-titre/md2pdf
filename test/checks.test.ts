@@ -37,7 +37,7 @@ describe("checkFonts", () => {
 });
 
 describe("checkFonts, the bundled starters", () => {
-  test("draws every character of each starter, the booklet's French included", () => {
+  test("draws every character of each starter", () => {
     for (const name of listTemplates()) {
       const starter = readFileSync(join("templates", name, `${name}.md`), "utf-8");
       const { errors, characters } = checkFonts(name);
@@ -168,7 +168,7 @@ describe("rgbColoursIn", () => {
   test("finds the bundled templates in CMYK", () => {
     expect(rgbColours("report")).toEqual([]);
     expect(rgbColours("letter")).toEqual([]);
-    expect(rgbColours("livret")).toEqual([]);
+    expect(rgbColours("booklet")).toEqual([]);
   });
 });
 

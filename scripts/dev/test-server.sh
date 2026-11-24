@@ -242,24 +242,25 @@ md2pdf "$md2pdf_dir/field-notes.md" --json | jq -e --arg file "$md2pdf_dir/field
 echo "✓ md2pdf tells its usage with status 2, and ends on a done line with --json"
 rm -rf "$md2pdf_dir"
 
-# The booklet: the livret starter composed as a person would, then read as one
-# reads the PDF. Its cover has no running head, its contents tells the page
-# of each heading, its dark page is dark with its drawing light, and a note
-# called in a box is at the foot of its page.
+# The booklet: its starter composed as a person would, then read as one reads
+# the PDF. Its cover has no running head, its contents tells the page of each
+# heading, its dark page is dark with its drawing light, and a note called in a
+# box is at the foot of its page.
 md2pdf_dir=$(mktemp -d output/md2pdf-XXXXXX)
 chmod 755 "$md2pdf_dir"
-cp -r templates/livret/livret.md templates/livret/images "$md2pdf_dir/"
-md2pdf "$md2pdf_dir/livret.md" > /dev/null
+cp -r templates/booklet/booklet.md templates/booklet/images "$md2pdf_dir/"
+md2pdf "$md2pdf_dir/booklet.md" > /dev/null
 # page_with and page_text read $file, the PDF's path under output/.
-file="${md2pdf_dir#output/}/livret.pdf"
-[ "$(head -c 5 "output/$file")" = "%PDF-" ] || fail "md2pdf makes no PDF of the livret starter"
+file="${md2pdf_dir#output/}/booklet.pdf"
+[ "$(head -c 5 "output/$file")" = "%PDF-" ] || fail "md2pdf makes no PDF of the booklet starter"
 
-# The cover is page 1: its brand is there, and neither the running head (the
-# brand, a bar, the title) nor the foot (the collection, the page numbers).
-page_text 1 | grep -qF "Sans-Titre n°2" || fail "livret: the brand is not on the cover"
-if page_text 1 | grep -qE 'n°2 \||Ateliers d.été|[0-9] ?/ ?[0-9]'; then fail "livret: the cover has a running head or a foot"; fi
-page_text 2 | grep -q 'Sans-Titre n°2 | Le cyanotype en plein soleil' || fail "livret: the second page has no running head"
-page_text 2 | grep -qE "Ateliers d.été +2 ?/ ?[0-9]+" || fail "livret: the second page has no foot with its page"
+# The cover is page 1: its title is there once, not again as a running head,
+# and no foot (the collection, the page numbers) is under it.
+page_text 1 | grep -qF "By Ada Fernsby" || fail "booklet: the cover does not show its authors"
+[ "$(page_text 1 | grep -c "Seedlings")" = 1 ] || fail "booklet: the cover has a running head"
+if page_text 1 | grep -qE 'Garden Notes|[0-9] ?/ ?[0-9]'; then fail "booklet: the cover has a foot"; fi
+page_text 2 | grep -qF "Seedlings on a windowsill" || fail "booklet: the second page has no running head"
+page_text 2 | grep -qE "Garden Notes +2 ?/ ?[0-9]+" || fail "booklet: the second page has no foot with its page"
 
 # Each heading after the contents, as the text writes it, is listed there with
 # the number of the page it is on.
@@ -273,32 +274,32 @@ listed_page() { # heading: the number its line of the contents ends with
     { l = $0; sub(/^ +/, "", l); if (index(l, h) == 1) { rest = substr(l, length(h) + 1); if (rest ~ /^ +[0-9]+ *$/) { gsub(/ /, "", rest); number = rest } } }
     END { if (number) print number }'
 }
-headings=$(awk '/^::: sommaire/ { seen = 1 } seen && /^##? / && !/^# Sommaire/ { sub(/^#+ /, ""); print }' templates/livret/livret.md)
-[ "$(wc -l <<< "$headings")" -ge 8 ] || fail "livret: the starter has too few headings to try its contents"
+headings=$(awk '/^::: contents/ { seen = 1 } seen && /^##? / && !/^# Contents/ { sub(/^#+ /, ""); print }' templates/booklet/booklet.md)
+[ "$(wc -l <<< "$headings")" -ge 8 ] || fail "booklet: the starter has too few headings to try its contents"
 while IFS= read -r heading; do
   there=$(heading_page "$heading")
-  [ -n "$there" ] || fail "livret: \"$heading\" is not a heading of its own on a page"
-  [ "$(listed_page "$heading")" = "$there" ] || fail "livret: the contents does not give \"$heading\" its page, $there"
+  [ -n "$there" ] || fail "booklet: \"$heading\" is not a heading of its own on a page"
+  [ "$(listed_page "$heading")" = "$there" ] || fail "booklet: the contents does not give \"$heading\" its page, $there"
 done <<< "$headings"
-if page_text 2 | grep -q 'Le cyanotype en plein soleil *[0-9]'; then fail "livret: the contents lists the cover"; fi
+if page_text 2 | grep -q 'Seedlings on a windowsill *[0-9]'; then fail "booklet: the contents lists the cover"; fi
 
 # A figure's caption is shown, and the PNG is in the PDF.
-[ -n "$(page_with "Figure 1 : Un cadre d'exposition posé au soleil")" ] || fail "livret: a figure's caption is missing"
-[ -n "$(page_with "Figure 3 : Une bande d'essai")" ] || fail "livret: the caption of the PNG figure is missing"
-in_app pdfimages -list "/app/output/$file" | awk '$3 == "image" && $4 == 240 && $5 == 60 { found = 1 } END { exit !found }' \
-  || fail "livret: the PNG of the starter is not in its PDF"
+[ -n "$(page_with "Figure 1: A seed tray on a windowsill")" ] || fail "booklet: a figure's caption is missing"
+[ -n "$(page_with "Figure 3: Six stages of a seedling")" ] || fail "booklet: the caption of the PNG figure is missing"
+in_app pdfimages -list "/app/output/$file" | awk '$3 == "image" && $4 == 480 && $5 == 120 { found = 1 } END { exit !found }' \
+  || fail "booklet: the PNG of the starter is not in its PDF"
 
 # A note called in a box sits at the foot of its page, under the body, and is
 # numbered after the one called in the text.
-call=$(page_with "Rangez ensuite la feuille")
-page_text "$call" | grep -q '^ *2\. Une chemise de carton noir' || fail "livret: the note called in a box is not numbered 2 on its page"
-page_text "$call" | awk '/Rangez ensuite/ { body = NR } /Une chemise de carton/ { note = NR } END { exit !(note > body) }' \
-  || fail "livret: the note called in a box is not under the body of its page"
-page_text "$(page_with "matinée dégagée")" | grep -q '^ *1\. Un ciel clair' || fail "livret: the first note is not at the foot of its page"
+call=$(page_with "Look at the tray each morning")
+page_text "$call" | grep -q '^ *2\. A towel laid flat' || fail "booklet: the note called in a box is not numbered 2 on its page"
+page_text "$call" | awk '/Look at the tray/ { body = NR } /A towel laid flat/ { note = NR } END { exit !(note > body) }' \
+  || fail "booklet: the note called in a box is not under the body of its page"
+page_text "$(page_with "weeks of patience")" | grep -q '^ *1\. A sill facing south' || fail "booklet: the first note is not at the foot of its page"
 
 # One pixel of a page, as grey from 0 (black) to 255 (white), read where no
 # text reaches: in its left margin, or just left of the column, inside the
-# black of a page of darkness; and how many pixels of a page are light.
+# black of a dark page; and how many pixels of a page are light.
 pixel_at() { # page x
   in_app pdftoppm -gray -r 20 -f "$1" -l "$1" -x "$2" -y 100 -W 1 -H 1 "/app/output/$file" | tail -c 1 | od -An -tu1 | tr -d ' '
 }
@@ -314,24 +315,24 @@ light_above() { # page word
   y=$(in_app pdftotext -bbox -f "$1" -l "$1" "/app/output/$file" - | awk -F'"' -v w=">$2<" 'index($0, w) { print int($4); exit }')
   in_app pdftoppm -gray -r 36 -f "$1" -l "$1" -x 50 -y $(((y - 100) / 2)) -W 198 -H 45 "/app/output/$file" | tail -c $((198 * 45)) | od -An -v -tu1 | tr -s ' ' '\n' | awk 'NF { n++; if ($1 > 128) l++ } END { print int(100 * l / n) }'
 }
-dark=$(heading_page "Enduire la feuille")
-day=$(heading_page "Exposer au soleil")
-[ "$(grid_pixel "$dark")" -lt 64 ] || fail "livret: the page of total darkness is not dark"
-[ "$(margin_pixel "$dark")" -gt 250 ] || fail "livret: the black of the page of darkness goes past the grid"
-[ "$(margin_pixel "$day")" -gt 250 ] || fail "livret: the page of daylight is not white"
-[ "$(margin_pixel 2)" -gt 250 ] || fail "livret: a page of text is not white"
+dark=$(heading_page "Sow and cover")
+day=$(heading_page "Into the light")
+[ "$(grid_pixel "$dark")" -lt 64 ] || fail "booklet: the dark page is not dark"
+[ "$(margin_pixel "$dark")" -gt 250 ] || fail "booklet: the black of the dark page goes past the grid"
+[ "$(margin_pixel "$day")" -gt 250 ] || fail "booklet: the light page is not white"
+[ "$(margin_pixel 2)" -gt 250 ] || fail "booklet: a page of text is not white"
 # The drawing on the dark page is inverted: light lines on the dark page, not
 # black ones lost on it (none light), nor a light card behind it (most light).
 drawn=$(light_above "$dark" "Figure")
-[ "$drawn" -ge 1 ] || fail "livret: the drawing on the dark page is not drawn light"
-[ "$drawn" -le 30 ] || fail "livret: the drawing on the dark page is on a light card"
-[ "$(light_pixels "$day")" -gt 5000 ] || fail "livret: the page of daylight is not mostly white"
+[ "$drawn" -ge 1 ] || fail "booklet: the drawing on the dark page is not drawn light"
+[ "$drawn" -le 30 ] || fail "booklet: the drawing on the dark page is on a light card"
+[ "$(light_pixels "$day")" -gt 5000 ] || fail "booklet: the light page is not mostly white"
 
 in_app pdffonts "/app/output/$file" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /Atkinson-?Hyperlegible/ { bad = 1 } END { exit bad }' \
-  || fail "livret: a font is not the template's, or not embedded"
+  || fail "booklet: a font is not the template's, or not embedded"
 verapdf --flavour ua1 --format text "/data/$file" | grep '^PASS' > /dev/null \
-  || fail "livret: not an accessible PDF (PDF/UA)"
-echo "✓ Composes the livret starter: a cover with no running head, a contents with each heading's page, a caption, a note in a box, a dark page with its drawing light, accessible (PDF/UA)"
+  || fail "booklet: not an accessible PDF (PDF/UA)"
+echo "✓ Composes the booklet starter: a cover with no running head, a contents with each heading's page, a caption, a note in a box, a dark page with its drawing light, accessible (PDF/UA)"
 rm -rf "$md2pdf_dir"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
@@ -346,11 +347,11 @@ curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
   -d '{"markdown": "# x", "template": "report", "meta": {"title": " "}}' | jq -e '.error' > /dev/null
 echo "✓ Rejects a missing title"
 
-curl -s "$BASE_URL/templates" | jq -e 'index("report") and index("letter") and index("livret")' > /dev/null
+curl -s "$BASE_URL/templates" | jq -e 'index("report") and index("letter") and index("booklet")' > /dev/null
 echo "✓ Lists templates"
 
 [ "$(curl -sf "$BASE_URL/preview/report" | head -c 5)" = "%PDF-" ]
-[ "$(curl -sf "$BASE_URL/preview/livret" | head -c 5)" = "%PDF-" ]
+[ "$(curl -sf "$BASE_URL/preview/booklet" | head -c 5)" = "%PDF-" ]
 echo "✓ Previews a template, one with boxes and images too"
 
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/preview/nope")" = 404 ]

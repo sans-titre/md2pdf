@@ -542,50 +542,42 @@ describe("renderFile, the headings and the contents", () => {
 });
 
 describe("renderFile, the booklet starter", () => {
-  const { composition } = renderFile("templates/livret/livret.md", "token");
+  const { composition } = renderFile("templates/booklet/booklet.md", "token");
   const html = composition.html;
 
   test("opens each of the booklet's boxes as a div of its name", () => {
-    for (const box of [
-      "couverture",
-      "sommaire",
-      "note",
-      "nuit",
-      "lumiere",
-      "fiches",
-      "formulaire",
-    ]) {
+    for (const box of ["cover", "contents", "note", "dark", "light", "sheets", "form"]) {
       expect(html).toContain(`<div class="${box}">`);
     }
     // The cover first, then the contents.
-    expect(html.indexOf('<div class="couverture">')).toBeLessThan(
-      html.indexOf('<div class="sommaire">'),
+    expect(html.indexOf('<div class="cover">')).toBeLessThan(
+      html.indexOf('<div class="contents">'),
     );
   });
 
   test("lists the headings after its contents, each linked, its cover left out", () => {
     const contents = html.slice(html.indexOf("<nav>"), html.indexOf("</nav>"));
-    expect(contents).toContain('<li class="level-1"><a href="#h-3">1. Le procédé</a></li>');
-    expect(contents).toContain('<li class="level-2"><a href="#h-4">Ce que fait la lumière</a>');
-    expect(contents).not.toContain("Le cyanotype en plein soleil");
-    expect(contents).not.toContain("Sommaire");
+    expect(contents).toContain('<li class="level-1"><a href="#h-3">1. The idea</a></li>');
+    expect(contents).toContain('<li class="level-2"><a href="#h-4">What a seed needs</a>');
+    expect(contents).not.toContain("Seedlings on a windowsill");
+    expect(contents).not.toContain("Contents");
   });
 
   test("writes its figures with their captions and serves its three images", () => {
-    expect(html.match(/<figcaption>Figure \d : /g)).toHaveLength(3);
+    expect(html.match(/<figcaption>Figure \d: /g)).toHaveLength(3);
     expect([...composition.images.keys()].sort()).toEqual([
-      "images/sun-exposure.svg",
-      "images/test-strip.png",
+      "images/growth-strip.png",
+      "images/windowsill.svg",
     ]);
-    expect([...composition.inverted.keys()]).toEqual(["images/darkroom-frame.svg"]);
+    expect([...composition.inverted.keys()]).toEqual(["images/sowing.svg"]);
   });
 
   test("calls a note inside a box, and another in the text", () => {
     expect(html.match(/<span class="footnote">/g)).toHaveLength(2);
     const dark = html.slice(
-      html.indexOf('<div class="nuit">'),
-      html.indexOf('<div class="lumiere">'),
+      html.indexOf('<div class="dark">'),
+      html.indexOf('<div class="light">'),
     );
-    expect(dark).toContain('<span class="footnote">Une chemise de carton noir');
+    expect(dark).toContain('<span class="footnote">A towel laid flat');
   });
 });

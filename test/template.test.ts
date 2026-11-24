@@ -66,7 +66,7 @@ const FULL =
 
 describe("listTemplates", () => {
   test("lists the bundled templates, each a folder", () => {
-    expect(listTemplates()).toEqual(["letter", "livret", "report"]);
+    expect(listTemplates()).toEqual(["booklet", "letter", "report"]);
   });
 
   test("takes a folder with a brick.json and its stylesheet, and leaves the rest aside", () => {
@@ -86,7 +86,7 @@ describe("readDeclaration", () => {
   });
 
   test("reads the keys of the booklet: its title, the collection it belongs to, its language", () => {
-    expect(Object.entries(readDeclaration("livret"))).toEqual([
+    expect(Object.entries(readDeclaration("booklet"))).toEqual([
       ["title", "text"],
       ["collection", "text"],
       ["lang", "text"],
@@ -200,17 +200,17 @@ describe("readBoxes", () => {
   });
 
   test("declares the booklet's boxes, and its contents as a list of two levels", () => {
-    const { declaration, contents } = readBoxes("livret");
+    const { declaration, contents } = readBoxes("booklet");
     expect(Object.keys(declaration.layouts).sort()).toEqual([
-      "couverture",
-      "fiches",
-      "formulaire",
-      "lumiere",
+      "contents",
+      "cover",
+      "dark",
+      "form",
+      "light",
       "note",
-      "nuit",
-      "sommaire",
+      "sheets",
     ]);
-    expect([...contents]).toEqual([["sommaire", [1, 2]]]);
+    expect([...contents]).toEqual([["contents", [1, 2]]]);
   });
 
   test("reads the heading levels a contents box lists", () => {
@@ -257,7 +257,7 @@ describe("readBoxes", () => {
       night: { text: "markdown", drawings: "inverted" },
     });
     expect([...readBoxes("memo", dir).inverted]).toEqual(["night"]);
-    expect(readBoxes("livret").inverted).toEqual(new Set(["nuit"]));
+    expect(readBoxes("booklet").inverted).toEqual(new Set(["dark"]));
     for (const drawings of ["white", true, null]) {
       expect(boxFaultsOf({ night: { text: "markdown", drawings } })).toEqual([
         'bricks/night/brick.json: "drawings" takes "inverted", for a dark page, or is left out',
