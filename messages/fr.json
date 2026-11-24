@@ -19,6 +19,7 @@
   "table-in-text": "{{file}} : « {{table}} » ouvre un tableau ; {{this_site}} n'accepte pas les tableaux. Écrivez ce qu'il montre en phrases ou en liste.",
   "footnote-in-text": "{{file}} : « {{note}} » est une note de bas de page ; {{this_site}} n'accepte pas les notes de bas de page. Écrivez ce qu'elle dit dans le texte même, ou, pour écrire les signes [^ eux-mêmes, mettez \\ devant : \\[^.",
   "superscript-in-text": "{{file}} : « {{superscript}} » est un exposant ; {{this_site}} n'accepte pas les exposants. Écrivez-le dans le texte tel qu'il se lit, ou, pour écrire le signe ^ lui-même, mettez \\ devant : \\^.",
+  "heading-level": "{{file}} : un titre de niveau {{level}} ({{marks}}) n'existe pas dans {{this_theme}} ; ses titres vont jusqu'au niveau {{deepest}} ({{deepestMarks}}). Écrivez celui-ci au niveau {{deepest}} au plus, ou en simple paragraphe.",
   "footnote-no-note": "{{file}} : « {{call}} » appelle une note qui n'existe nulle part ; ajoutez une ligne « {{call}}: … » avec son texte, ou, pour écrire les signes [^ eux-mêmes, mettez \\ devant : \\[^.",
   "footnote-no-call": "{{file}} : la note « {{call}}: … » n'est appelée nulle part ; écrivez « {{call}} » dans le texte à sa place, ou supprimez la note.",
   "footnote-twice": "{{file}} : la note « {{call}}: … » est écrite deux fois ; gardez-en une, ou donnez à l'autre son propre nom.",

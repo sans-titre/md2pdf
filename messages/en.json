@@ -19,6 +19,7 @@
   "table-in-text": "{{file}}: \"{{table}}\" opens a table; {{this_site}} does not take tables. Write what it shows as sentences or as a list.",
   "footnote-in-text": "{{file}}: \"{{note}}\" is a footnote; {{this_site}} does not take footnotes. Write what it says in the text itself, or, to write the signs [^ themselves, put \\ before them: \\[^.",
   "superscript-in-text": "{{file}}: \"{{superscript}}\" is a superscript; {{this_site}} does not take superscripts. Write it in the text as it reads, or, to write the sign ^ itself, put \\ before it: \\^.",
+  "heading-level": "{{file}}: a heading of level {{level}} ({{marks}}) is not in {{this_theme}}; its headings go down to level {{deepest}} ({{deepestMarks}}). Write this one at level {{deepest}} at most, or as a plain paragraph.",
   "footnote-no-note": "{{file}}: \"{{call}}\" calls a note that is nowhere; add a line \"{{call}}: …\" with its text, or, to write the signs [^ themselves, put \\ before them: \\[^.",
   "footnote-no-call": "{{file}}: the note \"{{call}}: …\" is called nowhere; write \"{{call}}\" in the text where it belongs, or remove the note.",
   "footnote-twice": "{{file}}: the note \"{{call}}: …\" is written twice; keep one, or give the other its own name.",
