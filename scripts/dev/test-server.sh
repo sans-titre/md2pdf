@@ -289,9 +289,12 @@ eventually pdf_says "saved while watched" || fail "md2pdf --watch does not compo
 printf '\n<b>Bold</b>\n' >> "$watched"
 eventually grep -q '"<b>" is HTML' "$watch_out" || fail "md2pdf --watch does not tell a refusal"
 pdf_says "saved while watched" || fail "md2pdf --watch does not leave the PDF before a refusal"
+# kill is the shell's own in the container, not a program docker exec finds.
+watch_alive() { in_app sh -c 'kill -0 "$(cat "$1/watch.pid")" 2> /dev/null' sh "$md2pdf_dir"; }
+watch_ended() { ! watch_alive; }
+watch_alive || fail "md2pdf --watch is not running before Ctrl+C"
 in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
-eventually sh -c '! docker exec tampon-dev kill -0 "$(cat "$1/watch.pid")" 2> /dev/null' sh "$md2pdf_dir" \
-  || fail "md2pdf --watch does not end on Ctrl+C"
+eventually watch_ended || fail "md2pdf --watch does not end on Ctrl+C"
 echo "✓ md2pdf --watch composes the file again at each save, tells a refusal over the PDF before it, ends on Ctrl+C"
 rm -rf "$md2pdf_dir"
 
