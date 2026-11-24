@@ -20,6 +20,9 @@ alone, before any `.deb` is sent to anyone.
 - The trial: a template made from `booklet` in the user's templates folder,
   then a text written with it. Each snag noted in this ROADMAP.
 
+The client's side, tried with the `.deb` installed: a text written and
+watched with `report`, no snag. Left: the designer's side.
+
 Snags:
 
 - `make pdf` reads the repository's templates, never the user's folder: a
