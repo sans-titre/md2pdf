@@ -296,11 +296,14 @@ page_text "$call" | awk '/Rangez ensuite/ { body = NR } /Une chemise de carton/ 
   || fail "livret: the note called in a box is not under the body of its page"
 page_text "$(page_with "matinée dégagée")" | grep -q '^ *1\. Un ciel clair' || fail "livret: the first note is not at the foot of its page"
 
-# One pixel of a page, as grey from 0 (black) to 255 (white), read at its left
-# margin, which no text reaches; and how many pixels of a page are light.
-margin_pixel() { # page
-  in_app pdftoppm -gray -r 20 -f "$1" -l "$1" -x 10 -y 100 -W 1 -H 1 "/app/output/$file" | tail -c 1 | od -An -tu1 | tr -d ' '
+# One pixel of a page, as grey from 0 (black) to 255 (white), read where no
+# text reaches: in its left margin, or just left of the column, inside the
+# black of a page of darkness; and how many pixels of a page are light.
+pixel_at() { # page x
+  in_app pdftoppm -gray -r 20 -f "$1" -l "$1" -x "$2" -y 100 -W 1 -H 1 "/app/output/$file" | tail -c 1 | od -An -tu1 | tr -d ' '
 }
+margin_pixel() { pixel_at "$1" 10; }
+grid_pixel() { pixel_at "$1" 26; }
 light_pixels() { # page
   in_app pdftoppm -gray -r 10 -f "$1" -l "$1" "/app/output/$file" | od -An -v -tu1 | tr -s ' ' '\n' | awk '$1 > 200 { n++ } END { print n + 0 }'
 }
@@ -313,7 +316,8 @@ light_above() { # page word
 }
 dark=$(heading_page "Enduire la feuille")
 day=$(heading_page "Exposer au soleil")
-[ "$(margin_pixel "$dark")" -lt 64 ] || fail "livret: the page of total darkness is not dark"
+[ "$(grid_pixel "$dark")" -lt 64 ] || fail "livret: the page of total darkness is not dark"
+[ "$(margin_pixel "$dark")" -gt 250 ] || fail "livret: the black of the page of darkness goes past the grid"
 [ "$(margin_pixel "$day")" -gt 250 ] || fail "livret: the page of daylight is not white"
 [ "$(margin_pixel 2)" -gt 250 ] || fail "livret: a page of text is not white"
 # The drawing on the dark page is inverted: light lines on the dark page, not

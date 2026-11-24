@@ -92,26 +92,26 @@
   }
 }
 
-/* Total darkness: a black page and its black circle, ringed in white. */
+/* Total darkness: a black page and its black circle. The black is the grid's,
+   from the running head's rule down, half a line wider than the column on
+   each side and below it so that the text does not touch its edge; the head,
+   the foot and the margins stay paper. A page's background colour would
+   cover the whole sheet, bleed included, so the black is an image, which
+   lies where it is placed: nuit.svg, a square of device-cmyk black. */
 @page nuit {
-  background: var(--ink);
-  border-top-color: var(--paper);
+  background: url("nuit.svg") no-repeat border-box;
+  background-position: calc(-1 * var(--half)) 0;
+  background-size: calc(100% + 2 * var(--half)) calc(100% + var(--half));
 
-  @top-left {
-    color: var(--paper);
-  }
   @top-right {
     content: "";
     width: var(--mark);
     height: var(--mark);
     margin-bottom: var(--mark-lift);
     box-sizing: border-box;
-    border: var(--rule) solid var(--paper);
+    border: var(--rule) solid var(--ink);
     border-radius: 50%;
     background: var(--ink);
-  }
-  @bottom-left {
-    color: var(--ink-muted);
   }
   @footnote {
     border-top-color: var(--paper);
