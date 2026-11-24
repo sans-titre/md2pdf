@@ -99,6 +99,12 @@ JSON object per line on stdout, as md2web's `--json` does. Each refusal is a
 a `done` line whose `values.file` is its path. Nothing else is on stdout. The
 lines carry `"format": 0`, which promises nothing yet.
 
+`md2pdf --watch memo.md` is the preview while you write: it makes the PDF,
+then makes it again each time you save the text, one of its images or its
+template, until Ctrl+C. Open `memo.pdf` in a reader that reloads a file when
+it changes (GNOME's Document Viewer, Okular, Zathura) and keep it beside your
+editor. A refusal is told in the terminal and the PDF before it stays.
+
 In development, `make pdf MD=examples/field-notes/field-notes.md` runs it in the
 app container and leaves the PDF beside the file. `make same-text OLD=<a.md>
 NEW=<b.md>` says whether two texts hold the same words once their markup is

@@ -15,12 +15,14 @@ were published from the previous repository with a French interface.
 - Self-contained Debian package (amd64) bundling the server, WeasyPrint and
   a Python of its own, with a desktop menu entry.
 - `report` and `letter` templates, editable from `~/Documents/Tampon/templates/`.
-- `livret` template, Sans Titre's booklet: a cover, a contents whose entries
-  carry their page numbers, chapters opening a page, a running head (brand and
-  title) and a foot (collection, page and number of pages), and boxes for notes
-  (`note`), steps in daylight (`lumiere`) and in the dark (`nuit`, black pages),
-  error sheets (`fiches`) and a form (`formulaire`). Its starter is an invented
-  booklet using every box, with an SVG and a PNG beside it.
+- `booklet` template, an example with a plain look: a cover, a contents whose
+  entries carry their page numbers, chapters opening a page, a running head
+  (the title) and a foot (collection, page and number of pages), and boxes for
+  notes (`note`), pages of light (`light`) and of darkness (`dark`, black
+  inside the grid, its drawings inverted), sheets (`sheets`) and a form
+  (`form`). Its starter is an invented booklet using every box, with SVGs and
+  a PNG beside it. A client's own templates live in their templates folder,
+  not in Tampon.
 - Language-aware hyphenation based on the browser language.
 - An About screen with the copyright and license, SPDX license headers in every
   source file (checked by `make lint`), and `THIRD-PARTY-NOTICES.md`. The
@@ -56,6 +58,9 @@ were published from the previous repository with a French interface.
   stderr, in the language of the system (exit status 1), or with `--json` as one
   line each on stdout, as md2web's `--json` does. The package installs it as
   `md2pdf`, and `make pdf MD=<file.md>` runs it in development.
+- `md2pdf --watch <file.md>`: the PDF made again at each save of the text, its
+  images or its template, for a PDF reader that reloads it; a refusal is told
+  and the PDF before it stays. `make pdf watch MD=<file.md>` in development.
 - Boxes: a template's `bricks/` declare the boxes a text opens with
   `::: name` … `:::`, which hold Markdown (paragraphs, headings, lists, tables,
   images, notes) and are written as a `div` of their name for the template to
@@ -87,11 +92,6 @@ were published from the previous repository with a French interface.
   HTTP and HTTPS only, so a text cannot put a file of the disk into a PDF.
   `CHROMIUM_PATH` is replaced by
   `TAMPON_WEASYPRINT`.
-- The booklet that comes with Tampon is `booklet`, an invented one with a plain
-  look and its boxes named in English (`cover`, `contents`, `note`, `light`,
-  `dark`, `sheets`, `form`), in place of the earlier booklet template, which
-  leaves the repository: a template belongs to its designer, not to Tampon.
-  Its starter is in English, and the tests that read a booklet read this one.
 
 ### Security
 

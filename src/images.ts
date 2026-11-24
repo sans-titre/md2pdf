@@ -28,6 +28,12 @@ const IMAGE_FORMATS: ImageFormat[] = [
   { extensions: [".jpg", ".jpeg"], type: "image/jpeg", signatures: ["\xff\xd8\xff"] },
 ];
 
+// A file named as an image of a format Tampon takes, whatever the case.
+export function isImageName(name: string): boolean {
+  const extension = extname(name).toLowerCase();
+  return IMAGE_FORMATS.some((format) => format.extensions.includes(extension));
+}
+
 // How much of a file is read to tell its format.
 const HEAD_BYTES = 2048;
 

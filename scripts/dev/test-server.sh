@@ -235,11 +235,35 @@ status=0
 md2pdf > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
 [ "$status" = 2 ] || fail "md2pdf with no file exits $status, not 2"
 [ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf with no file writes on stdout"
-grep -q '^Usage: md2pdf <file.md> \[--json\]$' "$md2pdf_dir/stderr" || fail "md2pdf with no file does not say its usage"
+grep -q '^Usage: md2pdf <file.md> \[--json\] \[--watch\]$' "$md2pdf_dir/stderr" || fail "md2pdf with no file does not say its usage"
 md2pdf "$md2pdf_dir/field-notes.md" --json | jq -e --arg file "$md2pdf_dir/field-notes.pdf" '
   .format == 0 and .type == "done" and .id == "pdf-ready" and .values.file == $file and (.text | contains($file))' > /dev/null \
   || fail "md2pdf --json does not end on its done line"
 echo "✓ md2pdf tells its usage with status 2, and ends on a done line with --json"
+
+# md2pdf --watch, the text saved by a person on this host: the PDF made again,
+# a refusal told with the PDF before it left in place, a signal (Ctrl+C)
+# ending it. What it tells and its process id are written beside the text,
+# which a save there that is not the text's or an image's leaves alone.
+watched="$md2pdf_dir/field-notes.md"
+watch_out="$md2pdf_dir/watch.out"
+docker exec -d tampon-dev sh -c 'echo $$ > "$1/watch.pid"; exec bun run src/cli.ts --watch "$2" > "$1/watch.out" 2>&1' \
+  sh "$md2pdf_dir" "$watched"
+eventually() { # command…: true within 30 seconds
+  for _ in $(seq 1 60); do "$@" && return 0; sleep 0.5; done
+  return 1
+}
+pdf_says() { in_app pdftotext "$md2pdf_dir/field-notes.pdf" - 2> /dev/null | grep -qF "$1"; }
+eventually grep -qx "$md2pdf_dir/field-notes.pdf" "$watch_out" || fail "md2pdf --watch does not compose the file first"
+printf '\nA paragraph saved while watched.\n' >> "$watched"
+eventually pdf_says "saved while watched" || fail "md2pdf --watch does not compose the file again when it is saved"
+printf '\n<b>Bold</b>\n' >> "$watched"
+eventually grep -q '"<b>" is HTML' "$watch_out" || fail "md2pdf --watch does not tell a refusal"
+pdf_says "saved while watched" || fail "md2pdf --watch does not leave the PDF before a refusal"
+in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
+eventually sh -c '! docker exec tampon-dev kill -0 "$(cat "$1/watch.pid")" 2> /dev/null' sh "$md2pdf_dir" \
+  || fail "md2pdf --watch does not end on Ctrl+C"
+echo "✓ md2pdf --watch composes the file again at each save, tells a refusal over the PDF before it, ends on Ctrl+C"
 rm -rf "$md2pdf_dir"
 
 # The booklet: its starter composed as a person would, then read as one reads

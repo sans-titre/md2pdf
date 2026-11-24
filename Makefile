@@ -31,7 +31,7 @@ DATE     ?= May 2026
 AUTHOR   ?= Jane Doe
 
 .DEFAULT_GOAL := help
-.PHONY: help build up down dev lint format test unit integration debug pdf same-text package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull lock
+.PHONY: help build up down dev lint format test unit integration debug pdf pdf-once pdf-watch watch same-text package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull lock
 # A "$$" in a prerequisite list is expanded only when make checks that target:
 # Docker is asked only by the targets that need it.
 .SECONDEXPANSION:
@@ -111,13 +111,27 @@ base_name = "$$(basename "$(1)")"
 # make pdf MD=<file.md>: md2pdf run in the app image, which has WeasyPrint. The
 # file's folder is mounted there and md2pdf writes the PDF beside the file.
 # It is named from inside that folder, as a person runs md2pdf in it, so a
-# refusal names it short.
+# refusal names it short. make pdf watch: md2pdf --watch, the PDF made again
+# at each save of the text, its images or a template of templates/, until
+# Ctrl+C; a PDF reader shows it, reloading it by itself.
 #   md2pdf    the command, run in MD's folder
+#   has_md    stops make when MD is no file
 md2pdf  = $(COMPOSE) run --rm -T -v $(call abs_dir,$(MD)):/work -w /work app bun run /app/src/cli.ts
+has_md  = [ -f "$(MD)" ] || { echo "✗ $(MD) is not a file: MD=<file.md>" >&2; exit 1; }
 
-pdf:
-	@[ -f "$(MD)" ] || { echo "✗ $(MD) is not a file: MD=<file.md>" >&2; exit 1; }
+pdf: pdf-$$(or $$(filter watch,$$(MAKECMDGOALS)),once)
+
+# The action word is a goal too: it must exist, and do nothing.
+watch:
+	@:
+
+pdf-once:
+	@$(has_md)
 	@$(md2pdf) $(call base_name,$(MD)) > /dev/null && echo "PDF: $(MD:.md=.pdf)"
+
+pdf-watch:
+	@$(has_md)
+	@$(md2pdf) $(call base_name,$(MD)) --watch
 
 # ── Rewriting a text
 # make same-text OLD=<a.md> NEW=<b.md>: whether two texts hold the same words
@@ -240,6 +254,7 @@ help:
 	@echo "Manual composition"
 	@echo "  debug        Compose MD with TEMPLATE through the server and print its logs"
 	@echo "  pdf          Compose MD with md2pdf, the PDF beside it"
+	@echo "  pdf watch    The same, again at each save of MD, its images or a template; Ctrl+C stops"
 	@echo ""
 	@echo "Rewriting a text"
 	@echo "  same-text    Say whether two texts hold the same words, markup aside; OLD=<a.md> NEW=<b.md>"

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkImage } from "../src/images";
+import { checkImage, isImageName } from "../src/images";
 import { Refusal } from "../src/refusals";
 
 const PNG = Buffer.from("\x89PNG\r\n\x1a\nrest of the file", "latin1");
@@ -128,5 +128,25 @@ describe("checkImage, refused", () => {
 
   test("tells each refusal with its line in the text", () => {
     expect(refusalOf("nope.png").told[0]).toMatchObject({ file: "memo.md", line: 3 });
+  });
+});
+
+describe("isImageName", () => {
+  test("is a name of a format Tampon takes, whatever the case, in a folder or not", () => {
+    expect(["boat.png", "images/Boat.JPG", "a.jpeg", "drawing.svg"].map(isImageName)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  test("is not a format it does not take, nor a name with no extension", () => {
+    expect(["boat.gif", "notes.md", "png", "notes.pdf"].map(isImageName)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });

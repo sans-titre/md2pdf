@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { speak } from "../reader/index.js";
@@ -9,9 +9,11 @@ import { DoorError } from "../src/checks";
 import {
   doneOutcome,
   failedOutcome,
+  type Outcome,
   parseArguments,
   pdfPathOf,
   run,
+  watchFile,
   wrongUseOutcome,
 } from "../src/cli";
 import { Refusal } from "../src/refusals";
@@ -19,16 +21,41 @@ import { TemplateError } from "../src/template";
 
 describe("parseArguments", () => {
   test("takes a file", () => {
-    expect(parseArguments(["notes.md"])).toEqual({ file: "notes.md", json: false });
+    expect(parseArguments(["notes.md"])).toEqual({ file: "notes.md", json: false, watch: false });
   });
 
   test("takes --json before or after the file", () => {
-    expect(parseArguments(["notes.md", "--json"])).toEqual({ file: "notes.md", json: true });
-    expect(parseArguments(["--json", "notes.md"])).toEqual({ file: "notes.md", json: true });
+    expect(parseArguments(["notes.md", "--json"])).toEqual({
+      file: "notes.md",
+      json: true,
+      watch: false,
+    });
+    expect(parseArguments(["--json", "notes.md"])).toEqual({
+      file: "notes.md",
+      json: true,
+      watch: false,
+    });
+  });
+
+  test("takes --watch, with --json or without", () => {
+    expect(parseArguments(["--watch", "notes.md"])).toEqual({
+      file: "notes.md",
+      json: false,
+      watch: true,
+    });
+    expect(parseArguments(["notes.md", "--json", "--watch"])).toEqual({
+      file: "notes.md",
+      json: true,
+      watch: true,
+    });
   });
 
   test("takes a .md file of any case, in any folder", () => {
-    expect(parseArguments(["memo/Notes.MD"])).toEqual({ file: "memo/Notes.MD", json: false });
+    expect(parseArguments(["memo/Notes.MD"])).toEqual({
+      file: "memo/Notes.MD",
+      json: false,
+      watch: false,
+    });
   });
 
   test("is wrong when there is no file", () => {
@@ -189,7 +216,7 @@ describe("what the command says", () => {
       out: [],
       err: [
         "No file given: md2pdf composes a Markdown file into the PDF beside it.",
-        "Usage: md2pdf <file.md> [--json]",
+        "Usage: md2pdf <file.md> [--json] [--watch]",
       ],
       status: 2,
     });
@@ -202,7 +229,9 @@ describe("what the command says", () => {
     speak("fr");
     try {
       expect(doneOutcome("notes.pdf", true).out[0]).toContain("Le PDF est prêt : notes.pdf");
-      expect(wrongUseOutcome("no-file", "").err[1]).toBe("Usage : md2pdf <fichier.md> [--json]");
+      expect(wrongUseOutcome("no-file", "").err[1]).toBe(
+        "Usage : md2pdf <fichier.md> [--json] [--watch]",
+      );
     } finally {
       speak("en");
     }
@@ -262,5 +291,37 @@ describe("run, on a file that is refused before it is printed", () => {
     expect((await run(["notes.txt"])).err[0]).toStartWith(
       "notes.txt: md2pdf reads a Markdown file",
     );
+  });
+
+  // Waits for what a watch tells, for a second at most.
+  async function until(done: () => boolean): Promise<void> {
+    for (let waited = 0; !done() && waited < 1000; waited += 10) await Bun.sleep(10);
+  }
+
+  test("with --watch, tells a round at each save, and a refusal leaves the PDF before it", async () => {
+    const { md, dir } = refusedFile();
+    const rounds: Outcome[] = [];
+    const stop = await watchFile(md, false, (outcome) => rounds.push(outcome), 20);
+    try {
+      expect(rounds[0].err[0]).toStartWith(`Watching ${md}, its images and its template`);
+      expect(rounds[1].err).toHaveLength(2);
+      writeFileSync(md, `${HEADER}---\n\n# Notes\n\n![A boat](boat.png)\n`);
+      await until(() => rounds.length > 2);
+      expect(rounds).toHaveLength(3);
+      expect(rounds[2].err).toHaveLength(1);
+      expect(rounds[2].err[0]).toContain("boat.png");
+      expect(readFileSync(join(dir, "notes.pdf"), "utf8")).toBe("the old PDF");
+    } finally {
+      stop();
+    }
+  });
+
+  test("with --watch and --json, tells the rounds' lines alone", async () => {
+    const { md } = refusedFile();
+    const rounds: Outcome[] = [];
+    const stop = await watchFile(md, true, (outcome) => rounds.push(outcome), 20);
+    stop();
+    expect(rounds[0]).toEqual({ out: [], err: [], status: 0 });
+    expect(rounds[1].out.map((line) => JSON.parse(line).type)).toEqual(["refusal", "refusal"]);
   });
 });

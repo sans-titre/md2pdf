@@ -81,10 +81,12 @@ author: Jane Doe
 ```
 
 A test reads each bundled template's starter against its declaration: it gives
-every key and is read without a refusal. Add `/preview/<name>` to Tampon's
-address to see a template's PDF, printed from its starter, for example
-<http://localhost:3000/sans-titre.art/tampon/preview/report>. Reload after each
-edit.
+every key and is read without a refusal. To see your template while you make
+it, run `md2pdf --watch <name>.md` in its folder and open `<name>.pdf` in a PDF
+reader that reloads it (GNOME's Document Viewer, Okular, Zathura): each save of
+the stylesheet, the starter or an image makes it again. Tampon's
+`/preview/<name>` shows the same PDF in a browser, for example
+<http://localhost:3000/sans-titre.art/tampon/preview/report>.
 
 ## Boxes: `bricks/`
 
