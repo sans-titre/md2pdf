@@ -9,6 +9,22 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
+## Now: nothing undeclared, the night lighter
+
+For the real case: the DEV1 memo still passes, its night pages lighter.
+
+- Realign this ROADMAP, md2web's and both `CLAUDE.md` on the code, from the
+  alignment review; `system-architecture.md` joins what decides.
+- A heading level, a table, a note or a superscript the template does not
+  declare is refused, as a `:::` box is. The engine learns what a format
+  needs; the template chooses.
+- The PDF profile follows where the PDF goes: screen PDF/UA, printer
+  PDF/X-4, invoice PDF/A-3.
+- A language's typography is the engine's; `CLAUDE.md` says so.
+- The night pages' black stops at the grid's margins. The memo made again.
+- Later: the client gets his templates through his own path, not this
+  repository; a template names its designer and how to reach him.
+
 ## Print, left
 
 - **Print needs, left**: a printer file and the PDF/X-4 it asks are in
@@ -34,17 +50,7 @@ Markdown: a rendering engine takes HTML and CSS, wherever they come from.
   send refuses. Kept light: no mode of its own, a PDF is for a printer when
   the client gives a printer's requirements.
 
-## Next: the Markdown is the whole document
-
-The header in the text and the template as a folder go together: the
-folder declares the keys the header gives.
-
-**The finish line, reached**: Sans Titre's development memo (DEV1) is made
-again from nothing but a `.md` and the `livret` template, in one `md2pdf`
-command, with no script around it: the same text as the v1.1, word for word,
-in as many pages, its contents numbered by the template. The memo is the
-client's and not to be shared: it never enters this repository, and is tried
-by hand.
+## Next: what the booklet left
 
 - **What stays of the reading**: each engine prepares its own files, md2web
   an image for a screen, Tampon for paper (full resolution, enough for its
@@ -70,7 +76,7 @@ by hand.
   engines at once.
 - **A box inside a box**: refused by the reader; the memo needed none once
   its last note was put after its error sheets.
-- **Invoices** (Factur-X, `00-foundations/pdf.md`): after the print needs.
+- **Invoices** (Factur-X, `00-foundations/md2pdf.md`): after the print needs.
 - **A preview whose example is refused**: `/preview/<template>` answers a
   failure when the template's own example is refused; tell it as a compose does.
 - **One answer for the door and the reader**: a character no font draws (for a
@@ -92,10 +98,12 @@ by hand.
 - `figure` and `figcaption` styled in the report and letter templates.
 - A screenshot of the `livret` in the README.
 - `make same-text` in md2web too, as both are run the same way.
+- The client gets his templates through his own path, not this repository;
+  a template names its designer and how to reach him.
 
 ## Out of scope for now
 
-- A text overflowing its block (`00-foundations/pdf.md`) is not checked.
+- A text overflowing its block is not checked.
 
 ## Already in place
 
@@ -110,12 +118,14 @@ in Chromium for what print asks natively (PDF/X with a CMYK output intent,
 carries it with a Python of its own, as Debian and Ubuntu package versions
 too old for PDF/X, and lets it fetch over HTTP and HTTPS only, and a
 `data:` picture a drawing carries inside itself (`printing/print_pdf.py`
-reads each address's scheme, which WeasyPrint's own option misreads). Every PDF is
-accessible, PDF/UA, which veraPDF validates in the integration tests; it
-needs a title, so a document without one is refused. A PDF for a printer is
-PDF/X-4 in its CMYK profile, with its bleed and, if asked, crop marks: the
-client writes the printer's requirements once in `printers/`, a `key: value`
-file or the `.joboptions` a printer sends; the profile is found in
+reads each address's scheme, which WeasyPrint's own option misreads). A
+PDF's profile follows where it goes: for the screen PDF/UA, accessible, which
+veraPDF validates in the integration tests; for a printer PDF/X-4; for an
+invoice, once there are any, PDF/A-3. A document without a title is refused,
+as PDF/UA needs one. A PDF for a printer is in its CMYK profile, with its
+bleed and, if asked, crop marks: the client writes the printer's
+requirements once in `printers/`, a `key: value` file or the `.joboptions` a
+printer sends; the profile is found in
 `profiles/` by its printing condition (`FOGRA39.icc`). Tampon carries only
 profiles free to redistribute, basICColor's under Zlib: no ECI or US profile
 was found free, so the client adds those, by dropping a file. The templates
@@ -145,7 +155,7 @@ git subtree (`reader/`, brought by `make subtree pull`, never edited here):
 CommonMark through markdown-it, with tables, footnotes and superscripts, each
 borrowed from an existing flavour and turned on in one place. HTML is refused,
 with no exception and one message, and so is a `:::` block or an image's
-`{…}`, as no template declares any yet. Every refusal of a text is told at
+`{…}` the template does not declare. Every refusal of a text is told at
 once, one per line, naming its line, in the order of the text, in Tampon's words (a template, a
 document) and in the system's language (`messages/`, English and French); the
 interface shows them as it shows any error and the answer carries them as
@@ -173,7 +183,13 @@ read by md2web's `reader/`, and a template declares its boxes in its
 `bricks/`, one of them maybe a contents, which the engine follows with the
 text's headings, linked, the template numbering their pages. An image with a
 caption is a figure, its caption shown. The `livret` template is Sans Titre's
-booklet: a cover, a contents, notes, light and dark pages (a box may have
-its drawings inverted, as CSS's `filter: invert(1) hue-rotate(180deg)` would
-draw them, which WeasyPrint does not), error sheets, a form. `make same-text` says whether two texts hold the same words, markup
-aside, for a text rewritten in another syntax.
+booklet: a cover, a contents, notes, light and dark pages (a dark page is
+black inside its grid only, its margins paper; a box may have its drawings
+inverted, as CSS's `filter: invert(1) hue-rotate(180deg)` would
+draw them, which WeasyPrint does not), error sheets, a form. Sans Titre's
+development memo (DEV1) is made from nothing but a `.md` and the `livret`
+template, in one `md2pdf` command: the same text as its last version, word
+for word, in as many pages. The memo is the client's and not to be shared:
+it never enters this repository, and is tried by hand. `make same-text` says
+whether two texts hold the same words, markup aside, for a text rewritten in
+another syntax.

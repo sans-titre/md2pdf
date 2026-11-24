@@ -265,7 +265,7 @@ lang: fr
 | `sommaire` | A title (`# Sommaire`); the engine adds the list. Declares `"contents": [1, 2]`. | The titles of the first two levels after it, the number of each page at the right (`leader(" ")`), a rule above each chapter. |
 | `note` | Sources and renvois. | Small type, under a rule two thirds of the column wide. |
 | `lumiere` | A step done in daylight. | Its pages carry a circle with a white centre in the top right margin. |
-| `nuit` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black, the text white, the circle black ringed in white. A drawing is drawn in inverted colours, its black lines white. |
+| `nuit` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black inside the grid, the text white; the head, the foot and the margins stay paper, the circle black. A drawing is drawn in inverted colours, its black lines white. |
 | `fiches` | Error sheets: a `###` title, then paragraphs opening on bold words (`**Symptom** …`). | The bold words become a label in a column of their own. |
 | `formulaire` | A list, each item a line to fill; an emphasised word ends the line; a paragraph of bold words. | Each item a ruled line, its `*unit*` at the right, not in italic; each bold word a box to tick, drawn in CSS so a font need not have the glyph. |
 
@@ -285,11 +285,17 @@ What is worth knowing when you copy it:
   `mix-blend-mode`, nor a page's CSS inside an SVG, so a stylesheet cannot turn
   a black drawing white: the `nuit` box declares its drawings inverted, and the
   engine serves them so.
+- **Black on part of a page.** A page's background colour covers the whole
+  sheet, bleed included, whatever `background-clip` says (CSS Paged Media).
+  An image does lie where it is placed: `@page nuit` draws `nuit.svg`, a
+  square of `device-cmyk` black, over the page's border box (from the head's
+  rule down), stretched half a line past the column. A gradient would not do:
+  WeasyPrint cannot draw one in CMYK.
 - **The head.** The rule above it is the page's own top border. The brand is
   the `@top-left` margin box, as wide as its words, and the title, a running
-  element, is the `@top-center` box, which starts where the brand's ends: only
-  the page can change a margin box's colour, so the brand turns white on dark
-  pages while the title stays a grey that reads on both.
+  element, is the `@top-center` box, which starts where the brand's ends. The
+  head stays on paper on every page, so the brand and the title keep their
+  colours on dark pages too.
 - **The cover** is a box of the height of the text area, its last paragraph
   and its brand placed at its foot.
 

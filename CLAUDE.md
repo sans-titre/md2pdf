@@ -5,9 +5,10 @@ Turns Markdown into PDFs, for a screen and for a printer. Published as
 
 ## What decides
 
-1. `../../00-foundations/md.md` (the Markdown of the ecosystem),
-   `md2pdf.md` and `pdf.md` (what a PDF owes the client and the printer):
-   the user's. Never edit them unasked.
+1. `../../00-foundations/system-architecture.md` (how the client, the
+   designer and the engine split the work), `md.md` (the Markdown of the
+   ecosystem), `md2pdf.md` and `pdf.md` (what a PDF owes the client and the
+   printer): the user's. Never edit them unasked.
 2. `ROADMAP.md`: what is left and what is still open.
 3. `README.md`, `.github/CONTRIBUTING.md` (checks, tests, commits, layout),
    `templates/README.md` and `printers/`: how Tampon works today.
@@ -26,6 +27,11 @@ Where they disagree, the higher one wins and the lower one is fixed.
 
 - Nothing in a PDF comes from the engine: every word, mark and colour is the
   client's or the template's.
+- A language's typography (its non-breaking spaces, before `; : ! ?`, inside
+  « », between a number and its unit) is the engine's: no syntax for the
+  client, nothing for the template to write.
+- A PDF's profile follows where it goes: for the screen PDF/UA, for a
+  printer PDF/X-4, for an invoice PDF/A-3.
 - A comment only for a behaviour the code cannot show; otherwise clear names.
 - Commits: a one-line Conventional Commits title, and a body when the why
   is not obvious; no co-author.
