@@ -29,9 +29,9 @@ const MEMO_TEMPLATES = (() => {
 const BOXED_TEMPLATES = (() => {
   const dir = mkdtempSync(join(tmpdir(), "tampon-renderer-boxes-"));
   const boxes: Record<string, object> = {
-    couverture: { text: "markdown" },
+    cover: { text: "markdown" },
     note: { text: "markdown" },
-    sommaire: { text: "markdown", contents: [1, 2] },
+    contents: { text: "markdown", contents: [1, 2] },
     plan: { text: "markdown", contents: [1] },
     dark: { text: "markdown", drawings: "inverted" },
   };
@@ -437,14 +437,14 @@ describe("renderFile, the boxes", () => {
   });
 
   test("refuses a box the template does not declare, naming those it does", () => {
-    const refusal = fileRefusalOf(`${BOXED_HEADER}\n::: nuit\nx\n:::\n`, BOXED_TEMPLATES);
+    const refusal = fileRefusalOf(`${BOXED_HEADER}\n::: night\nx\n:::\n`, BOXED_TEMPLATES);
     expect(refusal.told[0]).toMatchObject({ id: "group-unknown", line: 6 });
-    expect(refusal.message).toContain("Possible: couverture, dark, note, plan, sommaire.");
+    expect(refusal.message).toContain("Possible: contents, cover, dark, note, plan.");
   });
 
   test("refuses a box in a box, an option the template does not declare, a box never closed", () => {
     const refusal = fileRefusalOf(
-      `${BOXED_HEADER}\n::: note\n::: couverture\n:::\n\n::: sommaire {wide}\nx\n:::\n\n::: plan\nx\n`,
+      `${BOXED_HEADER}\n::: note\n::: cover\n:::\n\n::: contents {wide}\nx\n:::\n\n::: plan\nx\n`,
       BOXED_TEMPLATES,
     );
     expect(refusal.told.map(({ id }) => id).sort()).toEqual([
@@ -489,10 +489,10 @@ describe("renderFile, the headings and the contents", () => {
 
   test("follows a contents box with the links to the headings of its levels, in its div", () => {
     const html = boxedBody(
-      "::: sommaire\n# Contents\n:::\n\n# One\n\n## Two\n\n### Deep\n\n# Three",
+      "::: contents\n# Contents\n:::\n\n# One\n\n## Two\n\n### Deep\n\n# Three",
     );
     expect(html).toContain(
-      '<div class="sommaire">\n<h1 id="h-1">Contents</h1>\n' +
+      '<div class="contents">\n<h1 id="h-1">Contents</h1>\n' +
         '<nav><ol>\n<li class="level-1"><a href="#h-2">One</a></li>\n' +
         '<li class="level-2"><a href="#h-3">Two</a></li>\n' +
         '<li class="level-1"><a href="#h-5">Three</a></li>\n</ol></nav>\n</div>',
@@ -501,7 +501,7 @@ describe("renderFile, the headings and the contents", () => {
 
   test("lists what comes after the box only, so a cover before it is left out", () => {
     const html = boxedBody(
-      "::: couverture\n# The title\n:::\n\n::: sommaire\n# Contents\n:::\n\n# One\n\n::: note\n## In a box\n:::",
+      "::: cover\n# The title\n:::\n\n::: contents\n# Contents\n:::\n\n# One\n\n::: note\n## In a box\n:::",
     );
     expect(html).not.toContain('href="#h-1"');
     expect(html).not.toContain('href="#h-2"');
@@ -510,16 +510,16 @@ describe("renderFile, the headings and the contents", () => {
   });
 
   test("lists the levels each contents box declares, and two boxes list each their own", () => {
-    const html = boxedBody("::: plan\n:::\n\n::: sommaire\n:::\n\n# One\n\n## Two");
-    const [plan, sommaire] = html.split('<div class="sommaire">');
+    const html = boxedBody("::: plan\n:::\n\n::: contents\n:::\n\n# One\n\n## Two");
+    const [plan, contents] = html.split('<div class="contents">');
     expect(plan).toContain('<li class="level-1"><a href="#h-1">One</a></li>');
     expect(plan).not.toContain("level-2");
-    expect(sommaire).toContain('<li class="level-2"><a href="#h-2">Two</a></li>');
+    expect(contents).toContain('<li class="level-2"><a href="#h-2">Two</a></li>');
   });
 
   test("keeps the inline HTML of a heading, and leaves out its links and notes", () => {
     const html = boxedBody(
-      "::: sommaire\n:::\n\n# A *new* [site](https://example.org)[^1] & more\n\n[^1]: A note.",
+      "::: contents\n:::\n\n# A *new* [site](https://example.org)[^1] & more\n\n[^1]: A note.",
     );
     expect(html).toContain(
       '<li class="level-1"><a href="#h-1">A <em>new</em> site &amp; more</a></li>',
@@ -530,8 +530,8 @@ describe("renderFile, the headings and the contents", () => {
   });
 
   test("writes no list when no heading follows the box", () => {
-    const html = boxedBody("# One\n\n::: sommaire\n# Contents\n:::\n\nText.");
-    expect(html).toContain('<div class="sommaire">\n<h1 id="h-2">Contents</h1>\n</div>');
+    const html = boxedBody("# One\n\n::: contents\n# Contents\n:::\n\nText.");
+    expect(html).toContain('<div class="contents">\n<h1 id="h-2">Contents</h1>\n</div>');
     expect(html).not.toContain("<nav>");
   });
 

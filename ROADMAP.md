@@ -20,7 +20,7 @@ command, from a template that lives with Sans Titre, not in Tampon.
   of Sans Titre, its text and images invented. The livret's tests run on it.
 - The history is not rewritten.
 
-## Before: nothing undeclared, the night lighter
+## Waiting: nothing undeclared, the night lighter
 
 For the real case: the DEV1 memo still passes, its night pages lighter.
 
@@ -33,6 +33,7 @@ For the real case: the DEV1 memo still passes, its night pages lighter.
   PDF/X-4, invoice PDF/A-3.
 - A language's typography is the engine's; `CLAUDE.md` says so.
 - The night pages' black stops at the grid's margins. The memo made again.
+- Waiting: the refusal of a heading level needs an option in md2web's reader.
 - Later: the client gets his templates through his own path, not this
   repository; a template names its designer and how to reach him.
 
@@ -107,7 +108,7 @@ For the real case: the DEV1 memo still passes, its night pages lighter.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
 - `figure` and `figcaption` styled in the report and letter templates.
-- A screenshot of the `livret` in the README.
+- A screenshot of the `booklet` in the README.
 - `make same-text` in md2web too, as both are run the same way.
 - The client gets his templates through his own path, not this repository;
   a template names its designer and how to reach him.
@@ -193,14 +194,15 @@ headings, lists, tables, figures, notes, the text's own notes among them),
 read by md2web's `reader/`, and a template declares its boxes in its
 `bricks/`, one of them maybe a contents, which the engine follows with the
 text's headings, linked, the template numbering their pages. An image with a
-caption is a figure, its caption shown. The `livret` template is Sans Titre's
-booklet: a cover, a contents, notes, light and dark pages (a dark page is
-black inside its grid only, its margins paper; a box may have its drawings
-inverted, as CSS's `filter: invert(1) hue-rotate(180deg)` would
-draw them, which WeasyPrint does not), error sheets, a form. Sans Titre's
-development memo (DEV1) is made from nothing but a `.md` and the `livret`
-template, in one `md2pdf` command: the same text as its last version, word
-for word, in as many pages. The memo is the client's and not to be shared:
-it never enters this repository, and is tried by hand. `make same-text` says
+caption is a figure, its caption shown. The `booklet` template is an example
+of one, its text and images invented: a cover, a contents, notes, light and
+dark pages (a dark page is black inside its grid only, its margins paper; a
+box may have its drawings inverted, as CSS's `filter: invert(1)
+hue-rotate(180deg)` would draw them, which WeasyPrint does not), sheets, a
+form. A client's own templates live with the client, in the user's templates
+folder, never in this repository: Sans Titre's development memo (DEV1) is
+made from nothing but a `.md` and Sans Titre's `livret`, installed there, in
+one `md2pdf` command. The memo and the livret are the client's and not to be
+shared: they never enter this repository, and are tried by hand. `make same-text` says
 whether two texts hold the same words, markup aside, for a text rewritten in
 another syntax.
