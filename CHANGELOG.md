@@ -87,6 +87,11 @@ were published from the previous repository with a French interface.
   HTTP and HTTPS only, so a text cannot put a file of the disk into a PDF.
   `CHROMIUM_PATH` is replaced by
   `TAMPON_WEASYPRINT`.
+- The booklet that comes with Tampon is `booklet`, an invented one with a plain
+  look and its boxes named in English (`cover`, `contents`, `note`, `light`,
+  `dark`, `sheets`, `form`), in place of the earlier booklet template, which
+  leaves the repository: a template belongs to its designer, not to Tampon.
+  Its starter is in English, and the tests that read a booklet read this one.
 
 ### Security
 

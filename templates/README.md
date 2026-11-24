@@ -25,7 +25,7 @@ by copying its folder.
 
 A format is a template too: an A4 letter and an A5 letter are two folders.
 
-`base.css` is optional: `report` and `letter` build on it, `livret` draws its own
+`base.css` is optional: `report` and `letter` build on it, `booklet` draws its own
 page and brings `tokens.css` alone. Copy whichever folder is nearest to what
 you want.
 
@@ -154,7 +154,7 @@ a cover placed before it is left out. Every heading of the text has an id,
 `h-1`, `h-2`… in the order of the text, a box's headings included:
 
 ```html
-<div class="sommaire">
+<div class="contents">
 <h1 id="h-2">Contents</h1>
 <nav><ol>
 <li class="level-1"><a href="#h-3">First stop</a></li>
@@ -242,62 +242,61 @@ numbering included (`Figure 1 : …`): the engine numbers nothing.
 An image with no caption stays `<p><img …></p>`. In a link, the `img` is in its
 `a` inside the figure.
 
-## The `livret` template
+## The `booklet` template
 
-Sans Titre's booklet: a cover, a contents, chapters, and boxes for the notes,
-the steps done in daylight or in the dark, error sheets and a form. It asks for
-a header with its title, the collection the booklet belongs to (shown in the
-footer) and its language, and its starter, `livret.md`, is an invented booklet
+An example booklet: a cover, a contents, chapters, and boxes for the notes, the
+steps done in the light or in the dark, error sheets and a form. It asks for a
+header with its title, the collection the booklet belongs to (shown in the
+footer) and its language, and its starter, `booklet.md`, is an invented booklet
 that uses every box:
 
 ```markdown
 ---
-template: livret
-title: Le cyanotype en plein soleil
-collection: Ateliers d'été
-lang: fr
+template: booklet
+title: Seedlings on a windowsill
+collection: Garden Notes
+lang: en
 ---
 ```
 
 | Box | What the text puts in it | How it is drawn |
 |---|---|---|
-| `couverture` | A title (`#`), a line under it, and a last paragraph. First in the text. | The first page, which has no running head and no foot. The title sits under the bar, the last paragraph and the brand (the template's own words, "Sans-Titre n°2") at the foot, over a rule. |
-| `sommaire` | A title (`# Sommaire`); the engine adds the list. Declares `"contents": [1, 2]`. | The titles of the first two levels after it, the number of each page at the right (`leader(" ")`), a rule above each chapter. |
-| `note` | Sources and renvois. | Small type, under a rule two thirds of the column wide. |
-| `lumiere` | A step done in daylight. | Its pages carry a circle with a white centre in the top right margin. |
-| `nuit` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black inside the grid, the text white; the head, the foot and the margins stay paper, the circle black. A drawing is drawn in inverted colours, its black lines white. |
-| `fiches` | Error sheets: a `###` title, then paragraphs opening on bold words (`**Symptom** …`). | The bold words become a label in a column of their own. |
-| `formulaire` | A list, each item a line to fill; an emphasised word ends the line; a paragraph of bold words. | Each item a ruled line, its `*unit*` at the right, not in italic; each bold word a box to tick, drawn in CSS so a font need not have the glyph. |
+| `cover` | A title (`#`), a line under it, and a last paragraph. First in the text. | The first page, which has no running head and no foot. The title sits under the bar, the last paragraph at the foot, under a rule. |
+| `contents` | A title (`# Contents`); the engine adds the list. Declares `"contents": [1, 2]`. | The titles of the first two levels after it, the number of each page at the right (`leader(" ")`), a rule above each chapter. |
+| `note` | Sources and cross-references. | Small type, under a rule two thirds of the column wide. |
+| `light` | A step done in the light. | Its pages carry a circle with a white centre in the top right margin. |
+| `dark` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black inside the grid, the text white; the head, the foot and the margins stay paper, the circle black. A drawing is drawn in inverted colours, its black lines white. |
+| `sheets` | Error sheets: a `###` title, then paragraphs opening on bold words (`**Symptom** …`). | The bold words become a label in a column of their own. |
+| `form` | A list, each item a line to fill; an emphasised word ends the line; a paragraph of bold words. | Each item a ruled line, its `*unit*` at the right, not in italic; each bold word a box to tick, drawn in CSS so a font need not have the glyph. |
 
 Outside a box, a level-1 heading opens a page, with the bar above it. The page
-carries the running head (the brand, then the title of the header) and a foot
-(the collection, then "page / pages"). `####` is a label, in spaced capitals: an
-accessible PDF wants no level skipped, so it comes after a `###`.
+carries the running head (the title of the header) and a foot (the collection,
+then "page / pages"). `####` is a label, in spaced capitals: an accessible PDF
+wants no level skipped, so it comes after a `###`.
 
 What is worth knowing when you copy it:
 
-- **Named pages.** `lumiere` and `nuit` are `page: lumiere` and `page: nuit`, and
-  the page is marked from `@page lumiere` and `@page nuit`. A box of a named page
+- **Named pages.** `light` and `dark` are `page: light` and `page: dark`, and
+  the page is marked from `@page light` and `@page dark`. A box of a named page
   starts on a page of its own. WeasyPrint puts an element with no page name on the
   page of the box before it, so the rest of the text is named too
-  (`.document-body > * { page: texte; }`) and the box's pages end with it.
+  (`.document-body > * { page: text; }`) and the box's pages end with it.
 - **Drawings on dark pages.** WeasyPrint draws no CSS `filter`, nor
   `mix-blend-mode`, nor a page's CSS inside an SVG, so a stylesheet cannot turn
-  a black drawing white: the `nuit` box declares its drawings inverted, and the
+  a black drawing white: the `dark` box declares its drawings inverted, and the
   engine serves them so.
 - **Black on part of a page.** A page's background colour covers the whole
   sheet, bleed included, whatever `background-clip` says (CSS Paged Media).
-  An image does lie where it is placed: `@page nuit` draws `nuit.svg`, a
+  An image does lie where it is placed: `@page dark` draws `dark.svg`, a
   square of `device-cmyk` black, over the page's border box (from the head's
   rule down), stretched half a line past the column. A gradient would not do:
   WeasyPrint cannot draw one in CMYK.
-- **The head.** The rule above it is the page's own top border. The brand is
-  the `@top-left` margin box, as wide as its words, and the title, a running
-  element, is the `@top-center` box, which starts where the brand's ends. The
-  head stays on paper on every page, so the brand and the title keep their
-  colours on dark pages too.
+- **The head.** The rule above it is the page's own top border. The title, a
+  running element, is the `@top-left` margin box, and the circle of a light or
+  dark page the `@top-right` one. The head stays on paper on every page, so the
+  title keeps its colour on dark pages too.
 - **The cover** is a box of the height of the text area, its last paragraph
-  and its brand placed at its foot.
+  placed at its foot.
 
 ## Shared files
 
