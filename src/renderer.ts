@@ -8,6 +8,7 @@ import { type CheckedImage, checkImage, SVG_TYPE } from "./images";
 import type { Printer } from "./printers";
 import { noting, type Refusal, say, together } from "./refusals";
 import type { Composition } from "./routes";
+import { NOTHING_STYLED, type Styled, styledBy } from "./styled";
 import {
   type Boxes,
   isLanguageTag,
@@ -30,9 +31,27 @@ export type Metadata = {
 // The language of a document that gives none.
 const DEFAULT_LANGUAGE = "en";
 
-// What Tampon turns on over CommonMark, in one place: GFM tables, a footnote
-// at its call, where print puts it, and Pandoc's superscript.
-const EXTENSIONS = ["table", { footnote: "call" }, "superscript"];
+// What a text may hold over CommonMark's base: what the template's stylesheet
+// styles, and nothing else, as the designer's CSS is the declaration. Each
+// extension is borrowed from an existing flavour: GFM tables, a footnote at
+// its call, where print puts it, and Pandoc's superscript. This is the one
+// place that says so; the reader refuses, with its line, what is left off.
+type Taken = {
+  // The deepest level of heading, 1 to 6.
+  headings: number;
+  extensions: (string | { footnote: string })[];
+};
+
+function takenBy(styled: Styled): Taken {
+  const extensions: Taken["extensions"] = [];
+  if (styled.table) extensions.push("table");
+  if (styled.footnote) extensions.push({ footnote: "call" });
+  if (styled.superscript) extensions.push("superscript");
+  return { headings: styled.headings, extensions };
+}
+
+// A text read with no template to say what it takes: the base alone.
+const NOTHING_TAKEN = takenBy(NOTHING_STYLED);
 
 // A heading as the reader writes it, which no other HTML of a text can be:
 // HTML in a text is refused and the text between tags is escaped.
@@ -64,15 +83,19 @@ type Block = { html: string } | { image: Image } | Box;
 // A heading of the text, in the order of the text.
 type Heading = { level: number; html: string };
 
+// The reader is handed all of it as its options, and the writing of the
+// blocks keeps the rest.
 type Reading = {
-  extensions: typeof EXTENSIONS;
+  // What the template's stylesheet takes, in the reader's own options.
+  headings: Taken["headings"];
+  extensions: Taken["extensions"];
   // The boxes the template declares, which is what the reader reads of "::: …".
   declaration: Boxes["declaration"];
   contents: Boxes["contents"];
   invertedBoxes: Boxes["inverted"];
   // Every heading of the text, and how many of them are written so far, so a
   // contents lists those that come after it.
-  headings: Heading[];
+  outline: Heading[];
   identified: number;
   where: (at: string) => { file: string; at: string; text: string };
   noted: Refusal[];
@@ -151,7 +174,7 @@ function headingsOf(blocks: Block[]): Heading[] {
 // far: a contents box lists what follows it, so a cover before it is left out.
 // None when there is none, as an empty list is no list.
 function contentsHtml(levels: number[], reading: Reading): string {
-  const items = reading.headings
+  const items = reading.outline
     .map((heading, index) => ({ ...heading, id: `h-${index + 1}` }))
     .slice(reading.identified)
     .filter(({ level }) => levels.includes(level))
@@ -197,13 +220,14 @@ function readBody(
   token: string,
   noted: Refusal[],
   boxes: Boxes,
+  taken: Taken,
 ): Pick<Composition, "images" | "inverted"> & { html: string } {
   const reading: Reading = {
-    extensions: EXTENSIONS,
+    ...taken,
     declaration: boxes.declaration,
     contents: boxes.contents,
     invertedBoxes: boxes.inverted,
-    headings: [],
+    outline: [],
     identified: 0,
     where: (at) => ({ file: source.file, at, text: source.text }),
     noted,
@@ -214,7 +238,7 @@ function readBody(
     inverting: false,
   };
   const blocks: Block[] = read(body, reading);
-  reading.headings = headingsOf(blocks);
+  reading.outline = headingsOf(blocks);
   const html = blocks.map((block) => blockHtml(block, reading));
   return { html: html.join("\n"), images: reading.images, inverted: reading.inverted };
 }
@@ -279,8 +303,9 @@ export function renderPage(
   template: string,
   meta: Metadata,
   printer: Printer | null = null,
+  dir = TEMPLATES_DIR,
 ): string {
-  const keys = Object.keys(readDeclaration(template));
+  const keys = Object.keys(readDeclaration(template, dir));
   const values: Record<string, string> = {};
   for (const key of keys) {
     const value = meta[key];
@@ -293,7 +318,8 @@ export function renderPage(
     null,
     "",
     noted,
-    readBoxes(template),
+    readBoxes(template, dir),
+    takenBy(styledBy(template, dir)),
   );
   if (noted.length) throw together(noted);
   // The interface sends the browser's language whatever the template declares.
@@ -321,6 +347,7 @@ export function renderFile(
   const { template, keys, values, body, noted } = readHeader(source, path, dir);
   const folder = dirname(resolve(path));
   const boxes = template === undefined ? NO_BOXES : readBoxes(template, dir);
+  const taken = template === undefined ? NOTHING_TAKEN : takenBy(styledBy(template, dir));
   const { html, images, inverted } = readBody(
     body,
     { file: path, text: source },
@@ -328,6 +355,7 @@ export function renderFile(
     token,
     noted,
     boxes,
+    taken,
   );
   if (noted.length || template === undefined) throw together(noted);
 

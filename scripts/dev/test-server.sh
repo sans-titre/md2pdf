@@ -230,6 +230,35 @@ in_app env LANG=fr_FR.UTF-8 bun run src/cli.ts "$refused" 2> "$md2pdf_dir/stderr
 grep -q ", ligne 6 : " "$md2pdf_dir/stderr" || fail "md2pdf does not tell a refusal in the system's language"
 echo "✓ md2pdf tells a refused file's sentences on stderr, or as one line each with --json, and makes no PDF"
 
+# What the template's stylesheet does not style is refused at its line: the
+# letter's names no h4, and neither the letter's nor the report's names sup.
+cat > "$md2pdf_dir/unstyled.md" <<'MARKDOWN'
+---
+template: letter
+title: Unstyled
+date: June 2026
+author: Jane Doe
+---
+
+# Unstyled
+
+#### A level the letter does not draw
+MARKDOWN
+unstyled="$md2pdf_dir/unstyled.md"
+status=0
+md2pdf "$unstyled" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf exits $status for a heading the template does not style, not 1"
+[ "$(wc -l < "$md2pdf_dir/stderr")" = 1 ] || fail "md2pdf does not tell the heading's refusal in one line"
+grep -q "^$unstyled, line 10: a heading of level 4 (####) is not in this template" "$md2pdf_dir/stderr" \
+  || fail "md2pdf does not refuse a #### the template does not style, with its line"
+[ ! -e "$md2pdf_dir/unstyled.pdf" ] || fail "md2pdf left a PDF for a heading the template does not style"
+sup_refusal=$(jq -n '{markdown: "# Title\n\nm^2^", template: "report", meta: {title: "Sup"}}' \
+  | curl -s -w '\n%{http_code}' -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d @-)
+[ "$(tail -n 1 <<< "$sup_refusal")" = 400 ] || fail "a pasted superscript the template does not style is not answered 400"
+head -n -1 <<< "$sup_refusal" | jq -e '(.told | map(.id) == ["superscript-in-text"]) and .told[0].line == 3' > /dev/null \
+  || fail "a pasted superscript the template does not style is not refused at its line"
+echo "✓ Refuses what the template's stylesheet does not style, at its line: a #### by md2pdf, a pasted superscript"
+
 # A wrong use is a usage sentence on stderr and status 2, a done file its PDF's path or its done line.
 status=0
 md2pdf > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?

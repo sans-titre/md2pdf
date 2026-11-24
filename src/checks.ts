@@ -21,8 +21,8 @@ const IMPORT = /@import\s+(?:url\(\s*)?["']([^"']+)["']/g;
 const FONT_FACE = /@font-face\s*\{([^}]*)\}/g;
 // `url("fonts/Font.ttf")`, quoted or not.
 const URL = /url\(\s*["']?([^"')]+)["']?\s*\)/g;
-const COMMENT = /\/\*[\s\S]*?\*\//g;
-const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
+export const COMMENT = /\/\*[\s\S]*?\*\//g;
+export const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
 // A declaration `property: value` up to `;` or `}`.
 const DECLARATION = /([a-z-]+)\s*:\s*([^;{}]+)/g;
 // RGB in CSS: a hex colour, or a colour function other than device-cmyk().
@@ -64,7 +64,10 @@ function inFolder(folder: string, path: string): boolean {
 
 // The template's own file and every file it imports, named from its folder,
 // and the imports that leave the folder, which no copy of the folder carries.
-function templateFiles(template: string, dir: string): { files: CssFile[]; faults: string[] } {
+export function templateFiles(
+  template: string,
+  dir: string,
+): { files: CssFile[]; faults: string[] } {
   const folder = join(dir, template);
   const files: CssFile[] = [];
   const faults: string[] = [];
@@ -90,7 +93,7 @@ function lineOf(text: string, index: number): number {
 
 // Comments and strings blanked, so their words count as nothing, and the
 // lines stay where they were.
-function blank(text: string, pattern: RegExp): string {
+export function blank(text: string, pattern: RegExp): string {
   return text.replace(pattern, (match) => match.replace(/[^\n]/g, " "));
 }
 

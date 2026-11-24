@@ -24,6 +24,9 @@ const MEMO_TEMPLATES = (() => {
   return dir;
 })();
 
+// A stylesheet that names everything a text may hold beyond the base.
+const EVERYTHING_STYLED = "h4, h5, h6, table, sup, .footnote { margin: 0; }";
+
 // A folder of templates holding `boxed`, which declares a cover, a note, a
 // contents of the first two heading levels and another of the first.
 const BOXED_TEMPLATES = (() => {
@@ -37,7 +40,7 @@ const BOXED_TEMPLATES = (() => {
   };
   mkdirSync(join(dir, "boxed"));
   writeFileSync(join(dir, "boxed", "brick.json"), JSON.stringify({ title: "text" }));
-  writeFileSync(join(dir, "boxed", "boxed.css"), "");
+  writeFileSync(join(dir, "boxed", "boxed.css"), EVERYTHING_STYLED);
   for (const [name, brick] of Object.entries(boxes)) {
     mkdirSync(join(dir, "boxed", "bricks", name), { recursive: true });
     writeFileSync(join(dir, "boxed", "bricks", name, "brick.json"), JSON.stringify(brick));
@@ -45,6 +48,44 @@ const BOXED_TEMPLATES = (() => {
   return dir;
 })();
 const BOXED_HEADER = "---\ntemplate: boxed\ntitle: Notes\n---\n";
+
+// A folder of templates, each with a `note` box and a stylesheet of its own:
+// `plain` draws nothing beyond the base, `upto5` names h5, a table, a note and
+// a superscript, and `imports` names a table in a file it imports.
+const STYLED_TEMPLATES = (() => {
+  const dir = mkdtempSync(join(tmpdir(), "tampon-renderer-styled-"));
+  const stylesheets: Record<string, Record<string, string>> = {
+    plain: { "plain.css": "h1, h2, h3, p { margin: 0; }" },
+    upto5: { "upto5.css": "h5, table, .footnote, sup { margin: 0; }" },
+    imports: { "imports.css": '@import "tables.css";', "tables.css": "table { margin: 0; }" },
+  };
+  for (const [name, files] of Object.entries(stylesheets)) {
+    mkdirSync(join(dir, name, "bricks", "note"), { recursive: true });
+    writeFileSync(join(dir, name, "brick.json"), JSON.stringify({ title: "text" }));
+    writeFileSync(
+      join(dir, name, "bricks", "note", "brick.json"),
+      JSON.stringify({ text: "markdown" }),
+    );
+    for (const [file, css] of Object.entries(files)) writeFileSync(join(dir, name, file), css);
+  }
+  return dir;
+})();
+
+// The Refusal `text` is refused with as a file of the template `name`, or as a
+// text pasted when `pasted`.
+function styledRefusal(name: string, text: string, pasted = false): Refusal {
+  try {
+    if (pasted) renderPage(text, name, {}, null, STYLED_TEMPLATES);
+    else {
+      const path = fileWith(`---\ntemplate: ${name}\ntitle: Notes\n---\n${text}`);
+      renderFile(path, "token", null, STYLED_TEMPLATES);
+    }
+  } catch (error) {
+    if (error instanceof Refusal) return error;
+    throw error;
+  }
+  throw new Error("the text was not refused");
+}
 
 // A folder holding the `.md` file with `text`, an image `a.png`, and one
 // below. Returns the file's path.
@@ -94,10 +135,6 @@ function refusedIn(lang: string, markdown: string): string {
 
 function bodyOf(html: string): string {
   return html.slice(html.indexOf('<div class="document-body">'), html.indexOf("  </div>\n</body>"));
-}
-
-function body(markdown: string): string {
-  return bodyOf(renderPage(markdown, "report", {}));
 }
 
 // The body of a file with `markdown` under the header of the `boxed` template.
@@ -177,10 +214,11 @@ describe("renderPage", () => {
 });
 
 describe("renderPage, the text read", () => {
-  test("reads a table, a superscript, and a footnote at its call", () => {
-    expect(body("| a | b |\n|---|---|\n| 1 | 2 |")).toContain("<table>");
-    expect(body("m^2^")).toContain("m<sup>2</sup>");
-    expect(body("Text[^1].\n\n[^1]: A note.")).toContain(
+  test("reads a table, a superscript, and a footnote at its call, where the stylesheet names them", () => {
+    const html = (text: string) => bodyOf(renderPage(text, "boxed", {}, null, BOXED_TEMPLATES));
+    expect(html("| a | b |\n|---|---|\n| 1 | 2 |")).toContain("<table>");
+    expect(html("m^2^")).toContain("m<sup>2</sup>");
+    expect(html("Text[^1].\n\n[^1]: A note.")).toContain(
       'Text<span class="footnote">A note.</span>.',
     );
   });
@@ -232,6 +270,122 @@ describe("renderPage, a text refused", () => {
 
   test("speaks English for a language no catalog has", () => {
     expect(refusedIn("sw", "One<br>two")).toStartWith('Your text, line 1: "<br>" is HTML');
+  });
+});
+
+describe("a text refused for what the stylesheet does not style", () => {
+  // The file's lines: its header takes four, so the text starts on line 5.
+  const DEEP = "#### Deep";
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+  const NOTE = "Called[^1].\n\n[^1]: A note.";
+  const SUPERSCRIPT = "m^2^";
+  const told = (refusal: Refusal) => refusal.told.map(({ id, line }) => ({ id, line }));
+
+  test("refuses a heading deeper than the base, at its line, in this template's words", () => {
+    const refusal = styledRefusal("plain", `# Title\n\n${DEEP}\n`);
+    expect(told(refusal)).toEqual([{ id: "heading-level", line: 7 }]);
+    expect(refusal.message).toContain(
+      "a heading of level 4 (####) is not in this template; its headings go down to level 3 (###)",
+    );
+  });
+
+  test("refuses a table, a note and a superscript, each at its line", () => {
+    expect(told(styledRefusal("plain", `# Title\n\n${TABLE}\n`))).toEqual([
+      { id: "table-in-text", line: 7 },
+    ]);
+    expect(told(styledRefusal("plain", `# Title\n\n${NOTE}\n`))).toEqual([
+      { id: "footnote-in-text", line: 7 },
+      { id: "footnote-in-text", line: 9 },
+    ]);
+    expect(told(styledRefusal("plain", `# Title\n\n${SUPERSCRIPT}\n`))).toEqual([
+      { id: "superscript-in-text", line: 7 },
+    ]);
+  });
+
+  test("tells all four at once, in the order of the text, whether a file or a pasted text", () => {
+    const text = `# Title\n\n${DEEP}\n\n${TABLE}\n\n${SUPERSCRIPT}\n\n${NOTE}\n`;
+    expect(told(styledRefusal("plain", text))).toEqual([
+      { id: "heading-level", line: 7 },
+      { id: "table-in-text", line: 9 },
+      { id: "superscript-in-text", line: 13 },
+      { id: "footnote-in-text", line: 15 },
+      { id: "footnote-in-text", line: 17 },
+    ]);
+    const pasted = styledRefusal("plain", text, true);
+    expect(told(pasted)).toEqual([
+      { id: "heading-level", line: 3 },
+      { id: "table-in-text", line: 5 },
+      { id: "superscript-in-text", line: 9 },
+      { id: "footnote-in-text", line: 11 },
+      { id: "footnote-in-text", line: 13 },
+    ]);
+    expect(pasted.message).toStartWith("Your text, line 3: ");
+  });
+
+  test("refuses them inside a ::: box as in the text", () => {
+    const refusal = styledRefusal(
+      "plain",
+      `::: note\n${DEEP}\n\n${TABLE}\n\n${SUPERSCRIPT}\n:::\n`,
+    );
+    expect(told(refusal)).toEqual([
+      { id: "heading-level", line: 6 },
+      { id: "table-in-text", line: 8 },
+      { id: "superscript-in-text", line: 12 },
+    ]);
+    expect(told(styledRefusal("plain", `::: note\n${DEEP}\n:::\n`, true))).toEqual([
+      { id: "heading-level", line: 2 },
+    ]);
+  });
+
+  test("never refuses the base: paragraphs, lists, emphasis, images, #, ## and ###", () => {
+    const base =
+      "# One\n\n## Two\n\n### Three\n\nA *word*, **bold**, `code` and a [link](https://example.org).\n\n" +
+      "- a\n- b\n\n1. c\n\n> quoted\n\n---\n\n![A boat](a.png)\n\n::: note\n### In a box\n:::\n";
+    const header = "---\ntemplate: plain\ntitle: Notes\n---\n";
+    const { template } = renderFile(fileWith(header + base), "token", null, STYLED_TEMPLATES);
+    expect(template).toBe("plain");
+    expect(() =>
+      renderPage(base.replace("![A boat](a.png)", "A boat."), "plain", {}, null, STYLED_TEMPLATES),
+    ).not.toThrow();
+  });
+
+  test("takes what the stylesheet names, down to the deepest level it names", () => {
+    const text = `##### Five\n\n${TABLE}\n\n${NOTE}\n\n${SUPERSCRIPT}\n`;
+    const path = fileWith(`---\ntemplate: upto5\ntitle: Notes\n---\n${text}`);
+    const html = bodyOf(renderFile(path, "token", null, STYLED_TEMPLATES).composition.html);
+    expect(html).toContain('<h5 id="h-1">Five</h5>');
+    expect(html).toContain("<table>");
+    expect(html).toContain('<span class="footnote">A note.</span>');
+    expect(html).toContain("m<sup>2</sup>");
+    const refusal = styledRefusal("upto5", "###### Six\n");
+    expect(told(refusal)).toEqual([{ id: "heading-level", line: 5 }]);
+    expect(refusal.message).toContain("go down to level 5 (#####)");
+  });
+
+  test("takes what a stylesheet imported names, and refuses what no file names", () => {
+    const path = fileWith(`---\ntemplate: imports\ntitle: Notes\n---\n${TABLE}\n`);
+    expect(() => renderFile(path, "token", null, STYLED_TEMPLATES)).not.toThrow();
+    expect(told(styledRefusal("imports", `${SUPERSCRIPT}\n`))).toEqual([
+      { id: "superscript-in-text", line: 5 },
+    ]);
+  });
+
+  test("reads a file that names no template with the base only, and still tells it", () => {
+    expect(told(fileRefusalOf("# Notes\n\n#### Deep\n")).map(({ id }) => id)).toEqual([
+      "no-template",
+      "heading-level",
+    ]);
+  });
+
+  test("speaks the language it is given", () => {
+    speak("fr");
+    try {
+      expect(styledRefusal("plain", `${DEEP}\n`, true).message).toContain(
+        "n'existe pas dans ce modèle",
+      );
+    } finally {
+      speak("en");
+    }
   });
 });
 
