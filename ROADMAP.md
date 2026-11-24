@@ -9,54 +9,21 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: we try it ourselves
+## Now: what the stylesheet does not style is refused
 
-For the real case: the user, as a designer then as a client, with the guide
-alone, before any `.deb` is sent to anyone.
+For the real case: a client writes a `####`, a table, a note or a
+superscript the template has no style for, and is told at its line, instead
+of a PDF the designer never drew. The DEV1 memo still passes.
 
-- `md2pdf --watch` makes the PDF again at each save of the text, its images
-  or its template, and tells its refusals without removing the PDF before:
-  the preview, as md2web's `make site watch`, in a PDF reader that reloads.
-- The trial: a template made from `booklet` in the user's templates folder,
-  then a text written with it. Each snag noted in this ROADMAP.
-
-Tried with the `.deb` installed, no snag on either side: as a client, a text
-written and watched with `report`; as a designer, a one-page invoice template
-in a client's identity, its stylesheet changed while watched.
-
-Snags:
-
-- `make pdf` reads the repository's templates, never the user's folder: a
-  client's template is tried with the `.deb` installed, the way a client runs
-  `md2pdf`.
-
-## Before: the booklet is Sans Titre's, it leaves the repository
-
-For the real case: the DEV1 memo is made the same, by the same `md2pdf`
-command, from a template that lives with Sans Titre, not in Tampon.
-
-- `livret` moves out of the repository, next to Sans Titre's courses, and is
-  installed in the user's templates folder, as any client's template is.
-- In its place, `booklet`: the same kinds of boxes, with no name or identity
-  of Sans Titre, its text and images invented. The livret's tests run on it.
-- The history is not rewritten.
-
-## Waiting: nothing undeclared, the night lighter
-
-For the real case: the DEV1 memo still passes, its night pages lighter.
-
-- Realign this ROADMAP, md2web's and both `CLAUDE.md` on the code, from the
-  alignment review; `system-architecture.md` joins what decides.
-- A heading level, a table, a note or a superscript the template does not
-  declare is refused, as a `:::` box is. The engine learns what a format
-  needs; the template chooses.
-- The PDF profile follows where the PDF goes: screen PDF/UA, printer
-  PDF/X-4, invoice PDF/A-3.
-- A language's typography is the engine's; `CLAUDE.md` says so.
-- The night pages' black stops at the grid's margins. The memo made again.
-- Waiting: the refusal of a heading level needs an option in md2web's reader.
-- Later: the client gets his templates through his own path, not this
-  repository; a template names its designer and how to reach him.
+- Beyond `md.md`'s base, the template's CSS is the declaration: a heading of
+  level 4 to 6, a table, a note, a superscript is taken only if a selector of
+  the template's stylesheets (its imports included) names `h4`…`h6`, `table`,
+  `.footnote`, `sup`. The base (paragraphs, lists, emphasis, images, `#` to
+  `###`) is never refused. Nothing to declare beside the CSS.
+- md2web's reader learns a deepest heading level as an option, refused at its
+  line, inside a `:::` box too; md2web turns it on nowhere.
+- Shared out: one Sonnet subagent in md2web, then one in Tampon; the livret,
+  the invoice, the memo and the review stay with the main agent.
 
 ## Print, left
 
@@ -131,6 +98,8 @@ For the real case: the DEV1 memo still passes, its night pages lighter.
 - `figure` and `figcaption` styled in the report and letter templates.
 - A screenshot of the `booklet` in the README.
 - `make same-text` in md2web too, as both are run the same way.
+- `make pdf` reads the repository's templates, never the user's folder: a
+  client's template is tried with the `.deb` installed.
 - The client gets his templates through his own path, not this repository;
   a template names its designer and how to reach him.
 
