@@ -23,6 +23,9 @@
  *   extensions      what the engine turns on: "table", "superscript",
  *                   "footnote" (a note at the end of the text) or
  *                   { footnote: "call" } (each note's text at its call)
+ *   headings        the deepest level of heading the engine takes, 1 to 6;
+ *                   a deeper one is refused, as an extension left off is.
+ *                   None: CommonMark's six levels.
  * All are optional: a text read with none is named "a text", its links as
  * written, nothing on top of CommonMark.
  */
@@ -103,15 +106,33 @@ function extensionsOf(list) {
   return on;
 }
 
+// CommonMark has six levels of heading, and no limit is the deepest of them.
+const LEVELS = 6;
+
+// The deepest level an engine takes: an integer from 1 to 6, the engine's
+// mistake, an Error, when it is anything else.
+/** @param {unknown} level @returns {number} */
+function deepestOf(level) {
+  const taken =
+    typeof level === "number" && Number.isInteger(level) && level >= 1 && level <= LEVELS;
+  if (!taken)
+    throw new Error(
+      `commonmark.js: headings is the deepest level taken, an integer from 1 to ${LEVELS}, not ${JSON.stringify(level)}`,
+    );
+  return level;
+}
+
 // The options, with what an engine leaves out filled in: nothing declared,
-// a text read from no file, links as written, no extension.
-/** @typedef {{ declaration?: any, where?: (at: string) => Record<string, unknown>, link?: (href: string, at: string) => string, extensions?: ExtensionList | Extensions, noted?: import("./refusal.js").Refusal[] }} ReaderOptions */
+// a text read from no file, links as written, no extension, every level of
+// heading.
+/** @typedef {{ declaration?: any, where?: (at: string) => Record<string, unknown>, link?: (href: string, at: string) => string, extensions?: ExtensionList | Extensions, headings?: number, noted?: import("./refusal.js").Refusal[] }} ReaderOptions */
 /** @param {ReaderOptions} [options] */
 function settle({
   declaration = { layouts: {}, modifiers: {} },
   where = (at) => ({ file: "a text", at }),
   link = (href) => href,
   extensions = [],
+  headings = LEVELS,
   noted,
 } = {}) {
   // An engine's list, or what this made of it already: read hands its own
@@ -121,6 +142,7 @@ function settle({
     where,
     link,
     extensions: Array.isArray(extensions) ? extensionsOf(extensions) : extensions,
+    headings: deepestOf(headings),
     noted,
   };
 }
@@ -166,6 +188,29 @@ function refuseExtensions(tokens, env, here, lines) {
     if (!extensions.footnote) say("footnote-in-text", { ...where(`${call}:`), note: `${call}:` });
     if (here.notes && id >= 0) here.notes.called.add(key.slice(1));
     else if (!here.notes && id < 0) say("footnote-no-call", { ...where(`${call}:`), call });
+  }
+}
+
+// A heading deeper than the engine takes is refused, with its line, as a
+// table left off is: it is never read as a shallower one. ATX (####) or
+// setext (underlined), in a quote, a list or a box alike. The level is
+// markdown-it's tag, h1 to h6; the line is the one the heading starts on.
+function refuseHeadings(tokens, here, lines) {
+  const { where, headings: deepest } = here;
+  for (const token of tokens) {
+    if (token.type !== "heading_open") continue;
+    const level = Number(token.tag.slice(1));
+    if (level <= deepest) continue;
+    const written = lines[token.map[0]].trim();
+    tell(here, () =>
+      refuse("heading-level", {
+        ...where(written),
+        level,
+        marks: "#".repeat(level),
+        deepest,
+        deepestMarks: "#".repeat(deepest),
+      }),
+    );
   }
 }
 
@@ -266,11 +311,14 @@ function inCalls(tokens, here) {
 }
 
 // The tokens of a text, every extension read, then the engine's choice
-// applied: what it left off refused, a note put where it asked. env is the
-// plugin's notebook, the same one the renderer is given.
+// applied: what it left off refused, the headings it does not take refused, a
+// note put where it asked. env is the plugin's notebook, the same one the
+// renderer is given.
 function parse(text, here, env = {}) {
   const tokens = md.parse(text, env);
-  refuseExtensions(tokens, env, here, text.split("\n"));
+  const lines = text.split("\n");
+  refuseExtensions(tokens, env, here, lines);
+  refuseHeadings(tokens, here, lines);
   return here.extensions.footnote === "call" ? inCalls(tokens, here) : tokens;
 }
 const render = (tokens, env = {}) => md.renderer.render(tokens, md.options, env);
