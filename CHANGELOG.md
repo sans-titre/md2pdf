@@ -46,6 +46,12 @@ were published from the previous repository with a French interface.
   container and the server restarts on change.
 - Tables, footnotes (`[^1]`) and superscripts (`^2^`) in a text. A footnote is
   printed at the foot of its page, numbered across pages, in an accessible PDF.
+- What a template's stylesheet styles is what a text may hold beyond
+  CommonMark's base: a heading of level 4 to 6, a table, a footnote or a
+  superscript is taken only if a selector of the template's CSS, its imports
+  included, names `h4` to `h6`, `table`, `.footnote` or `sup`, and refused at
+  its line otherwise, inside a `:::` box too. There is nothing to declare
+  beside the CSS. The `report` template styles `h4`, which its starter uses.
 - A text Tampon does not take is refused with a sentence that names its line,
   every refusal told at once, in the language of the system (English or
   French). The interface shows them one per line.

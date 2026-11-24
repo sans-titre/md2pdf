@@ -48,9 +48,12 @@ Your documents and templates in `~/Documents/Tampon/` are never deleted.
 
 The PDF opens in a new tab and is saved to `~/Documents/Tampon/`.
 
-Tampon reads CommonMark, with tables, footnotes (`[^1]`) and superscripts
-(`^2^`). A footnote is printed at the foot of its page. HTML is not Markdown:
-Tampon refuses it, and anything else it does not take, telling you every
+Tampon reads CommonMark: paragraphs, lists, emphasis, images and the headings
+`#` to `###`, which every template takes. Beyond them a text may hold what its
+template's stylesheet styles: headings down to `######`, tables, footnotes
+(`[^1]`) and superscripts (`^2^`). A footnote is printed at the foot of its
+page. HTML is not Markdown: Tampon refuses it, and anything else it does not
+take (a table the template does not style, say), telling you every
 refusal at once with the line it is on, in your system's language (English or
 French).
 
@@ -116,7 +119,7 @@ Each is a folder of `templates/`, named after it.
 
 | Template | Description |
 |---|---|
-| `report` | Multi-page document with a header (name, title, date), a footer (page numbers, author) and an H1–H3 hierarchy. |
+| `report` | Multi-page document with a header (name, title, date), a footer (page numbers, author) and an H1–H4 hierarchy. |
 | `letter` | Letter layout: the first paragraph (place and date) is right-aligned, the last one (signature) left-aligned. |
 | `booklet` | An example booklet: a cover, a contents with its page numbers, chapters opening a page, a running head and foot, and boxes for notes, steps in the light and in the dark, error sheets and a form. Written in a file, with figures beside it. |
 

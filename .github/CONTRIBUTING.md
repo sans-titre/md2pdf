@@ -159,7 +159,7 @@ part. It runs through Bun in Docker, the folder of each file mounted read only.
 
 | Path | Contents |
 |---|---|
-| `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, images and the drawings a box inverts (`drawings.ts`), rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
+| `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, what their stylesheets style (`styled.ts`), images and the drawings a box inverts (`drawings.ts`), rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
 | `printing/` | `print_pdf.py`, WeasyPrint run with the protocols it may fetch read as URL schemes |
 | `reader/` | md2web's reader, a git subtree: never edited here |
 | `messages/` | Tampon's words and sentences for what the reader refuses and what the command says, one file per language |

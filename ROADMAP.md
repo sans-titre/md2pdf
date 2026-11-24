@@ -155,7 +155,11 @@ itself, from the OpenType and ICC specifications, with no dependency.
 The text a client pastes is read by md2web's reader, which Tampon holds as a
 git subtree (`reader/`, brought by `make subtree pull`, never edited here):
 CommonMark through markdown-it, with tables, footnotes and superscripts, each
-borrowed from an existing flavour and turned on in one place. HTML is refused,
+borrowed from an existing flavour and turned on in one place. Beyond the base
+of `md.md`, a heading of level 4 to 6, a table, a note and a superscript are
+taken only if a selector of the template's stylesheets names `h4`…`h6`,
+`table`, `.footnote`, `sup`, and refused at their line otherwise, so the CSS is
+the declaration. HTML is refused,
 with no exception and one message, and so is a `:::` block or an image's
 `{…}` the template does not declare. Every refusal of a text is told at
 once, one per line, naming its line, in the order of the text, in Tampon's words (a template, a

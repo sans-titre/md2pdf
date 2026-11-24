@@ -26,14 +26,35 @@ own, would be a second copy to keep true.
 
 ## What Tampon takes
 
-`src/renderer.ts` reads the body with the reader and joins its blocks' HTML.
-What Tampon turns on over CommonMark is named in one place there, each
+Beyond CommonMark's base (paragraphs, lists, emphasis, images, the headings
+`#` to `###`), which every template takes and no text is refused for, a text
+holds what the template's stylesheet styles. That is `md.md`'s way: the
+designer declares what exists beyond the base, the engine refuses the rest;
+and the declaration is the CSS itself, so there is nothing to write beside it
+that could one day disagree with it, and a template that styles `h4` has drawn
+it. `src/styled.ts` reads the selectors of the template's stylesheets, its
+`<name>.css` and what it imports from its folder, as the printer loads them,
+and `src/renderer.ts` hands the reader what they name, in one place, each
 extension borrowed from an existing flavour:
 
-- tables, from GitHub Flavored Markdown;
+- headings down to the deepest of `h4`, `h5`, `h6` a selector names, never
+  fewer than the base's three (the reader's `headings` option);
+- tables, from GitHub Flavored Markdown, if a selector names `table`;
 - footnotes, `[^1]` and `[^1]: …`, from PHP Markdown Extra and Pandoc, each
-  note's text placed at its call, the way print places them;
-- superscripts, `^…^`, from Pandoc.
+  note's text placed at its call, the way print places them, if a selector
+  names `.footnote`;
+- superscripts, `^…^`, from Pandoc, if a selector names `sup`.
+
+The CSS is read as `src/checks.ts` reads colours and fonts, by pattern with no
+parser: comments and strings blanked, the text before each `{` is a selector,
+and a name counts wherever it stands in one (`.box h4`, `h4 + p`,
+`h1, h2, h3, h4`) as a whole name, so `.footnote-call`, `thead`, `.table-x`
+and `supply` are not it. An at-rule's own words (`@page` and its margin boxes,
+`@footnote`) and declarations are no selector. A name inside a `:not()` still
+counts: the selector speaks of it. The reader refuses what is left off, with
+its line, in the text and inside a `:::` box alike, told with the rest. A file
+that names no template, which is its own refusal, is read with the base alone,
+as it is read with no box.
 
 HTML is refused, with no exception and one sentence: the engine never guesses
 which tag was meant. A template declares keys for the header (`brick.json`) and,
@@ -119,23 +140,29 @@ client gave it and the line is the file's own, the header's lines counted.
 A note is the whole text's: called anywhere, written anywhere, at the end as
 is the custom, even with a `:::` block between the two (the reader takes the
 notes out of each stretch and hands them to all). Each template's stylesheet
-(`base.css` for `report` and `letter`) gives `.footnote` WeasyPrint's `float: footnote`: the note
-sits at the foot of its page, numbered across the pages, its call and its
-number drawn by `::footnote-call` and `::footnote-marker`. The PDF stays
-accessible (PDF/UA), which veraPDF checks. A template may restyle any of it.
+(`base.css` for `report` and `letter`) gives `.footnote` WeasyPrint's
+`float: footnote`, which is also what lets a text hold a note: the note sits at
+the foot of its page, numbered across the pages, its call and its number drawn
+by `::footnote-call` and `::footnote-marker`. The PDF stays accessible
+(PDF/UA), which veraPDF checks. A template may restyle any of it.
 
 ## What is tested
 
-- Unit tests (`test/renderer.test.ts`, `test/template.test.ts`,
-  `test/images.test.ts`, `test/language.test.ts`): what the renderer writes for
-  each extension, for an image, a figure, a box, a heading and a contents; the
-  declaration, the boxes and the header read, each fault and refusal; each
-  image format and refusal; the shape of a refusal, its lines, its data and its
-  words in both languages; the language read from the environment.
+- Unit tests (`test/renderer.test.ts`, `test/styled.test.ts`,
+  `test/template.test.ts`, `test/images.test.ts`, `test/language.test.ts`):
+  what the renderer writes for each extension, for an image, a figure, a box, a
+  heading and a contents; what a stylesheet and its imports style, each
+  element and the names that only look like one, and a text refused at its line
+  for each of the four, in the text and in a box; the declaration, the boxes
+  and the header read, each fault and refusal; each image format and refusal;
+  the shape of a refusal, its lines, its data and its words in both languages;
+  the language read from the environment.
 - Integration tests (`scripts/dev/test-server.sh`): a text with a `<br>` and an
   unknown block is answered with both sentences, each with its line; a text
   with a footnote gives a PDF whose note is at the foot of its page, numbered
-  across pages, and accessible.
+  across pages, and accessible; a `####` in a text whose template does not style
+  `h4` is refused by `md2pdf` at its line, and so is a pasted superscript the
+  template does not style.
 - The package test (`make test-deb`): the compiled server tells a refusal in
   English and in French, so it carries the reader's catalogs and finds
   Tampon's.

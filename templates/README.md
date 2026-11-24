@@ -203,6 +203,28 @@ None of them is drawn in the page by itself. `base.css` turns `running-title`,
 wants it: a running head, a footer, a cover in the flow. Override those rules
 after the imports to move or restyle them.
 
+## What a client may write
+
+Beyond the base every template takes (paragraphs, lists, emphasis, images and
+the headings `#` to `###`), what a text may hold is what your stylesheet
+styles: a heading of level 4 to 6, a table, a note or a superscript is taken
+only if a selector of the template's CSS, its imports included, names `h4` to
+`h6`, `table`, `.footnote` or `sup`. A text that writes one you have not styled
+is refused at its line, rather than printed as a page you never drew. There is
+nothing to declare beside the CSS.
+
+- A name counts wherever it stands in a selector: `.box h4`, `h4 + p`,
+  `h1, h2, h3, h4`. The deepest of `h4` to `h6` you name is the deepest heading
+  taken; naming `h6` alone takes all six.
+- It counts as a whole name: `.footnote-call`, `thead`, `.table-x` and `supply`
+  name none of them, and a name inside an attribute selector (`[title=sup]`)
+  neither.
+- A comment, an `@page` with its margin boxes (and `@footnote`), and a
+  declaration are no selector: `@page { @footnote { … } }` styles the area of
+  the notes, not `.footnote`.
+- `base.css` names `table` and `.footnote`, so a template that imports it takes
+  tables and notes; style `sup` to take superscripts.
+
 ## Footnotes
 
 A note's text sits where it is called, in a `span.footnote`. `base.css` gives
