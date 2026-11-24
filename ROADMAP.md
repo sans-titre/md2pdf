@@ -20,6 +20,12 @@ alone, before any `.deb` is sent to anyone.
 - The trial: a template made from `booklet` in the user's templates folder,
   then a text written with it. Each snag noted in this ROADMAP.
 
+Snags:
+
+- `make pdf` reads the repository's templates, never the user's folder: a
+  client's template is tried with the `.deb` installed, the way a client runs
+  `md2pdf`.
+
 ## Before: the booklet is Sans Titre's, it leaves the repository
 
 For the real case: the DEV1 memo is made the same, by the same `md2pdf`
