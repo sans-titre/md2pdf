@@ -9,7 +9,18 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: nothing undeclared, the night lighter
+## Now: the booklet is Sans Titre's, it leaves the repository
+
+For the real case: the DEV1 memo is made the same, by the same `md2pdf`
+command, from a template that lives with Sans Titre, not in Tampon.
+
+- `livret` moves out of the repository, next to Sans Titre's courses, and is
+  installed in the user's templates folder, as any client's template is.
+- In its place, `booklet`: the same kinds of boxes, with no name or identity
+  of Sans Titre, its text and images invented. The livret's tests run on it.
+- The history is not rewritten.
+
+## Before: nothing undeclared, the night lighter
 
 For the real case: the DEV1 memo still passes, its night pages lighter.
 
