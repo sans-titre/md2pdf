@@ -9,46 +9,46 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: what the stylesheet does not style is refused
+## Now: photos sharp enough, in the printer's colours
 
-For the real case: a client writes a `####`, a table, a note or a
-superscript the template has no style for, and is told at its line, instead
-of a PDF the designer never drew. The DEV1 memo still passes.
+For the real case: a client puts in a photo too coarse for the size it is
+printed at, and is told at its line, before a blurred page comes out of a
+printer, at home or at a print shop. A PDF for a print shop has its photos in
+the printer's CMYK, and is made from a file, in one `md2pdf` command.
 
-- Beyond `md.md`'s base, the template's CSS is the declaration: a heading of
-  level 4 to 6, a table, a note, a superscript is taken only if a selector of
-  the template's stylesheets (its imports included) names `h4`…`h6`, `table`,
-  `.footnote`, `sup`. The base (paragraphs, lists, emphasis, images, `#` to
-  `###`) is never refused. Nothing to declare beside the CSS.
-- md2web's reader learns a deepest heading level as an option, refused at its
-  line, inside a `:::` box too; md2web turns it on nowhere.
-- Shared out: one Sonnet subagent in md2web, then one in Tampon; the livret,
-  the invoice, the memo and the review stay with the main agent.
+- `md2pdf --printer <name> memo.md`: a PDF for a printer, its requirements
+  read from `printers/<name>`, as `POST /compose` takes one today.
+- An image's resolution at the size it is printed: below 150 dpi, a warning
+  in a PDF for the screen (which is also the one printed at home), a refusal
+  in one for a printer, naming the image's line. A printer's file or
+  `.joboptions` may give its own threshold, which wins.
+- A photo in RGB converted to the printer's CMYK profile before printing,
+  with lcms (which WeasyPrint brings through Pillow); the client's file is
+  never touched, and a PDF for the screen keeps its RGB.
+- Shared out: how the printed size is measured is the main agent's, written
+  as a spec in `docs/` (Draft); then one Sonnet subagent for `--printer` and
+  the resolution, one for the CMYK conversion; the memo and the review stay
+  with the main agent.
 
 ## Print, left
 
 - **Print needs, left**: a printer file and the PDF/X-4 it asks are in
-  place. Left: naming the printer in the header (`printer: offset-lyon`),
-  after md2web; the images' resolution a
-  `.joboptions` gives, with the checks at the door; a printer's preflight,
-  later, on test PDFs with invented content only (a report, a letter, a page
-  with a photo, a bleed and a link), through a printer's online check.
-  WeasyPrint names the output condition after the profile's description
-  ("ISO Coated v2 (basICColor)"), not the printer's (`FOGRA39`): valid with
+  place. Left: a printer's preflight, later, on test PDFs with invented
+  content only (a report, a letter, a page with a photo, a bleed and a
+  link), through a printer's online check. WeasyPrint names the output
+  condition after the profile's description ("ISO Coated v2 (basICColor)"),
+  not the printer's (`FOGRA39`): valid with
   the profile embedded, which it is, and a note in its code to let it be
   chosen, to contribute upstream if a preflight minds.
-- **Checking a PDF/X, left**: a client's images at the door (a format it
-  reads, enough resolution for the printed size, the one a `.joboptions`
-  gives), which come with the file as the source, after md2web; a photo
-  converted to the printer's CMYK before printing, with lcms (which
-  WeasyPrint brings through Pillow), as an RGB one stays RGB, which PDF/X
-  refuses. A link in a text is an annotation in the print area, which the
-  rules veraPDF reads leave aside: a printer's preflight says.
-- **Warned or refused**: a print check (an image too coarse for its printed
-  size, a character the template's font lacks) warns in a PDF for the
-  screen and refuses in one for a printer, as md2web's preview warns and its
-  send refuses. Kept light: no mode of its own, a PDF is for a printer when
-  the client gives a printer's requirements.
+- **Checking a PDF/X, left**: a link in a text is an annotation in the
+  print area, which the rules veraPDF reads leave aside: a printer's
+  preflight says.
+- **Warned or refused**: a print check warns in a PDF for the screen and
+  refuses in one for a printer, as md2web's preview warns and its send
+  refuses. Kept light: no mode of its own, a PDF is for a printer when the
+  client gives a printer's requirements.
+- **The printer in the header** (`printer: offset-lyon`), after md2web: a
+  finish, once `--printer` is in use.
 
 ## Next: what the booklet left
 
@@ -92,7 +92,6 @@ of a PDF the designer never drew. The DEV1 memo still passes.
 - An image the system will not let Tampon read, said as a refusal.
 - A pasted text opening on a `---` header, read as the file's is.
 - Symlinks in an image's folder: followed today, the policy to decide.
-- `md2pdf` for a printer, once the header names the printer.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
 - `figure` and `figcaption` styled in the report and letter templates.
