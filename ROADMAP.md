@@ -24,7 +24,10 @@ the printer's CMYK, and is made from a file, in one `md2pdf` command.
   `.joboptions` may give its own threshold, which wins.
 - A photo in RGB converted to the printer's CMYK profile before printing,
   with lcms (which WeasyPrint brings through Pillow); the client's file is
-  never touched, and a PDF for the screen keeps its RGB.
+  never touched, and a PDF for the screen keeps its RGB. WeasyPrint takes
+  CMYK as JPEG only, with no transparency: `print_pdf.py` patches it so a
+  CMYK image keeps its alpha and a PNG stays lossless. WeasyPrint is pinned;
+  the patch is checked again at each update of it.
 - Shared out: how the printed size is measured is the main agent's, written
   as a spec in `docs/` (Draft); then one Sonnet subagent for `--printer` and
   the resolution, one for the CMYK conversion; the memo and the review stay
@@ -92,6 +95,8 @@ the printer's CMYK, and is made from a file, in one `md2pdf` command.
 - An image the system will not let Tampon read, said as a refusal.
 - A pasted text opening on a `---` header, read as the file's is.
 - Symlinks in an image's folder: followed today, the policy to decide.
+- WeasyPrint's CMYK image with transparency, and lossless: to contribute
+  upstream, then drop the patch in `printing/print_pdf.py`.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
 - `figure` and `figcaption` styled in the report and letter templates.

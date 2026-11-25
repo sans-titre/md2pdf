@@ -75,10 +75,17 @@ as it is.
   Adobe's prepress colour settings (Europe Prepress 3), which a printer
   expects.
 - The pixels stay the same in number, so the measure above is unchanged.
-- Transparency is kept: a logo over a coloured box stays a logo. How a CMYK
-  image with its alpha reaches WeasyPrint (the format given back by the
-  fetcher) is checked by reading the PDF printed; if WeasyPrint cannot take
-  one, that is a break.
+- Transparency is kept: a logo over a coloured box stays a logo.
+- WeasyPrint takes CMYK only as a JPEG (it reads the Adobe marker Pillow
+  writes and inverts the channels back), never with an alpha, and Pillow has
+  no CMYK mode with one. So `print_pdf.py` patches WeasyPrint's raster image:
+  a converted image is embedded as CMYK pixels, its alpha as a soft mask; a
+  PNG is compressed without loss (Flate), a JPEG stays a JPEG, of high
+  quality and no chroma subsampling. The patch reaches into WeasyPrint's
+  internals, as the measure above does: WeasyPrint is pinned, and the
+  integration tests fail if an update breaks it, which is then redone.
+- The orientation a photo's EXIF gives is applied before converting, as
+  WeasyPrint applies it, so the pixels measured are the ones printed.
 
 The integration tests read it as a person would: a PDF for a printer whose
 photo has no RGB left (veraPDF's PDF/X-4 profile already refuses an RGB
