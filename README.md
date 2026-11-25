@@ -76,7 +76,8 @@ to customise a template or create your own.
 needs no Tampon running:
 
 ```bash
-md2pdf memo.md      # writes memo.pdf, replacing the one that is there
+md2pdf memo.md                   # writes memo.pdf, replacing the one that is there
+md2pdf --printer sample memo.md  # the same, for a printer (see Printers)
 ```
 
 The file is the whole source. Its header names the template and gives what that
@@ -93,6 +94,7 @@ It tells you, in your system's language:
 | done | the PDF's path, on stdout | 0 |
 | your text is refused | every refusal on stderr, one per line, with its line | 1 |
 | a template has a fault | the sentence for its designer, on stderr | 1 |
+| the printer is not there, or its file is wrong | a sentence on stderr | 1 |
 | the file is not there, or the print fails | a sentence on stderr, and the log has more | 1 |
 | no file, or a wrong use | the usage, on stderr | 2 |
 
@@ -103,13 +105,14 @@ a `done` line whose `values.file` is its path. Nothing else is on stdout. The
 lines carry `"format": 0`, which promises nothing yet.
 
 `md2pdf --watch memo.md` is the preview while you write: it makes the PDF,
-then makes it again each time you save the text, one of its images or its
-template, until Ctrl+C. Open `memo.pdf` in a reader that reloads a file when
+then makes it again each time you save the text, one of its images, its
+template or, with `--printer`, the printers' folder, until Ctrl+C. Open `memo.pdf` in a reader that reloads a file when
 it changes (GNOME's Document Viewer, Okular, Zathura) and keep it beside your
 editor. A refusal is told in the terminal and the PDF before it stays.
 
 In development, `make pdf MD=examples/field-notes/field-notes.md` runs it in the
-app container and leaves the PDF beside the file. `make same-text OLD=<a.md>
+app container and leaves the PDF beside the file (`PRINTER=sample` makes it for
+a printer). `make same-text OLD=<a.md>
 NEW=<b.md>` says whether two texts hold the same words once their markup is
 removed, for a text rewritten from one syntax into another.
 
@@ -131,7 +134,9 @@ A PDF is for the screen unless you name a printer: then it is PDF/X-4, in the
 printer's colour profile, with its bleed. A printer's requirements are a small
 file in `~/Documents/Tampon/printers/`, or the `.joboptions` the printer sends;
 see [printers/README.md](printers/README.md). The interface does not offer
-printers yet: `POST /compose` takes one as `printer`.
+printers yet: `POST /compose` takes one as `printer`, and `md2pdf --printer
+<name> memo.md` makes a file's PDF for one, `<name>` being the file's name
+without its extension (`sample` for `sample.txt`).
 
 ## Troubleshooting
 

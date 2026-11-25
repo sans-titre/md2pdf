@@ -67,6 +67,11 @@ were published from the previous repository with a French interface.
 - `md2pdf --watch <file.md>`: the PDF made again at each save of the text, its
   images or its template, for a PDF reader that reloads it; a refusal is told
   and the PDF before it stays. `make pdf watch MD=<file.md>` in development.
+- `md2pdf --printer <name> <file.md>`: the file's PDF for a printer, PDF/X-4 in
+  its colour profile with its bleed, as `POST /compose` makes one. A printer
+  that is not there or is wrong is told as a sentence on stderr (exit status
+  1). With `--watch`, a save in the printers' folder makes the PDF again.
+  `make pdf MD=<file.md> PRINTER=<name>` in development.
 - Boxes: a template's `bricks/` declare the boxes a text opens with
   `::: name` … `:::`, which hold Markdown (paragraphs, headings, lists, tables,
   images, notes) and are written as a `div` of their name for the template to

@@ -44,9 +44,11 @@ restarts when a file changes, so there is no rebuild between edits:
 Stop it with `make down`, or run `make dev` to keep the logs in the foreground.
 `make pdf MD=examples/field-notes/field-notes.md` composes a file with `md2pdf`,
 the command the server does not need, in the same image; the PDF is left beside
-the file (and git ignores it under `examples/` and `templates/`).
-`make pdf watch MD=…` composes it again at each save of the file, its images
-or a template of `templates/`, until Ctrl+C.
+the file (and git ignores it under `examples/` and `templates/`); add
+`PRINTER=sample` for a PDF for a printer.
+`make pdf watch MD=…` composes it again at each save of the file, its images,
+a template of `templates/` or, with a printer, the printers' folder, until
+Ctrl+C.
 See all targets with `make help`.
 The image is built on the first `make up`. Rebuild it with `make build` after
 changing dependencies (`package.json` or `bun.lock`); `make lock` writes

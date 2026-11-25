@@ -3,7 +3,8 @@
 A PDF with no printer is for the screen: accessible, readable aloud. A PDF for
 a printer follows what the printer asks: PDF/X-4, in its colour profile, with
 its bleed. You write a printer's requirements once, in this folder, and choose
-the printer when you compose.
+the printer when you compose: `md2pdf --printer sample memo.md`, `sample` being
+the file's name without its extension.
 
 ## A printer file
 

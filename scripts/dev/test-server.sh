@@ -52,18 +52,24 @@ echo "✓ Composes a report, accessible (PDF/UA)"
 check_pdf letter "Letter test" "Partnership request"
 echo "✓ Composes a letter, accessible (PDF/UA)"
 
-# A PDF for a printer: PDF/X-4, its trim box inside a bleed box 3 mm wider.
+# A PDF for a printer, `sample`: PDF/X-4, its trim box inside a bleed box 3 mm
+# wider, as veraPDF reads it.
+check_printer_pdf() { # file, from output/
+  local boxes trim_x bleed_x
+  in_app pdfinfo -meta "/app/output/$1" | grep -q 'PDF/X-4' || fail "$1: a printer's PDF is not PDF/X-4"
+  # pdfinfo -box prints "TrimBox: x0 y0 x1 y1": the bleed box starts 3 mm (8.5 pt) further out.
+  boxes=$(in_app pdfinfo -box "/app/output/$1")
+  trim_x=$(awk '/^TrimBox:/ { print $2; exit }' <<< "$boxes")
+  bleed_x=$(awk '/^BleedBox:/ { print $2; exit }' <<< "$boxes")
+  awk -v t="$trim_x" -v b="$bleed_x" 'BEGIN { d = t - b; exit !(d > 8.4 && d < 8.6) }' \
+    || fail "$1: a printer's PDF has no 3 mm bleed (trim $trim_x, bleed $bleed_x)"
+  check_pdfx "$1"
+}
+
 file=$(jq -n --rawfile md <(body_of templates/report/report.md) \
   '{markdown: $md, template: "report", printer: "sample", meta: {title: "Print test"}}' \
   | curl -sf -X POST "$BASE_URL/compose" -H "Content-Type: application/json" -d @- | jq -r .file)
-in_app pdfinfo -meta "/app/output/$file" | grep -q 'PDF/X-4' || fail "a printer's PDF is not PDF/X-4"
-# pdfinfo -box prints "TrimBox: x0 y0 x1 y1": the bleed box starts 3 mm (8.5 pt) further out.
-boxes=$(in_app pdfinfo -box "/app/output/$file")
-trim_x=$(awk '/^TrimBox:/ { print $2; exit }' <<< "$boxes")
-bleed_x=$(awk '/^BleedBox:/ { print $2; exit }' <<< "$boxes")
-awk -v t="$trim_x" -v b="$bleed_x" 'BEGIN { d = t - b; exit !(d > 8.4 && d < 8.6) }' \
-  || fail "a printer's PDF has no 3 mm bleed (trim $trim_x, bleed $bleed_x)"
-check_pdfx "$file"
+check_printer_pdf "$file"
 echo "✓ Composes for a printer: PDF/X-4 with its bleed, as veraPDF reads it"
 
 curl -s -X POST "$BASE_URL/compose" -H "Content-Type: application/json" \
@@ -264,7 +270,7 @@ status=0
 md2pdf > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
 [ "$status" = 2 ] || fail "md2pdf with no file exits $status, not 2"
 [ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf with no file writes on stdout"
-grep -q '^Usage: md2pdf <file.md> \[--json\] \[--watch\]$' "$md2pdf_dir/stderr" || fail "md2pdf with no file does not say its usage"
+grep -q '^Usage: md2pdf <file.md> \[--printer <name>\] \[--json\] \[--watch\]$' "$md2pdf_dir/stderr" || fail "md2pdf with no file does not say its usage"
 md2pdf "$md2pdf_dir/field-notes.md" --json | jq -e --arg file "$md2pdf_dir/field-notes.pdf" '
   .format == 0 and .type == "done" and .id == "pdf-ready" and .values.file == $file and (.text | contains($file))' > /dev/null \
   || fail "md2pdf --json does not end on its done line"
@@ -296,6 +302,52 @@ watch_alive || fail "md2pdf --watch is not running before Ctrl+C"
 in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
 eventually watch_ended || fail "md2pdf --watch does not end on Ctrl+C"
 echo "✓ md2pdf --watch composes the file again at each save, tells a refusal over the PDF before it, ends on Ctrl+C"
+rm -rf "$md2pdf_dir"
+
+# md2pdf --printer: a PDF for a printer from a file, as /compose makes one for
+# the interface; a printer that is not there is told as a sentence in the
+# system's language, with no PDF, and --json tells the PDF made on its done line.
+md2pdf_dir=$(mktemp -d output/md2pdf-XXXXXX)
+chmod 755 "$md2pdf_dir"
+cp templates/report/report.md "$md2pdf_dir/memo.md"
+done_line=$(md2pdf --printer sample "$md2pdf_dir/memo.md")
+[ "$done_line" = "$md2pdf_dir/memo.pdf" ] || fail "md2pdf --printer does not say where the PDF is: $done_line"
+check_printer_pdf "${md2pdf_dir#output/}/memo.pdf"
+rm "$md2pdf_dir/memo.pdf"
+md2pdf "$md2pdf_dir/memo.md" --json --printer sample | jq -e --arg file "$md2pdf_dir/memo.pdf" '
+  .type == "done" and .id == "pdf-ready" and .values.file == $file' > /dev/null \
+  || fail "md2pdf --printer --json does not end on its done line"
+rm "$md2pdf_dir/memo.pdf"
+status=0
+md2pdf --printer nowhere "$md2pdf_dir/memo.md" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf exits $status for a printer that is not there, not 1"
+[ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf writes on stdout for a printer that is not there"
+grep -q '^There is no printer "nowhere"; the printers are: .*sample' "$md2pdf_dir/stderr" \
+  || fail "md2pdf does not tell a printer that is not there"
+[ ! -e "$md2pdf_dir/memo.pdf" ] || fail "md2pdf left a PDF for a printer that is not there"
+in_app env LANG=fr_FR.UTF-8 bun run src/cli.ts --printer nowhere "$md2pdf_dir/memo.md" 2> "$md2pdf_dir/stderr" || true
+grep -q "^Il n'y a pas d'imprimeur « nowhere »" "$md2pdf_dir/stderr" \
+  || fail "md2pdf does not tell a printer that is not there in the system's language"
+status=0
+md2pdf --printer 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 2 ] || fail "md2pdf --printer with no name exits $status, not 2"
+echo "✓ md2pdf --printer makes a PDF for a printer from a file, and tells a printer that is not there"
+
+# --watch for a printer also watches the printers' folder: a printer that is not
+# there is told, then written, and the PDF is made. The command runs in a user
+# space of its own (the container's printers are read only), seeded on its first
+# round as the installed Tampon's is.
+space="$md2pdf_dir/space"
+watch_out="$md2pdf_dir/watch.out"
+docker exec -d tampon-dev sh -c 'echo $$ > "$1/watch.pid"; exec env TAMPON_USER_SPACE=1 TAMPON_OUTPUT_DIR="$2" bun run src/cli.ts --watch --printer mine "$3" > "$1/watch.out" 2>&1' \
+  sh "/app/$md2pdf_dir" "/app/$space" "/app/$md2pdf_dir/memo.md"
+eventually grep -q 'There is no printer "mine"' "$watch_out" || fail "md2pdf --watch does not tell a printer that is not there"
+cp printers/sample.txt "$space/printers/mine.txt"
+eventually test -s "$md2pdf_dir/memo.pdf" || fail "md2pdf --watch does not make the PDF when the printer is written"
+check_printer_pdf "${md2pdf_dir#output/}/memo.pdf"
+in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
+eventually watch_ended || fail "md2pdf --watch for a printer does not end on Ctrl+C"
+echo "✓ md2pdf --watch for a printer composes again when the printer's file is written"
 rm -rf "$md2pdf_dir"
 
 # The booklet: its starter composed as a person would, then read as one reads

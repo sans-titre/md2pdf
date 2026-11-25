@@ -29,6 +29,7 @@ TEMPLATE ?= report
 TITLE    ?= Test
 DATE     ?= May 2026
 AUTHOR   ?= Jane Doe
+PRINTER  ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help build up down dev lint format test unit integration debug pdf pdf-once pdf-watch watch same-text package test-deb try-deb bench-deb clean docker docker-list docker-remove list remove subtree subtree-pull pull lock
@@ -109,14 +110,16 @@ abs_file  = "$$(cd "$$(dirname "$(1)")" > /dev/null && pwd)/$$(basename "$(1)")"
 base_name = "$$(basename "$(1)")"
 
 # make pdf MD=<file.md>: md2pdf run in the app image, which has WeasyPrint. The
-# file's folder is mounted there and md2pdf writes the PDF beside the file.
+# file's folder is mounted there and md2pdf writes the PDF beside the file, for
+# the printer PRINTER names, when it does.
 # It is named from inside that folder, as a person runs md2pdf in it, so a
 # refusal names it short. make pdf watch: md2pdf --watch, the PDF made again
 # at each save of the text, its images or a template of templates/, until
 # Ctrl+C; a PDF reader shows it, reloading it by itself.
-#   md2pdf    the command, run in MD's folder
+#   md2pdf    the command, run in MD's folder, for PRINTER if there is one
 #   has_md    stops make when MD is no file
-md2pdf  = $(COMPOSE) run --rm -T -v $(call abs_dir,$(MD)):/work -w /work app bun run /app/src/cli.ts
+md2pdf  = $(COMPOSE) run --rm -T -v $(call abs_dir,$(MD)):/work -w /work app bun run /app/src/cli.ts \
+	$(if $(PRINTER),--printer "$(PRINTER)")
 has_md  = [ -f "$(MD)" ] || { echo "✗ $(MD) is not a file: MD=<file.md>" >&2; exit 1; }
 
 pdf: pdf-$$(or $$(filter watch,$$(MAKECMDGOALS)),once)
@@ -253,7 +256,7 @@ help:
 	@echo ""
 	@echo "Manual composition"
 	@echo "  debug        Compose MD with TEMPLATE through the server and print its logs"
-	@echo "  pdf          Compose MD with md2pdf, the PDF beside it"
+	@echo "  pdf          Compose MD with md2pdf, the PDF beside it; PRINTER=<name> for a printer"
 	@echo "  pdf watch    The same, again at each save of MD, its images or a template; Ctrl+C stops"
 	@echo ""
 	@echo "Rewriting a text"

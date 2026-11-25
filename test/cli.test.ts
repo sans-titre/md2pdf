@@ -14,8 +14,10 @@ import {
   pdfPathOf,
   run,
   watchFile,
+  watchingOutcome,
   wrongUseOutcome,
 } from "../src/cli";
+import { PrinterError } from "../src/printers";
 import { Refusal } from "../src/refusals";
 import { TemplateError } from "../src/template";
 
@@ -47,6 +49,39 @@ describe("parseArguments", () => {
       file: "notes.md",
       json: true,
       watch: true,
+    });
+  });
+
+  test("takes a printer's name after --printer, before or after the file", () => {
+    expect(parseArguments(["--printer", "sample", "notes.md"])).toEqual({
+      file: "notes.md",
+      json: false,
+      watch: false,
+      printer: "sample",
+    });
+    expect(parseArguments(["notes.md", "--json", "--printer", "sample", "--watch"])).toEqual({
+      file: "notes.md",
+      json: true,
+      watch: true,
+      printer: "sample",
+    });
+  });
+
+  test("is wrong for --printer with no name after it, or one that is an option", () => {
+    expect(parseArguments(["notes.md", "--printer"])).toEqual({
+      wrong: "no-printer-name",
+      argument: "--printer",
+    });
+    expect(parseArguments(["--printer", "--json", "notes.md"])).toEqual({
+      wrong: "no-printer-name",
+      argument: "--printer",
+    });
+  });
+
+  test("is wrong for a second printer", () => {
+    expect(parseArguments(["--printer", "a", "--printer", "b", "notes.md"])).toEqual({
+      wrong: "two-printers",
+      argument: "b",
     });
   });
 
@@ -177,6 +212,17 @@ describe("what the command says", () => {
     });
   });
 
+  test("a printer that is wrong is its sentence on stderr, with --json too", () => {
+    const wrong = new PrinterError('offset.txt: no "bleed"; add a line "bleed: …"');
+    for (const json of [false, true]) {
+      expect(failedOutcome(wrong, "notes.md", json)).toEqual({
+        out: [],
+        err: [wrong.message],
+        status: 1,
+      });
+    }
+  });
+
   test("a file that is not there is told so", () => {
     const missing = Object.assign(new Error("ENOENT: no such file"), {
       code: "ENOENT",
@@ -216,7 +262,7 @@ describe("what the command says", () => {
       out: [],
       err: [
         "No file given: md2pdf composes a Markdown file into the PDF beside it.",
-        "Usage: md2pdf <file.md> [--json] [--watch]",
+        "Usage: md2pdf <file.md> [--printer <name>] [--json] [--watch]",
       ],
       status: 2,
     });
@@ -230,7 +276,7 @@ describe("what the command says", () => {
     try {
       expect(doneOutcome("notes.pdf", true).out[0]).toContain("Le PDF est prêt : notes.pdf");
       expect(wrongUseOutcome("no-file", "").err[1]).toBe(
-        "Usage : md2pdf <fichier.md> [--json] [--watch]",
+        "Usage : md2pdf <fichier.md> [--printer <nom>] [--json] [--watch]",
       );
     } finally {
       speak("en");
@@ -276,6 +322,38 @@ describe("run, on a file that is refused before it is printed", () => {
     expect(lines[1].values).toMatchObject({ src: "boat.png" });
   });
 
+  test("tells a printer that is not there, in a sentence, and makes no PDF", async () => {
+    const { md, dir } = refusedFile();
+    const { out, err, status } = await run([md, "--printer", "nowhere"]);
+    expect([out, status]).toEqual([[], 1]);
+    expect(err).toHaveLength(1);
+    expect(err[0]).toStartWith('There is no printer "nowhere"; the printers are: ');
+    expect(err[0]).toContain("sample");
+    expect(readFileSync(join(dir, "notes.pdf"), "utf8")).toBe("the old PDF");
+  });
+
+  test("tells a printer's name that would leave the printers' folder as one that is not there", async () => {
+    const { md } = refusedFile();
+    const { err, status } = await run([md, "--printer", "../profiles/FOGRA39"]);
+    expect(status).toBe(1);
+    expect(err[0]).toStartWith('There is no printer "../profiles/FOGRA39"');
+  });
+
+  test("tells a printer not there as data on stderr with --json, nothing on stdout", async () => {
+    const { md } = refusedFile();
+    const { out, err, status } = await run([md, "--printer", "nowhere", "--json"]);
+    expect([out, status]).toEqual([[], 1]);
+    expect(err[0]).toStartWith('There is no printer "nowhere"');
+  });
+
+  test("tells the text's refusals for a printer as it does for the screen", async () => {
+    const { md } = refusedFile();
+    const { out, err, status } = await run([md, "--printer", "sample"]);
+    expect([out, status]).toEqual([[], 1]);
+    expect(err).toHaveLength(2);
+    expect(err[0]).toStartWith(`${md}, line 6: `);
+  });
+
   test("tells a file that is not there", async () => {
     const dir = mkdtempSync(join(tmpdir(), "tampon-cli-"));
     const md = join(dir, "none.md");
@@ -301,7 +379,7 @@ describe("run, on a file that is refused before it is printed", () => {
   test("with --watch, tells a round at each save, and a refusal leaves the PDF before it", async () => {
     const { md, dir } = refusedFile();
     const rounds: Outcome[] = [];
-    const stop = await watchFile(md, false, (outcome) => rounds.push(outcome), 20);
+    const stop = await watchFile({ file: md, json: false }, (outcome) => rounds.push(outcome), 20);
     try {
       expect(rounds[0].err[0]).toStartWith(`Watching ${md}, its images and its template`);
       expect(rounds[1].err).toHaveLength(2);
@@ -316,10 +394,22 @@ describe("run, on a file that is refused before it is printed", () => {
     }
   });
 
+  test("with --watch for a printer, says it watches it, and tells a printer that is not there each round", async () => {
+    const { md } = refusedFile();
+    const job = { file: md, json: false, printer: "nowhere" };
+    expect(watchingOutcome(job).err[0]).toBe(
+      `Watching ${md}, its images, its template and the printer nowhere: the PDF is made again at each save. Ctrl+C stops.`,
+    );
+    const rounds: Outcome[] = [];
+    const stop = await watchFile(job, (outcome) => rounds.push(outcome), 20);
+    stop();
+    expect(rounds[1].err[0]).toStartWith('There is no printer "nowhere"');
+  });
+
   test("with --watch and --json, tells the rounds' lines alone", async () => {
     const { md } = refusedFile();
     const rounds: Outcome[] = [];
-    const stop = await watchFile(md, true, (outcome) => rounds.push(outcome), 20);
+    const stop = await watchFile({ file: md, json: true }, (outcome) => rounds.push(outcome), 20);
     stop();
     expect(rounds[0]).toEqual({ out: [], err: [], status: 0 });
     expect(rounds[1].out.map((line) => JSON.parse(line).type)).toEqual(["refusal", "refusal"]);
