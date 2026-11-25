@@ -248,8 +248,11 @@ with its line, when it is:
 - of another format, or a file whose bytes are not its format's.
 
 A text pasted into the interface has no folder, so an image in it is refused,
-saying to compose the file instead. Tampon prints an image as the file gives
-it: making it fit a printed size is the print needs' work.
+saying to compose the file instead. A photo is measured at the size the
+template prints it, and told under 150 dpi: a template that leaves it its
+own size prints it at 96, however many pixels it has, so size it to its
+column (`img { max-width: 100%; height: auto; }`, as `report` and `letter`
+do), and a larger file prints sharper.
 
 An image in a box is checked and served as any other. An image alone on its
 line with a caption is a figure, its caption shown as the client wrote it,

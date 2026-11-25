@@ -51,7 +51,7 @@ way). Used twice at two sizes, each use is measured and told at its own line.
   `image-resolution`, and its values (`src`, `dpi`, `threshold`): as a
   sentence on stderr, or with `--json` as a `warning` or `refusal` line, as
   md2web's `interface-output.md` has them. The sentence says what to do:
-  give a larger file, or show it smaller.
+  give a file with more pixels.
 - A warning does not change the exit status (0). `--watch` tells it each
   round. The interface writes it to the log, as a character no font draws.
 

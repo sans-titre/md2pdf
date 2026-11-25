@@ -69,7 +69,7 @@ describe("tooCoarse", () => {
   test("says what to do", () => {
     const [told] = tooCoarse([image(0, [600, 400], [6, 4])], uses, 150);
     expect(told.message).toContain(
-      "under the 150 dpi a sharp print needs: give a larger file, or show it smaller.",
+      "under the 150 dpi a sharp print needs: give a file with more pixels.",
     );
   });
 

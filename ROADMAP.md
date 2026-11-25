@@ -95,9 +95,10 @@ the printer's CMYK, and is made from a file, in one `md2pdf` command.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
 - `figure` and `figcaption` styled in the report and letter templates.
-- The templates leave a photo its own size, 96 dpi, which the resolution check
-  warns of (the starters' PNG, in the report and the booklet, too): a template
-  that sizes a photo to its column gives it the resolution of its file.
+- The starters' PNG (the report's example, the booklet's) are small, and
+  warned of at each compose: larger invented ones.
+- Creep for a saddle-stitched booklet: pdfimpose (AGPL-3.0) to take in, or
+  written in md2pdf; its licence and how it computes creep to read first.
 - A photo cropped by `object-fit` is measured by its box, not by what it shows.
 - `md2pdf --watch` for a printer watches `profiles/` too: a profile dropped
   there makes the PDF again.

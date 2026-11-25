@@ -107,7 +107,7 @@ JSON object per line on stdout, as md2web's `--json` does. Each refusal is a
 `"format": 0`, which promises nothing yet.
 
 A photo is told when it is printed too coarse for its size, at its line: you
-give a larger file, or show it smaller. The size it is printed at is the one
+give a file with more pixels. The size it is printed at is the one
 the template gives it on the page, so a photo is measured once the pages are
 laid out. Under 150 dpi, the PDF for the screen (which is also the one printed
 at home) is made and the photo warned of; the PDF for a printer is refused,

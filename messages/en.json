@@ -15,7 +15,7 @@
   "image-not-found": "{{file}}: the image {{src}} is not in {{folder}}.",
   "image-format": "{{file}}: the image {{src}} is not in a format that can be printed; the formats are {{formats}}: save the image again in one of them.",
   "image-bytes": "{{file}}: the image {{src}} is named as a {{extension}} file but its content is not: it was renamed or is damaged; save it again in that format.",
-  "image-resolution": "{{file}}: the image {{src}} has only {{dpi}} dpi at the size it is printed, under the {{threshold}} dpi a sharp print needs: give a larger file, or show it smaller.",
+  "image-resolution": "{{file}}: the image {{src}} has only {{dpi}} dpi at the size it is printed, under the {{threshold}} dpi a sharp print needs: give a file with more pixels.",
   "template-fault": "The template \"{{template}}\" has a fault, for its designer: {{faults}}",
   "usage": "Usage: md2pdf <file.md> [--printer <name>] [--json] [--watch]",
   "no-file": "No file given: md2pdf composes a Markdown file into the PDF beside it.",
