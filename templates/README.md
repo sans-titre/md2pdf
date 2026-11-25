@@ -254,6 +254,11 @@ own size prints it at 96, however many pixels it has, so size it to its
 column (`img { max-width: 100%; height: auto; }`, as `report` and `letter`
 do), and a larger file prints sharper.
 
+For a printer, a PNG or a JPEG of the text is converted to the printer's CMYK
+as the PDF is made, and an SVG is not: its colours are the drawing's own. The
+images a template's stylesheet draws (a background) are not converted either:
+they are the designer's.
+
 An image in a box is checked and served as any other. An image alone on its
 line with a caption is a figure, its caption shown as the client wrote it,
 numbering included (`Figure 1 : …`): the engine numbers nothing.

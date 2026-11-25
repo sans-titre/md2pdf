@@ -81,6 +81,12 @@ function serveImage(rest: string, inverted: boolean): Response {
   return new Response(invertDrawing(readFileSync(image.path, "utf-8")), { headers });
 }
 
+// Where the printer fetches the images a composition holds, which a path of
+// the text's folder follows.
+export function imagesRoute(token: string, inverted = false): string {
+  return `${BASE}/${inverted ? "inverted" : "files"}/${token}/`;
+}
+
 // The part of a request's path after the application's own, or null when the
 // path is not the application's.
 export function routeOf(pathname: string): string | null {

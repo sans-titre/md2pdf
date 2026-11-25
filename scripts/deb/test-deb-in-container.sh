@@ -107,6 +107,15 @@ pdftotext "$WORK/field-notes.pdf" - | grep -q "Field notes from the harbour"
 pdfimages -list "$WORK/field-notes.pdf" | awk '$3 == "image" { found = 1 } END { exit !found }'
 echo "✓ md2pdf composes the example beside its images, with no server running"
 
+# A photo for a printer is printed in its CMYK, which the package's own Python
+# and the Pillow it carries do: no image of the PDF is left in RGB.
+/usr/lib/tampon/python/bin/python3 -c 'import sys; from PIL import Image; Image.new("RGB", (2000, 1200), (200, 90, 50)).save(sys.argv[1])' "$WORK/images/wide.png"
+printf -- '---\ntemplate: report\ntitle: Printed\ndate: June 2026\nauthor: Jane Doe\n---\n\n![A photo](images/wide.png)\n' \
+  > "$WORK/printed.md"
+md2pdf --printer sample "$WORK/printed.md" > /dev/null
+pdfimages -list "$WORK/printed.pdf" | awk '$3 == "image" { all++ } $3 == "image" && $6 == "cmyk" { cmyk++ } END { exit !(all && all == cmyk) }'
+echo "✓ md2pdf --printer prints a photo in the printer's CMYK"
+
 # A file refused: its sentences on stderr and status 1, no PDF; in the system's
 # language when it is French.
 printf -- '---\ntemplate: report\ntitle: Refused\ndate: June 2026\nauthor: Jane Doe\ncolour: blue\n---\n\n# Refused\n' \

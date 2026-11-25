@@ -16,20 +16,27 @@ const JOB_TIMEOUT = (() => {
 // PDF/X-4, in the printer's profile.
 export type Variant = "pdf/ua-1" | "pdf/x-4";
 
+// What a PDF for a printer needs to have its images in the printer's CMYK: the
+// address of its profile, and the one the text's images are fetched under.
+export type Cmyk = { profile: string; images: string };
+
 // With `imagesPath`, the command also writes there the size each image is
 // printed at (printing/print_pdf.py), measured from the one layout the PDF is
-// made from.
+// made from. With `cmyk`, each image of the text is printed in the printer's
+// profile.
 export async function printToPdf(
   url: string,
   pdfPath: string,
   variant: Variant,
   imagesPath?: string,
+  cmyk?: Cmyk,
 ): Promise<void> {
   // The page, its stylesheets and its profile come over HTTP: a file:// in a
   // text would put a file of the disk into the PDF. A data: address carries
   // its own bytes and reads nothing of the disk: a drawing (an SVG) may hold
   // its pictures that way.
   const measuring = imagesPath === undefined ? [] : ["--images", imagesPath];
+  const converting = cmyk === undefined ? [] : ["--cmyk", cmyk.profile, cmyk.images];
   const weasyprint = Bun.spawn(
     [
       WEASYPRINT,
@@ -38,6 +45,7 @@ export async function printToPdf(
       "--pdf-variant",
       variant,
       ...measuring,
+      ...converting,
       url,
       pdfPath,
     ],

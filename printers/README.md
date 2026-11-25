@@ -48,4 +48,16 @@ the profile your printer gives, named after its condition: `FOGRA51.icc`.
 ## Colours
 
 A template made for print writes its colours in CMYK, `device-cmyk()`: the
-printer's profile gives them their meaning. A photo stays as it is for now.
+printer's profile gives them their meaning.
+
+A photo of the text (PNG, JPEG) is converted to the printer's profile as the
+PDF is made, so no RGB image reaches a printer. Its colours are read from the
+profile it carries, else as sRGB, as a browser reads an untagged image, and
+turned to the printer's by relative colorimetric intent with black point
+compensation, the default of Adobe's prepress colour settings. Its pixels are
+as many, so its resolution is the one told. A PNG's transparency is kept. Your
+file is never touched. An image already in CMYK is left as it is: its colours
+are its designer's. Printing the colours of a screen in ink loses some of the
+most saturated ones, a vivid blue most of all: that is the profile's gamut, not
+an error. A drawing (SVG) and the images a template's stylesheet draws (a
+background) are not converted.

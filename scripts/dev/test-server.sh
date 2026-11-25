@@ -424,6 +424,8 @@ space_md2pdf --printer sample "$memo" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/std
 [ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf writes on stdout for a coarse photo for a printer"
 [ "$(wc -l < "$md2pdf_dir/stderr")" = 1 ] && grep -q "^$told_line" "$md2pdf_dir/stderr" \
   || fail "md2pdf does not refuse the coarse photo at its line: $(cat "$md2pdf_dir/stderr")"
+grep -q "has only $dpi dpi" "$md2pdf_dir/stderr" \
+  || fail "md2pdf tells another dpi for the photo in a PDF for a printer than for the screen: $(cat "$md2pdf_dir/stderr")"
 [ "$(cat "$md2pdf_dir/memo.pdf")" = "the old PDF" ] || fail "md2pdf replaced the PDF for a photo a printer refuses"
 [ "$(ls -A "$md2pdf_dir" | grep -c '^\.tampon-')" = 0 ] || fail "md2pdf left its working folder beside the file"
 status=0
@@ -458,6 +460,100 @@ eventually warnings_told 2 || fail "md2pdf --watch does not warn of the coarse p
 in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
 eventually watch_ended || fail "md2pdf --watch does not end on Ctrl+C"
 echo "✓ md2pdf --watch warns of the coarse photo at each round"
+
+# A photo for a printer is in the printer's CMYK: no RGB image is left in its
+# PDF (veraPDF's PDF/X-4 refuses one), its pixels are as many, its colours once
+# a page is rendered are close to the original, a transparency is kept, and a
+# PDF for the screen keeps its RGB. The photos are invented, drawn here.
+#
+# The colours are those a person sees, drawn by pdftoppm. "Close" is a tolerance
+# of 40 per channel: a CMYK profile cannot print every colour of a screen (the
+# last band, a saturated blue, is the furthest a colour goes from what ink
+# prints) and pdftoppm draws CMYK by its own rule. It leaves room for that and
+# none for a conversion lost, a CMYK read inverted or an alpha dropped, which
+# is off by a whole channel.
+TOLERANCE=40
+BANDS='[[230,170,140],[110,160,220],[80,140,60],[170,70,50],[220,200,150],[40,40,50],[128,128,128],[40,70,200]]'
+docker exec -i tampon-dev /opt/weasyprint/bin/python3 - "/app/$md2pdf_dir" "$BANDS" < scripts/dev/draw-photos.py
+
+photos_text() { # name image…: a text holding only these images
+  printf -- '---\ntemplate: wide\ntitle: Photos\ndate: June 2026\nauthor: Jane Doe\n---\n\n' > "$md2pdf_dir/$1.md"
+  for image in "${@:2}"; do printf '![A picture](%s)\n\n' "$image" >> "$md2pdf_dir/$1.md"; done
+}
+# The images of a PDF as pdfimages lists them, the header left out.
+images_of() { in_app pdfimages -list "/app/$md2pdf_dir/$1.pdf" | tail -n +3; }
+# The worst difference, in one channel, between the colours a page of a PDF
+# shows at each sample (scripts/dev/read-colours.py) and the ones it should.
+worst_colour_difference() { # name samples-json
+  in_app pdftoppm -r 96 -png -singlefile "/app/$md2pdf_dir/$1.pdf" "/app/$md2pdf_dir/$1-page"
+  docker exec -i tampon-dev /opt/weasyprint/bin/python3 - "/app/$md2pdf_dir/$1-page.png" "$2" < scripts/dev/read-colours.py
+}
+close_to_original() { # name samples-json, for a printer's PDF
+  local worst
+  worst=$(worst_colour_difference "$1" "$2")
+  [ "$worst" -le "$TOLERANCE" ] || fail "$1: a colour of the printed photo is $worst off its original, over $TOLERANCE"
+}
+bands_samples=$(jq -c '[length as $n | to_entries[] | [(.key + 0.5) / $n, 0.5, .value]]' <<< "$BANDS")
+
+photos_text photo photo.png
+space_md2pdf --printer sample "$md2pdf_dir/photo.md" > /dev/null || fail "md2pdf --printer sample does not compose a photo"
+images=$(images_of photo)
+[ "$(wc -l <<< "$images")" = 1 ] && awk '$3 == "image" && $4 == 1600 && $5 == 1000 && $6 == "cmyk" { found = 1 } END { exit !found }' <<< "$images" \
+  || fail "the photo of a printer's PDF is not one CMYK image of the pixels it had: $images"
+check_printer_pdf "${md2pdf_dir#output/}/photo.pdf"
+close_to_original photo "$bands_samples"
+space_md2pdf "$md2pdf_dir/photo.md" > /dev/null || fail "md2pdf does not compose a photo for the screen"
+awk '$3 == "image" && $4 == 1600 && $6 == "rgb" { found = 1 } END { exit !found }' <<< "$(images_of photo)" \
+  || fail "the photo of a PDF for the screen is not left in RGB"
+echo "✓ A photo for a printer has no RGB left, its pixels, its colours close to the original, veraPDF's PDF/X-4 passing; the screen's stays RGB"
+
+# A JPEG photo keeps its colours too: Pillow writes a CMYK JPEG with its channels
+# inverted, and the PDF has to read them back.
+photos_text jpeg photo.jpg
+space_md2pdf --printer lenient "$md2pdf_dir/jpeg.md" > /dev/null || fail "md2pdf does not compose a JPEG photo for a printer"
+close_to_original jpeg "$bands_samples"
+echo "✓ A JPEG photo for a printer keeps its colours"
+
+# A transparency is kept: the clear middle of a logo, black underneath, is the
+# page's white and not black; the half-clear red is the red mixed with white.
+photos_text logo logo.png
+logo_samples='[[0.01, 0.5, [190, 40, 110]], [0.25, 0.5, [237, 142, 142]], [0.75, 0.5, [255, 255, 255]]]'
+space_md2pdf --printer sample "$md2pdf_dir/logo.md" > /dev/null || fail "md2pdf --printer sample does not compose a logo with transparency"
+images=$(images_of logo)
+awk '$3 == "image" && $6 == "cmyk" { image = 1 } $3 == "smask" && $4 == 1600 && $5 == 1000 { mask = 1 } END { exit !(image && mask) }' <<< "$images" \
+  || fail "the logo of a printer's PDF is not a CMYK image with a soft mask: $images"
+if awk '$3 == "image" && $6 != "cmyk" { bad = 1 } END { exit !bad }' <<< "$images"; then fail "the logo of a printer's PDF has an image that is not CMYK"; fi
+check_printer_pdf "${md2pdf_dir#output/}/logo.pdf"
+close_to_original logo "$logo_samples"
+space_md2pdf "$md2pdf_dir/logo.md" > /dev/null || fail "md2pdf does not compose a logo for the screen"
+[ "$(worst_colour_difference logo "$logo_samples")" -le "$TOLERANCE" ] || fail "the logo for the screen does not show its transparency as the printer's does"
+echo "✓ A logo with transparency keeps it in a printer's PDF: its clear middle is the page, its half-clear red is mixed with it"
+
+# Every other kind of image: a JPEG stays a JPEG, a greyscale, a palette and a
+# 16-bit grey image are CMYK too, a palette's transparency is a soft mask, the
+# turn a JPEG asks for by its EXIF is made once (500 wide, 800 high).
+photos_text others photo.jpg grey.png palette.png deep.png turned.jpg
+space_md2pdf --printer lenient "$md2pdf_dir/others.md" > /dev/null || fail "md2pdf does not compose photos of every kind for a printer"
+images=$(images_of others)
+[ "$(awk '$3 == "image" && $6 == "cmyk" { n++ } END { print n + 0 }' <<< "$images")" = 5 ] \
+  && [ "$(awk '$3 == "image" { n++ } END { print n + 0 }' <<< "$images")" = 5 ] \
+  || fail "a photo of a printer's PDF is not CMYK, one image each: $images"
+awk '$3 == "image" && $4 == 800 && $5 == 500 && $9 == "jpeg" { found = 1 } END { exit !found }' <<< "$images" \
+  || fail "a JPEG of a printer's PDF is no longer a JPEG"
+awk '$3 == "image" && $4 == 500 && $5 == 800 && $9 == "jpeg" { found = 1 } END { exit !found }' <<< "$images" \
+  || fail "a JPEG turned by its EXIF is not 500 wide and 800 high in a printer's PDF"
+awk '$3 == "smask" { found = 1 } END { exit !found }' <<< "$images" || fail "the transparency of a palette is lost in a printer's PDF"
+check_printer_pdf "${md2pdf_dir#output/}/others.pdf"
+echo "✓ Every other image of a printer's PDF is CMYK: JPEG, greyscale, palette with its transparency, 16-bit grey, a turn by EXIF"
+
+# An image already in CMYK is the designer's: it goes into the PDF as it is, and
+# Adobe's inverted channels are read back (cyan stays cyan).
+photos_text cyan cyan.jpg
+space_md2pdf --printer lenient "$md2pdf_dir/cyan.md" > /dev/null || fail "md2pdf does not compose a CMYK photo for a printer"
+in_app pdfimages -j "/app/$md2pdf_dir/cyan.pdf" "/app/$md2pdf_dir/cyan-image"
+cmp "$md2pdf_dir/cyan-image-000.jpg" "$md2pdf_dir/cyan.jpg" || fail "a CMYK JPEG is not left as it is in a printer's PDF"
+close_to_original cyan '[[0.5, 0.5, [0, 172, 239]]]'
+echo "✓ An image already in CMYK is left as it is, and cyan stays cyan"
 rm -rf "$md2pdf_dir"
 
 # The booklet: its starter composed as a person would, then read as one reads

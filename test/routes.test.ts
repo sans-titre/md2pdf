@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "bun";
 import { BASE } from "../src/config";
-import { answerFetch, hold, release, routeOf } from "../src/routes";
+import { answerFetch, hold, imagesRoute, release, routeOf } from "../src/routes";
 
 const TOKEN = "0a1b2c3d";
 let dir: string;
@@ -42,6 +42,15 @@ describe("routeOf", () => {
     expect(routeOf(`${BASE}/files/x`)).toBe("/files/x");
     expect(routeOf(BASE)).toBe("");
     expect(routeOf("/elsewhere")).toBeNull();
+  });
+});
+
+describe("imagesRoute", () => {
+  test("is where the server answers an image of a composition, and a drawing a box inverts", () => {
+    expect(imagesRoute(TOKEN)).toBe(`${BASE}/files/${TOKEN}/`);
+    expect(imagesRoute(TOKEN, true)).toBe(`${BASE}/inverted/${TOKEN}/`);
+    expect(answer(`${routeOf(imagesRoute(TOKEN))}my%20photo.png`).status).toBe(200);
+    expect(answer(`${routeOf(imagesRoute(TOKEN, true))}night.svg`).status).toBe(200);
   });
 });
 

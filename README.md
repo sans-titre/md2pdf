@@ -150,6 +150,13 @@ printers yet: `POST /compose` takes one as `printer`, and `md2pdf --printer
 <name> memo.md` makes a file's PDF for one, `<name>` being the file's name
 without its extension (`sample` for `sample.txt`).
 
+The photos of a text (PNG, JPEG) are printed in the printer's colour profile
+too: each is converted as the PDF is made, from the profile it carries or else
+sRGB, with its pixels and its transparency kept. Your file is never touched, a
+PDF for the screen keeps its RGB, and an image already in CMYK is left as it
+is. A drawing (SVG) and the images of a template's stylesheet are not
+converted.
+
 ## Troubleshooting
 
 **Nothing opens in the browser.** Tampon listens on the first free port from
@@ -189,7 +196,9 @@ flowchart LR
   HTTP and take the `data:` pictures a drawing carries inside itself, and
   nothing else: WeasyPrint's own option refuses every `data:`. It also
   writes, from the one layout the PDF is made from, the pixels and the printed
-  size of each photo, which `resolution.ts` compares with the threshold.
+  size of each photo, which `resolution.ts` compares with the threshold. For a
+  printer it also prints each photo of the text in the printer's CMYK, which
+  WeasyPrint cannot do alone, so it patches WeasyPrint's raster image.
 - `cli.ts` is the command: it serves those routes on a port the system picks for
   the time of a print, composes the file beside itself, and tells a refusal as
   sentences or as `--json` lines. Its own sentences are in `messages/`.

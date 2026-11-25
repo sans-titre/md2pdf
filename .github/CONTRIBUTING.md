@@ -136,6 +136,16 @@ a person reads it: told at its line, a warning for the screen with the PDF made
 it left in place, a printer's own threshold winning. `--printer` is tried the
 same way, and `--watch` with a printer composes again when its file is written.
 
+A photo for a printer is drawn in the test (`scripts/dev/draw-photos.py`) and
+composed, then read as a person reads it: no RGB image left in the PDF (`pdfimages`
+lists them), as many pixels as the file has, veraPDF's PDF/X-4 still passing, its
+colours once the page is rendered (`pdftoppm`, read by `scripts/dev/read-colours.py`)
+close to the original within a tolerance that tells a colour a profile cannot print
+from a conversion lost, a PNG's transparency kept, and a PDF for the screen left in
+RGB. These tests also fail when a WeasyPrint update breaks the patch
+`printing/print_pdf.py` makes to its raster image, which is why WeasyPrint is
+pinned in `docker/weasyprint/`.
+
 The `booklet` starter is composed the same way, beside its images, and read as a
 person reads a booklet: no running head on the cover, each heading of the
 contents with the page it is on, a figure's caption, a note called in a box at
@@ -148,7 +158,8 @@ is answered with each refusal and its line, and a text with a footnote gives
 a PDF whose note is at the foot of its page. `make test-deb` has the compiled
 server tell a refusal in English and in French, so the package carries the
 reader's catalogs and Tampon's `messages/`, and has the compiled `md2pdf`, with
-no server running, compose the example and refuse a file.
+no server running, compose the example, print a photo in a printer's CMYK (the
+package's Python carries lcms) and refuse a file.
 
 ### Working on templates
 
@@ -169,7 +180,7 @@ part. It runs through Bun in Docker, the folder of each file mounted read only.
 | Path | Contents |
 |---|---|
 | `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, what their stylesheets style (`styled.ts`), images and the drawings a box inverts (`drawings.ts`), rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
-| `printing/` | `print_pdf.py`, WeasyPrint run with the protocols it may fetch read as URL schemes, and the size each image is printed at measured |
+| `printing/` | `print_pdf.py`, WeasyPrint run with the protocols it may fetch read as URL schemes, the size each image is printed at measured, and, for a printer, each photo printed in its CMYK |
 | `reader/` | md2web's reader, a git subtree: never edited here |
 | `messages/` | Tampon's words and sentences for what the reader refuses and what the command says, one file per language |
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |

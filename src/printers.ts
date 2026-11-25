@@ -8,7 +8,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { PRINTERS_DIR, PROFILES_DIR } from "./config";
+import { BASE, PRINTERS_DIR, PROFILES_DIR } from "./config";
 
 export type Printer = {
   // The printing condition, which names the profile file: FOGRA39.
@@ -49,6 +49,12 @@ export function listPrinters(): string[] {
 
 export function profilePath(condition: string): string {
   return join(PROFILES_DIR, `${condition}.icc`);
+}
+
+// Where the printer fetches a profile, for the page that names it as its
+// colour profile and for the conversion of the images to it.
+export function profileRoute(condition: string): string {
+  return `${BASE}/profiles/${condition}.icc`;
 }
 
 export function readPrinter(name: string): Printer {

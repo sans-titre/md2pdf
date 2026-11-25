@@ -5,10 +5,10 @@ import { dirname, resolve } from "node:path";
 import { modifiers, plain, read } from "../reader/index.js";
 import { BASE, TEMPLATES_DIR } from "./config";
 import { type CheckedImage, checkImage, SVG_TYPE } from "./images";
-import type { Printer } from "./printers";
+import { type Printer, profileRoute } from "./printers";
 import { noting, type Refusal, say, together } from "./refusals";
 import type { ImageUse } from "./resolution";
-import type { Composition } from "./routes";
+import { type Composition, imagesRoute } from "./routes";
 import { NOTHING_STYLED, type Styled, styledBy } from "./styled";
 import {
   type Boxes,
@@ -133,7 +133,7 @@ function imageAddress(image: Image, reading: Reading): { address: string; use: n
   const inverted = reading.inverting && found.type === SVG_TYPE;
   (inverted ? reading.inverted : reading.images).set(found.relative, found);
   const path = found.relative.split("/").map(encodeURIComponent).join("/");
-  const address = `${BASE}/${inverted ? "inverted" : "files"}/${reading.token}/${path}`;
+  const address = `${imagesRoute(reading.token, inverted)}${path}`;
   return { address, use: reading.uses.push({ src, where }) - 1 };
 }
 
@@ -262,7 +262,7 @@ function readBody(
 // written device-cmyk(), its bleed, its crop marks.
 function printerStyle(printer: Printer): string {
   return `<style>
-    @color-profile device-cmyk { src: url("${BASE}/profiles/${printer.profile}.icc"); }
+    @color-profile device-cmyk { src: url("${profileRoute(printer.profile)}"); }
     @page { bleed: ${printer.bleed}; marks: ${printer.cropMarks ? "crop" : "none"}; }
   </style>`;
 }

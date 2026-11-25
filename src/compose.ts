@@ -16,11 +16,11 @@ import { checkDoor } from "./checks";
 import { BASE, OUTPUT_DIR, TEMPLATES_DIR } from "./config";
 import { log } from "./log";
 import { printToPdf } from "./printer";
-import type { Printer } from "./printers";
+import { type Printer, profileRoute } from "./printers";
 import { type Told, together } from "./refusals";
 import { type Metadata, renderFile, renderPage } from "./renderer";
 import { DEFAULT_MIN_RESOLUTION, type Measured, tooCoarse } from "./resolution";
-import { type Composition, hold, release } from "./routes";
+import { type Composition, hold, imagesRoute, release } from "./routes";
 
 export function slugify(text: string): string {
   return text
@@ -147,8 +147,15 @@ async function printPage(
 ): Promise<void> {
   hold(token, composition);
   try {
+    const origin = `http://127.0.0.1:${port}`;
     const variant = printer ? "pdf/x-4" : "pdf/ua-1";
-    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path, variant, measuresPath);
+    const cmyk = printer
+      ? {
+          profile: `${origin}${profileRoute(printer.profile)}`,
+          images: `${origin}${imagesRoute(token)}`,
+        }
+      : undefined;
+    await printToPdf(`${origin}${BASE}/print/${token}`, path, variant, measuresPath, cmyk);
   } finally {
     release(token);
   }

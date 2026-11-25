@@ -79,6 +79,15 @@ were published from the previous repository with a French interface.
   in its file, `/ColorImageMinResolution` in its `.joboptions`. Told as a
   sentence, or with `--json` as a `warning` or `refusal` line, at each round
   of `--watch`, and in the interface's log.
+- A photo in a PDF for a printer is printed in the printer's CMYK profile: each
+  PNG or JPEG of the text is converted as it is fetched, from its own profile
+  or else sRGB, by relative colorimetric intent with black point compensation,
+  with its pixels and its transparency kept. A PNG stays lossless, a JPEG a
+  JPEG of high quality. The client's file is never touched, an image already
+  in CMYK is left as it is, and a PDF for the screen keeps its RGB. WeasyPrint
+  embeds CMYK as a JPEG only and with no transparency, so `printing/print_pdf.py`
+  patches its raster image; WeasyPrint is pinned, and the integration tests
+  fail if an update breaks the patch.
 - Boxes: a template's `bricks/` declare the boxes a text opens with
   `::: name` … `:::`, which hold Markdown (paragraphs, headings, lists, tables,
   images, notes) and are written as a `div` of their name for the template to

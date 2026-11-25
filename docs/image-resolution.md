@@ -61,15 +61,23 @@ moved in place.
 
 ## A photo in the printer's colours
 
-For a printer only, each raster image is converted from its colours to the
-printer's CMYK profile as WeasyPrint fetches it, in `print_pdf.py`'s
-fetcher, with Pillow's `ImageCms` (lcms). Nothing is written to the disk: the
-client's file is never touched, and a PDF for the screen fetches the image
-as it is.
+For a printer only, each raster image of the text is converted from its
+colours to the printer's CMYK profile as WeasyPrint reads it, with Pillow's
+`ImageCms` (lcms). Nothing is written to the disk: the client's file is never
+touched, and a PDF for the screen fetches the image as it is. `print_pdf.py`
+takes the profile's address and the address the text's images are fetched
+under (`--cmyk`), and fetches the profile over HTTP like everything else. Its
+fetcher marks the raster images of that address, which are the text's, and
+leaves the template's (a CSS background) and the drawings alone; the patched
+image class below converts the ones it marked, since only there has WeasyPrint
+turned the image as its EXIF says.
 
 - From: the profile the image carries, else sRGB, as a browser reads an
-  untagged image. A greyscale image is converted too. An image already in
-  CMYK is left as it is: its colours are the designer's choice.
+  untagged image; a profile lcms cannot read, or of another colour space than
+  the image (a CMYK one on an RGB image), is as none. A greyscale image is
+  converted too, through sRGB unless its profile is a grey one; a 16-bit grey
+  one is brought to 8 bits first. An image already in CMYK is left as it is:
+  its colours are the designer's choice.
 - To: the printer's profile, the one the PDF names as its output intent.
 - Relative colorimetric with black point compensation: the default of
   Adobe's prepress colour settings (Europe Prepress 3), which a printer
@@ -78,15 +86,22 @@ as it is.
 - Transparency is kept: a logo over a coloured box stays a logo.
 - WeasyPrint takes CMYK only as a JPEG (it reads the Adobe marker Pillow
   writes and inverts the channels back), never with an alpha, and Pillow has
-  no CMYK mode with one. So `print_pdf.py` patches WeasyPrint's raster image:
-  a converted image is embedded as CMYK pixels, its alpha as a soft mask; a
-  PNG is compressed without loss (Flate), a JPEG stays a JPEG, of high
-  quality and no chroma subsampling. The patch reaches into WeasyPrint's
-  internals, as the measure above does: WeasyPrint is pinned, and the
-  integration tests fail if an update breaks it, which is then redone.
+  no CMYK mode with one; no format the fetcher could give back carries both.
+  So `print_pdf.py` patches WeasyPrint's raster image: a converted image is
+  embedded as CMYK pixels, its alpha as a soft mask; a PNG is compressed
+  without loss (Flate, as the four channels of a PNG's data, which a PDF
+  reads as CMYK), a JPEG stays a JPEG, of high quality and no chroma
+  subsampling. An alpha that hides nothing is left out. The patch reaches into
+  WeasyPrint's internals, as the measure above does: WeasyPrint is pinned, and
+  the integration tests fail if an update breaks it, which is then redone.
 - The orientation a photo's EXIF gives is applied before converting, as
   WeasyPrint applies it, so the pixels measured are the ones printed.
 
 The integration tests read it as a person would: a PDF for a printer whose
 photo has no RGB left (veraPDF's PDF/X-4 profile already refuses an RGB
-image), whose colours are close to the original once rendered.
+image), whose colours are close to the original once rendered, whose
+transparency is kept, and whose pixels are as many. "Close" is a tolerance:
+a profile cannot print every colour of a screen (a saturated blue is the
+furthest), and the renderer draws CMYK by its own rule. The tolerance leaves
+room for that and not for a conversion lost, which is off by a whole channel:
+a CMYK JPEG read inverted, an alpha dropped.

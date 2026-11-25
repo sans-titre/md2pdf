@@ -105,6 +105,10 @@ the printer's CMYK, and is made from a file, in one `md2pdf` command.
 - Creep for a saddle-stitched booklet: pdfimpose (AGPL-3.0) to take in, or
   written in md2pdf; its licence and how it computes creep to read first.
 - A photo cropped by `object-fit` is measured by its box, not by what it shows.
+- A 16-bit grey PNG prints black in a PDF for the screen (WeasyPrint reads no such
+  mode): converted as the printer's is, or refused.
+- A drawing's RGB colours (`fill="#d02020"` in an SVG) reach a printer's PDF as RGB,
+  which PDF/X-4 refuses: refused at the door or converted, to decide.
 - `md2pdf --watch` for a printer watches `profiles/` too: a profile dropped
   there makes the PDF again.
 - A screenshot of the `booklet` in the README.
@@ -190,9 +194,17 @@ a refusal told over the PDF before it. A PDF for a printer is made from a file
 too, `md2pdf --printer <name>`, the printer read as `POST /compose` reads it
 and watched with the rest. A photo printed under 150 dpi (a printer's file or
 `.joboptions` gives its own) is told at its line, measured at the size the
-layout gives it: a warning for the screen, a refusal for a printer. Its header
-names the template and gives every key the template declares, any other
-refused with the list of those it takes. A template is a folder, whole, shared
+layout gives it: a warning for the screen, a refusal for a printer. A photo for a
+printer is in its CMYK profile: each PNG or JPEG of the text is converted as
+WeasyPrint reads it (its own profile, else sRGB; relative colorimetric with
+black point compensation), its pixels and transparency kept, the client's
+file never touched, a PDF for the screen keeping its RGB, and an image already
+in CMYK left alone. WeasyPrint embeds CMYK only as a JPEG with no
+transparency, so `printing/print_pdf.py` patches its raster image: a PNG stays
+lossless, a JPEG stays a high-quality JPEG, an alpha becomes a soft mask.
+WeasyPrint is pinned and the integration tests fail if an update breaks the
+patch. Its header names the template and gives every key the template declares,
+any other refused with the list of those it takes. A template is a folder, whole, shared
 by copying it: its CSS, its fonts, a `brick.json` declaring its keys with
 md2web's types (`text`, `date`, read by `reader/`), a starter `.md` a test
 reads against it; each key reaches the page as a `running-<key>` the template

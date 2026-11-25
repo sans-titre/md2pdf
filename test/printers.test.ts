@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from "bun:test";
-import { parseJoboptions, parsePrinterFile } from "../src/printers";
+import { BASE } from "../src/config";
+import { parseJoboptions, parsePrinterFile, profileRoute } from "../src/printers";
+import { answerFetch, routeOf } from "../src/routes";
 
 describe("parsePrinterFile", () => {
   test("reads the profile, the bleed and the marks", () => {
@@ -70,6 +72,13 @@ describe("parsePrinterFile", () => {
     expect(() => parsePrinterFile(text, "offset.txt")).toThrow(
       "is not the name of a printing condition",
     );
+  });
+});
+
+describe("profileRoute", () => {
+  test("is where the server answers the profile of a printing condition", () => {
+    expect(profileRoute("FOGRA39")).toBe(`${BASE}/profiles/FOGRA39.icc`);
+    expect(answerFetch(routeOf(profileRoute("FOGRA39")))?.status).toBe(200);
   });
 });
 
