@@ -72,6 +72,13 @@ were published from the previous repository with a French interface.
   that is not there or is wrong is told as a sentence on stderr (exit status
   1). With `--watch`, a save in the printers' folder makes the PDF again.
   `make pdf MD=<file.md> PRINTER=<name>` in development.
+- A photo too coarse for the size it is printed at is told at its line, with
+  the id `image-resolution`: under 150 dpi, a warning in a PDF for the screen
+  (the PDF is made, status 0) and a refusal in one for a printer (the PDF
+  before it stays). A printer gives its own threshold: `min-resolution: 200`
+  in its file, `/ColorImageMinResolution` in its `.joboptions`. Told as a
+  sentence, or with `--json` as a `warning` or `refusal` line, at each round
+  of `--watch`, and in the interface's log.
 - Boxes: a template's `bricks/` declare the boxes a text opens with
   `::: name` … `:::`, which hold Markdown (paragraphs, headings, lists, tables,
   images, notes) and are written as a `div` of their name for the template to

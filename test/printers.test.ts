@@ -13,10 +13,32 @@ describe("parsePrinterFile", () => {
     });
   });
 
+  test("reads the least resolution when the printer gives one", () => {
+    const text = "profile: FOGRA39\nbleed: 3mm\nmarks: none\nmin-resolution: 200\n";
+    expect(parsePrinterFile(text, "offset.txt")).toEqual({
+      profile: "FOGRA39",
+      bleed: "3mm",
+      cropMarks: false,
+      minResolution: 200,
+    });
+  });
+
+  test("gives no least resolution when the printer gives none", () => {
+    const text = "profile: FOGRA39\nbleed: 3mm\nmarks: none\n";
+    expect(parsePrinterFile(text, "offset.txt")).not.toHaveProperty("minResolution");
+  });
+
+  test("refuses a least resolution that is not a whole number of dpi", () => {
+    for (const value of ["high", "200dpi", "0", "-150", "150.5", ""]) {
+      const text = `profile: FOGRA39\nbleed: 3mm\nmarks: none\nmin-resolution: ${value}\n`;
+      expect(() => parsePrinterFile(text, "offset.txt")).toThrow(/min-resolution|empty/);
+    }
+  });
+
   test("refuses a line it does not know, listing the keys it takes", () => {
     const text = "profile: FOGRA39\nbleed: 3mm\nmarks: none\npaper: coated\n";
     expect(() => parsePrinterFile(text, "offset.txt")).toThrow(
-      'offset.txt, line 4: "paper: coated" is not a line of a printer file; it takes profile, bleed, marks',
+      'offset.txt, line 4: "paper: coated" is not a line of a printer file; it takes profile, bleed, marks, min-resolution',
     );
   });
 
@@ -73,6 +95,25 @@ describe("parseJoboptions", () => {
       bleed: "8.50394pt",
       cropMarks: true,
     });
+  });
+
+  test("reads the least resolution of colour images, and leaves its policy to Tampon", () => {
+    const text = JOBOPTIONS.replace(
+      "/AddCropMarks true",
+      "/AddCropMarks true\n  /ColorImageMinResolution 200\n  /ColorImageMinResolutionPolicy 2",
+    );
+    expect(parseJoboptions(text, "offset.joboptions").minResolution).toBe(200);
+  });
+
+  test("gives no least resolution when the file names none, or asks for none", () => {
+    expect(parseJoboptions(JOBOPTIONS, "offset.joboptions")).not.toHaveProperty("minResolution");
+    const onlyPolicy = JOBOPTIONS.replace(
+      "/AddCropMarks true",
+      "/AddCropMarks true\n  /ColorImageMinResolutionPolicy 2",
+    );
+    expect(parseJoboptions(onlyPolicy, "offset.joboptions")).not.toHaveProperty("minResolution");
+    const zero = JOBOPTIONS.replace("/AddCropMarks true", "/ColorImageMinResolution 0");
+    expect(parseJoboptions(zero, "offset.joboptions")).not.toHaveProperty("minResolution");
   });
 
   test("leaves the crop marks out when the printer does", () => {

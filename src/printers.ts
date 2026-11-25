@@ -16,6 +16,9 @@ export type Printer = {
   // A CSS length, as `@page { bleed }` takes it: one, for every side.
   bleed: string;
   cropMarks: boolean;
+  // The least resolution, in dpi, an image may be printed at; absent when the
+  // printer gives none and Tampon's own applies.
+  minResolution?: number;
 };
 
 const EXTENSIONS = [".txt", ".joboptions"];
@@ -28,6 +31,10 @@ const CONDITION = /^[A-Za-z0-9._-]+$/;
 const LENGTH = /^\d+(\.\d+)?(mm|cm|in|pt)$/;
 
 const KEYS = ["profile", "bleed", "marks"];
+const OPTIONAL_KEYS = ["min-resolution"];
+
+// A resolution in a printer file: a whole number of dpi, `200`.
+const RESOLUTION = /^[1-9]\d*$/;
 
 export class PrinterError extends Error {}
 
@@ -74,8 +81,8 @@ export function isCmykOutputProfile(bytes: Uint8Array): boolean {
   return text(36) === "acsp" && text(12) === "prtr" && text(16) === "CMYK";
 }
 
-// One `key: value` per line, as md2web's header: every key required, any other
-// refused, nothing guessed.
+// One `key: value` per line, as md2web's header: every key required but the
+// resolution, any other refused, nothing guessed.
 export function parsePrinterFile(text: string, file: string): Printer {
   const values = new Map<string, string>();
   for (const [index, raw] of text.split("\n").entries()) {
@@ -85,9 +92,9 @@ export function parsePrinterFile(text: string, file: string): Printer {
     const colon = line.indexOf(":");
     const key = colon > 0 ? line.slice(0, colon).trim() : "";
     const value = colon > 0 ? line.slice(colon + 1).trim() : "";
-    if (!KEYS.includes(key)) {
+    if (!KEYS.includes(key) && !OPTIONAL_KEYS.includes(key)) {
       throw new PrinterError(
-        `${at}: "${line}" is not a line of a printer file; it takes ${KEYS.join(", ")}`,
+        `${at}: "${line}" is not a line of a printer file; it takes ${[...KEYS, ...OPTIONAL_KEYS].join(", ")}`,
       );
     }
     if (values.has(key)) throw new PrinterError(`${at}: "${key}" is written twice`);
@@ -112,11 +119,24 @@ export function parsePrinterFile(text: string, file: string): Printer {
   if (marks !== "crop" && marks !== "none") {
     throw new PrinterError(`${file}: marks are "crop" or "none", not "${marks}"`);
   }
-  return { profile, bleed, cropMarks: marks === "crop" };
+  const resolution = values.get("min-resolution");
+  if (resolution !== undefined && !RESOLUTION.test(resolution)) {
+    throw new PrinterError(
+      `${file}: the min-resolution "${resolution}" is not a whole number of dpi, such as 200`,
+    );
+  }
+  return {
+    profile,
+    bleed,
+    cropMarks: marks === "crop",
+    ...(resolution !== undefined && { minResolution: Number(resolution) }),
+  };
 }
 
 // A .joboptions is a PostScript dictionary of `/Key value` pairs. Only the
-// three entries print needs are read; the rest of the file is the printer's.
+// entries print needs are read, the least resolution when there is one; the
+// rest of the file is the printer's, its policy for an image under that
+// resolution included, which Tampon decides itself.
 export function parseJoboptions(text: string, file: string): Printer {
   // `/PDFXOutputConditionIdentifier (FOGRA39)`: the condition, in parentheses.
   const condition = /\/PDFXOutputConditionIdentifier\s*\(([^)]*)\)/.exec(text)?.[1]?.trim();
@@ -130,6 +150,13 @@ export function parseJoboptions(text: string, file: string): Printer {
   }
   // `/AddCropMarks true`
   const cropMarks = /\/AddCropMarks\s+true\b/.test(text);
+  // `/ColorImageMinResolution 150`, in dpi. A zero asks for nothing.
+  const resolution = Number(/\/ColorImageMinResolution\s+(\d+(?:\.\d+)?)/.exec(text)?.[1]);
   // CSS takes one bleed: the widest side's covers them all.
-  return { profile: condition, bleed: `${Math.max(...offsets)}pt`, cropMarks };
+  return {
+    profile: condition,
+    bleed: `${Math.max(...offsets)}pt`,
+    cropMarks,
+    ...(resolution > 0 && { minResolution: resolution }),
+  };
 }

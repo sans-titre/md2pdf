@@ -7,6 +7,7 @@ import { BASE, TEMPLATES_DIR } from "./config";
 import { type CheckedImage, checkImage, SVG_TYPE } from "./images";
 import type { Printer } from "./printers";
 import { noting, type Refusal, say, together } from "./refusals";
+import type { ImageUse } from "./resolution";
 import type { Composition } from "./routes";
 import { NOTHING_STYLED, type Styled, styledBy } from "./styled";
 import {
@@ -107,6 +108,9 @@ type Reading = {
   images: Map<string, CheckedImage>;
   inverted: Map<string, CheckedImage>;
   inverting: boolean;
+  // Each image of the text, in the order it is written: what its resolution
+  // is told by, once the printer has laid the pages out.
+  uses: ImageUse[];
 };
 
 function escapeHtml(text: string): string {
@@ -120,14 +124,17 @@ function escapeHtml(text: string): string {
 // The address the printer fetches an image at: the server's, under the token
 // of the composition, where only the images checked here are answered. A
 // drawing in a box the template inverts is fetched inverted; a picture (PNG,
-// JPEG) is a photograph's, never turned.
-function imageAddress(image: Image, reading: Reading): string {
+// JPEG) is a photograph's, never turned. `use` is the image's number among
+// the text's, which the printed page carries back.
+function imageAddress(image: Image, reading: Reading): { address: string; use: number } {
   const { alt, src, srcRaw } = image;
-  const found = checkImage(src, reading.folder, reading.where(`![${alt}](${srcRaw})`));
+  const where = reading.where(`![${alt}](${srcRaw})`);
+  const found = checkImage(src, reading.folder, where);
   const inverted = reading.inverting && found.type === SVG_TYPE;
   (inverted ? reading.inverted : reading.images).set(found.relative, found);
   const path = found.relative.split("/").map(encodeURIComponent).join("/");
-  return `${BASE}/${inverted ? "inverted" : "files"}/${reading.token}/${path}`;
+  const address = `${BASE}/${inverted ? "inverted" : "files"}/${reading.token}/${path}`;
+  return { address, use: reading.uses.push({ src, where }) - 1 };
 }
 
 // An image alone on its line: an img with its alt, in a paragraph, or in a
@@ -142,8 +149,10 @@ function imageHtml(image: Image, reading: Reading): string {
       modifiers(mods, reading.declaration, reading.where(written), "image"),
     );
   }
-  const src = noting(reading.noted, () => imageAddress(image, reading)) ?? "";
-  const picture = `<img src="${escapeHtml(src)}" alt="${escapeHtml(plain(alt, reading))}">`;
+  const placed = noting(reading.noted, () => imageAddress(image, reading));
+  const src = escapeHtml(placed?.address ?? "");
+  const use = placed ? ` data-use="${placed.use}"` : "";
+  const picture = `<img src="${src}" alt="${escapeHtml(plain(alt, reading))}"${use}>`;
   const shown = href ? `<a href="${escapeHtml(href)}">${picture}</a>` : picture;
   return caption
     ? `<figure>${shown}<figcaption>${caption}</figcaption></figure>`
@@ -221,7 +230,7 @@ function readBody(
   noted: Refusal[],
   boxes: Boxes,
   taken: Taken,
-): Pick<Composition, "images" | "inverted"> & { html: string } {
+): Pick<Composition, "images" | "inverted"> & { html: string; uses: ImageUse[] } {
   const reading: Reading = {
     ...taken,
     declaration: boxes.declaration,
@@ -236,11 +245,17 @@ function readBody(
     images: new Map(),
     inverted: new Map(),
     inverting: false,
+    uses: [],
   };
   const blocks: Block[] = read(body, reading);
   reading.outline = headingsOf(blocks);
   const html = blocks.map((block) => blockHtml(block, reading));
-  return { html: html.join("\n"), images: reading.images, inverted: reading.inverted };
+  return {
+    html: html.join("\n"),
+    images: reading.images,
+    inverted: reading.inverted,
+    uses: reading.uses,
+  };
 }
 
 // What a printer asks, over the template: its CMYK profile for the colours
@@ -329,8 +344,14 @@ export function renderPage(
 }
 
 // A file composed: the template it names, its text as written (for a check
-// that gives lines), and the page with the images it holds.
-export type Rendered = { template: string; source: string; composition: Composition };
+// that gives lines), the page with the images it holds, and where the text
+// writes each of them.
+export type Rendered = {
+  template: string;
+  source: string;
+  composition: Composition;
+  uses: ImageUse[];
+};
 
 // A `.md` file read whole: its header against the template it names, its body,
 // and the images beside it, which the printer will fetch under `token`.
@@ -348,7 +369,7 @@ export function renderFile(
   const folder = dirname(resolve(path));
   const boxes = template === undefined ? NO_BOXES : readBoxes(template, dir);
   const taken = template === undefined ? NOTHING_TAKEN : takenBy(styledBy(template, dir));
-  const { html, images, inverted } = readBody(
+  const { html, images, inverted, uses } = readBody(
     body,
     { file: path, text: source },
     folder,
@@ -368,5 +389,6 @@ export function renderFile(
       images,
       inverted,
     },
+    uses,
   };
 }

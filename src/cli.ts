@@ -21,7 +21,7 @@ import { isImageName } from "./images";
 import { systemLanguage } from "./language";
 import { LOG_FILE, log, logToFileOnly } from "./log";
 import { listPrinters, type Printer, PrinterError, readPrinter } from "./printers";
-import { Refusal, say } from "./refusals";
+import { Refusal, say, type Told } from "./refusals";
 import { answerFetch, routeOf } from "./routes";
 import { TemplateError } from "./template";
 import { onSaves, QUIET_MS } from "./watch";
@@ -89,18 +89,21 @@ export function wrongUseOutcome(wrong: Wrong, argument: string): Outcome {
   return { out: [], err: [say(wrong, { argument }), say("usage")], status: 2 };
 }
 
-export function doneOutcome(pdf: string, json: boolean): Outcome {
-  const out = json
-    ? [
-        line({
-          type: "done",
-          id: "pdf-ready",
-          values: { file: pdf },
-          text: say("pdf-ready", { file: pdf }),
-        }),
-      ]
-    : [pdf];
-  return { out, err: [], status: 0 };
+// The PDF made, and what it is warned about: each warning a sentence on stderr,
+// or a `warning` line before the `done` one. The exit status stays 0.
+export function doneOutcome(pdf: string, json: boolean, warnings: Told[] = []): Outcome {
+  if (!json) return { out: [pdf], err: warnings.map((told) => told.text), status: 0 };
+  const done = line({
+    type: "done",
+    id: "pdf-ready",
+    values: { file: pdf },
+    text: say("pdf-ready", { file: pdf }),
+  });
+  return {
+    out: [...warnings.map((told) => line({ type: "warning", ...told })), done],
+    err: [],
+    status: 0,
+  };
 }
 
 // The file itself is not there, not the printer (whose own ENOENT names the
@@ -170,8 +173,8 @@ async function compose({ file, json, printer: printerName }: Job, port: number):
   const pdf = pdfPathOf(file);
   try {
     const printer = printerName === undefined ? null : printerNamed(printerName);
-    await composeFile(file, pdf, port, printer);
-    return doneOutcome(pdf, json);
+    const warnings = await composeFile(file, pdf, port, printer);
+    return doneOutcome(pdf, json, warnings);
   } catch (error) {
     // What the text, the template, the door and the printer's file refuse is
     // told, not a failure of the command: only the rest is for the log.

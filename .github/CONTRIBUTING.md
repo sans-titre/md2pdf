@@ -129,6 +129,13 @@ there. A file refused, with an unknown key in its header and an image that is
 missing, gets its sentences on stderr and status 1, or one `--json` line each and
 nothing else on stdout. The temporary folder is removed after.
 
+A photo too coarse for its size is composed with a copy of the report that shows
+a photo as wide as its column, in a user space of the command's own, and read as
+a person reads it: told at its line, a warning for the screen with the PDF made
+(and the dpi poppler reads in it), a refusal for a printer with the PDF before
+it left in place, a printer's own threshold winning. `--printer` is tried the
+same way, and `--watch` with a printer composes again when its file is written.
+
 The `booklet` starter is composed the same way, beside its images, and read as a
 person reads a booklet: no running head on the cover, each heading of the
 contents with the page it is on, a figure's caption, a note called in a box at
@@ -162,7 +169,7 @@ part. It runs through Bun in Docker, the folder of each file mounted read only.
 | Path | Contents |
 |---|---|
 | `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, what their stylesheets style (`styled.ts`), images and the drawings a box inverts (`drawings.ts`), rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
-| `printing/` | `print_pdf.py`, WeasyPrint run with the protocols it may fetch read as URL schemes |
+| `printing/` | `print_pdf.py`, WeasyPrint run with the protocols it may fetch read as URL schemes, and the size each image is printed at measured |
 | `reader/` | md2web's reader, a git subtree: never edited here |
 | `messages/` | Tampon's words and sentences for what the reader refuses and what the command says, one file per language |
 | `ui/` | Web interface (plain HTML and JavaScript, no build step) |

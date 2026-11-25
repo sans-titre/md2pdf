@@ -10,4 +10,7 @@ import { MESSAGES_DIR } from "./config";
 
 useMessages(MESSAGES_DIR);
 
+// One thing told, as data: its id, where, its values and its sentence.
+export type Told = Refusal["told"][number];
+
 export { noting, Refusal, refuse, say, together };

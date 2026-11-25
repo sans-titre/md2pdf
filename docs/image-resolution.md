@@ -17,7 +17,10 @@ walks each page's boxes, and for every replaced box whose element is an `img`
 with a raster image (PNG, JPEG) writes down:
 
 - the image's address, as the page names it (the served path, which holds
-  the image's path from the text's folder);
+  the image's path from the text's folder), and the number Tampon gave this
+  use of it in the page (`data-use`, in the order the text writes its images),
+  which ties each measure to its line: an image used twice is two uses, each
+  told at the line it is written on, never guessed from the address;
 - its size in pixels, as the file has it;
 - the size of its box on the page, in CSS pixels (96 to the inch).
 

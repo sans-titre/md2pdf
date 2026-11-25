@@ -441,25 +441,46 @@ describe("renderFile, the header's values on the page", () => {
 describe("renderFile, the images", () => {
   test("writes an image alone on its line as an img in a paragraph, its src the server's address", () => {
     expect(fileBody("![A & B](a.png)")).toContain(
-      '<p><img src="/sans-titre.art/tampon/files/token/a.png" alt="A &amp; B"></p>',
+      '<p><img src="/sans-titre.art/tampon/files/token/a.png" alt="A &amp; B" data-use="0"></p>',
     );
   });
 
   test("writes an image with a caption as a figure, its caption shown as the client wrote it", () => {
     expect(fileBody('![A boat](a.png "Figure 1 : A *short* caption")')).toContain(
-      '<figure><img src="/sans-titre.art/tampon/files/token/a.png" alt="A boat">' +
+      '<figure><img src="/sans-titre.art/tampon/files/token/a.png" alt="A boat" data-use="0">' +
         "<figcaption>Figure 1 : A <em>short</em> caption</figcaption></figure>",
     );
   });
 
   test("writes an image in a link inside that link, in its figure when it has a caption", () => {
     expect(fileBody("[![Logo](images/b.png)](https://example.org)")).toContain(
-      '<p><a href="https://example.org"><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="Logo"></a></p>',
+      '<p><a href="https://example.org"><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="Logo" data-use="0"></a></p>',
     );
     expect(fileBody('[![Logo](images/b.png "The logo")](https://example.org)')).toContain(
-      '<figure><a href="https://example.org"><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="Logo"></a>' +
+      '<figure><a href="https://example.org"><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="Logo" data-use="0"></a>' +
         "<figcaption>The logo</figcaption></figure>",
     );
+  });
+
+  test("numbers each use of an image in the order of the text, and says where it is written", () => {
+    const path = fileWith(
+      `${HEADER}\n![Big](a.png)\n\n![Small](images/b.png)\n\n![Big again](a.png)\n`,
+    );
+    const { composition, uses } = renderFile(path, "token");
+    expect(
+      [...composition.html.matchAll(/alt="([^"]*)" data-use="(\d+)"/g)].map((m) => m.slice(1)),
+    ).toEqual([
+      ["Big", "0"],
+      ["Small", "1"],
+      ["Big again", "2"],
+    ]);
+    expect(uses.map((use) => use.src)).toEqual(["a.png", "images/b.png", "a.png"]);
+    expect(uses.map((use) => use.where.at)).toEqual([
+      "![Big](a.png)",
+      "![Small](images/b.png)",
+      "![Big again](a.png)",
+    ]);
+    expect(uses[0].where.file).toBe(path);
   });
 
   test("addresses a name with a space as the server decodes it", () => {
@@ -554,16 +575,16 @@ describe("renderFile, the boxes", () => {
     );
     const { composition } = renderFile(path, "token", null, BOXED_TEMPLATES);
     expect(composition.html).toContain(
-      `<img src="/sans-titre.art/tampon/files/token/images/c.svg" alt="Day">`,
+      `<img src="/sans-titre.art/tampon/files/token/images/c.svg" alt="Day" data-use="0">`,
     );
     expect(composition.html).toContain(
-      `<img src="/sans-titre.art/tampon/inverted/token/images/c.svg" alt="Night">`,
+      `<img src="/sans-titre.art/tampon/inverted/token/images/c.svg" alt="Night" data-use="1">`,
     );
     expect(composition.html).toContain(
-      `<img src="/sans-titre.art/tampon/files/token/images/b.png" alt="A boat">`,
+      `<img src="/sans-titre.art/tampon/files/token/images/b.png" alt="A boat" data-use="2">`,
     );
     expect(composition.html).toContain(
-      `<img src="/sans-titre.art/tampon/files/token/images/c.svg" alt="Note">`,
+      `<img src="/sans-titre.art/tampon/files/token/images/c.svg" alt="Note" data-use="3">`,
     );
     expect([...composition.images.keys()].sort()).toEqual(["images/b.png", "images/c.svg"]);
     expect([...composition.inverted.keys()]).toEqual(["images/c.svg"]);
@@ -575,7 +596,7 @@ describe("renderFile, the boxes", () => {
     );
     const { composition } = renderFile(path, "token", null, BOXED_TEMPLATES);
     expect(composition.html).toContain(
-      '<div class="note">\n<figure><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="A boat">',
+      '<div class="note">\n<figure><img src="/sans-titre.art/tampon/files/token/images/b.png" alt="A boat" data-use="0">',
     );
     expect([...composition.images.keys()]).toEqual(["images/b.png"]);
   });

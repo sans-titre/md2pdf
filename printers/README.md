@@ -8,12 +8,13 @@ the file's name without its extension.
 
 ## A printer file
 
-`<name>.txt`, one `key: value` per line, every key required:
+`<name>.txt`, one `key: value` per line, every key required but the last:
 
 ```
 profile: FOGRA39
 bleed: 3mm
 marks: none
+min-resolution: 200
 ```
 
 - `profile`: the printing condition the printer gives, which names its colour
@@ -22,14 +23,20 @@ marks: none
   printer trims: `3mm`, `0.125in`.
 - `marks`: `crop` to draw crop marks in the bleed, `none` when the printer adds
   its own.
+- `min-resolution`: the least resolution, in dpi, a photo may be printed at, a
+  whole number. A photo under it is refused, at its line, before a blurred page
+  comes out. Left out, it is 150, which Tampon also warns of in a PDF for the
+  screen.
 
 `sample.txt` is one to copy.
 
 ## A printer's own file
 
 A printer may send a `.joboptions` file, made for Adobe InDesign. Put it here
-as it is: Tampon reads the printing condition, the bleed and the crop marks
-from it.
+as it is: Tampon reads the printing condition, the bleed, the crop marks and the
+least resolution of colour images (`/ColorImageMinResolution`) from it. What the
+printer wants done with an image under it (`/ColorImageMinResolutionPolicy`) is
+not read: Tampon refuses it.
 
 ## Colour profiles
 

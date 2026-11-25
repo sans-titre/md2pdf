@@ -17,7 +17,9 @@ import { BASE, OUTPUT_DIR, TEMPLATES_DIR } from "./config";
 import { log } from "./log";
 import { printToPdf } from "./printer";
 import type { Printer } from "./printers";
+import { type Told, together } from "./refusals";
 import { type Metadata, renderFile, renderPage } from "./renderer";
+import { DEFAULT_MIN_RESOLUTION, type Measured, tooCoarse } from "./resolution";
 import { type Composition, hold, release } from "./routes";
 
 export function slugify(text: string): string {
@@ -82,6 +84,9 @@ export async function compose(
 // on `port` (the interface's, or one the command starts for the time of the
 // print). The PDF is written aside and moved in place, so a failure leaves the
 // PDF that was there untouched. The folder of `pdfPath` must exist.
+// Returns what the PDF made is warned about: each image printed under the
+// resolution a sharp print needs, told at its line. For a printer that is a
+// refusal instead, and the PDF is not moved in place.
 // Throws what a header and a body refused, all at once, as one Refusal; a
 // TemplateError for a template that is wrong; a DoorError for a character a
 // printer's PDF cannot have; an Error when the print fails; and the system's
@@ -91,16 +96,21 @@ export async function composeFile(
   pdfPath: string,
   port: number,
   printer: Printer | null = null,
-): Promise<void> {
+): Promise<Told[]> {
   const token = randomUUID();
-  const { template, source, composition } = renderFile(markdownPath, token, printer);
+  const { template, source, composition, uses } = renderFile(markdownPath, token, printer);
   checkDoor(template, printer, source);
 
   const aside = mkdtempSync(join(dirname(pdfPath), ".tampon-"));
   try {
     const written = join(aside, basename(pdfPath));
-    await printPage(composition, written, port, printer, token);
+    const measures = join(aside, "images.json");
+    await printPage(composition, written, port, printer, token, measures);
+    const measured: Measured[] = JSON.parse(readFileSync(measures, "utf-8"));
+    const coarse = tooCoarse(measured, uses, printer?.minResolution ?? DEFAULT_MIN_RESOLUTION);
+    if (printer && coarse.length) throw together(coarse);
     renameSync(written, pdfPath);
+    return coarse.flatMap((refusal) => refusal.told);
   } finally {
     rmSync(aside, { recursive: true, force: true });
   }
@@ -108,6 +118,7 @@ export async function composeFile(
 
 // A template's PDF for its designer, printed from its starter composed as a
 // file, and kept nowhere. Returns undefined when the template has no starter.
+// What the PDF is warned about is for the log.
 export async function preview(
   template: string,
   port: number,
@@ -117,7 +128,7 @@ export async function preview(
   const dir = mkdtempSync(join(tmpdir(), "tampon-preview-"));
   try {
     const path = join(dir, "preview.pdf");
-    await composeFile(starter, path, port);
+    for (const warning of await composeFile(starter, path, port)) log.error(warning.text);
     return new Uint8Array(readFileSync(path));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -132,11 +143,12 @@ async function printPage(
   port: number,
   printer: Printer | null,
   token = randomUUID(),
+  measuresPath?: string,
 ): Promise<void> {
   hold(token, composition);
   try {
     const variant = printer ? "pdf/x-4" : "pdf/ua-1";
-    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path, variant);
+    await printToPdf(`http://127.0.0.1:${port}${BASE}/print/${token}`, path, variant, measuresPath);
   } finally {
     release(token);
   }

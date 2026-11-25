@@ -92,7 +92,8 @@ It tells you, in your system's language:
 | It ends | What it says | Exit status |
 |---|---|---|
 | done | the PDF's path, on stdout | 0 |
-| your text is refused | every refusal on stderr, one per line, with its line | 1 |
+| done, a photo too coarse | the PDF's path, on stdout, and on stderr the photo's line | 0 |
+| your text is refused, or a photo is too coarse for a printer | every refusal on stderr, one per line, with its line | 1 |
 | a template has a fault | the sentence for its designer, on stderr | 1 |
 | the printer is not there, or its file is wrong | a sentence on stderr | 1 |
 | the file is not there, or the print fails | a sentence on stderr, and the log has more | 1 |
@@ -100,9 +101,20 @@ It tells you, in your system's language:
 
 `md2pdf memo.md --json` tells the same as data, for an interface to read: one
 JSON object per line on stdout, as md2web's `--json` does. Each refusal is a
-`refusal` line (`id`, `file`, `line`, `values`, `text`), and a PDF made ends on
-a `done` line whose `values.file` is its path. Nothing else is on stdout. The
-lines carry `"format": 0`, which promises nothing yet.
+`refusal` line (`id`, `file`, `line`, `values`, `text`), each warning a
+`warning` line of the same shape, and a PDF made ends on a `done` line whose
+`values.file` is its path. Nothing else is on stdout. The lines carry
+`"format": 0`, which promises nothing yet.
+
+A photo is told when it is printed too coarse for its size, at its line: you
+give a larger file, or show it smaller. The size it is printed at is the one
+the template gives it on the page, so a photo is measured once the pages are
+laid out. Under 150 dpi, the PDF for the screen (which is also the one printed
+at home) is made and the photo warned of; the PDF for a printer is refused,
+and the one before it stays. A printer may ask for more or for less, in its
+file ([printers/README.md](printers/README.md)), and its word wins. The line
+is a `warning` or a `refusal` with the id `image-resolution` and the values
+`src`, `dpi` and `threshold`. The interface writes it to its log.
 
 `md2pdf --watch memo.md` is the preview while you write: it makes the PDF,
 then makes it again each time you save the text, one of its images, its
@@ -175,7 +187,9 @@ flowchart LR
   Only the images checked for that page are answered, never a path of the disk.
   WeasyPrint runs through `printing/print_pdf.py`, which lets it fetch over
   HTTP and take the `data:` pictures a drawing carries inside itself, and
-  nothing else: WeasyPrint's own option refuses every `data:`.
+  nothing else: WeasyPrint's own option refuses every `data:`. It also
+  writes, from the one layout the PDF is made from, the pixels and the printed
+  size of each photo, which `resolution.ts` compares with the threshold.
 - `cli.ts` is the command: it serves those routes on a port the system picks for
   the time of a print, composes the file beside itself, and tells a refusal as
   sentences or as `--json` lines. Its own sentences are in `messages/`.
@@ -194,7 +208,7 @@ own.
 | `TAMPON_LOG_DIR` | `~/.local/state/tampon` | Where `tampon.log` is written, by the server and by `md2pdf` |
 | `TAMPON_RENDER_TIMEOUT` | `60000` | Printing timeout, in milliseconds |
 | `TAMPON_NO_BROWSER` | unset | Do not open a browser on startup |
-| `TAMPON_WEASYPRINT` | `weasyprint` | WeasyPrint command |
+| `TAMPON_WEASYPRINT` | `weasyprint` | Print command, which takes the arguments of `printing/print_pdf.py`, as the package and the development image set it |
 | `LC_ALL`, `LC_MESSAGES`, `LANG` | unset | Language of the messages about your text: the first one set, cut to its language (`fr_FR.UTF-8` is French). English when none is set. |
 
 ## Contributing

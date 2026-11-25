@@ -170,6 +170,31 @@ describe("what the command says", () => {
     expect([err, status]).toEqual([[], 0]);
   });
 
+  const warning = {
+    id: "image-resolution",
+    file: "notes.md",
+    line: 8,
+    values: { src: "images/boat.png", dpi: 40, threshold: 150 },
+    text: "notes.md, line 8: the image images/boat.png has only 40 dpi",
+  };
+
+  test("done with a warning is the PDF's path on stdout and the sentence on stderr, status 0", () => {
+    expect(doneOutcome("memo/notes.pdf", false, [warning])).toEqual({
+      out: ["memo/notes.pdf"],
+      err: [warning.text],
+      status: 0,
+    });
+  });
+
+  test("done with a warning and --json is its line before the done line, nothing on stderr", () => {
+    const { out, err, status } = doneOutcome("memo/notes.pdf", true, [warning]);
+    expect(out.map((line) => JSON.parse(line))).toEqual([
+      { format: 0, type: "warning", ...warning },
+      expect.objectContaining({ format: 0, type: "done", id: "pdf-ready" }),
+    ]);
+    expect([err, status]).toEqual([[], 0]);
+  });
+
   test("a refusal is its sentences on stderr, one per line", () => {
     expect(failedOutcome(refusal, "notes.md", false)).toEqual({
       out: [],

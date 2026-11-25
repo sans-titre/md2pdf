@@ -16,13 +16,31 @@ const JOB_TIMEOUT = (() => {
 // PDF/X-4, in the printer's profile.
 export type Variant = "pdf/ua-1" | "pdf/x-4";
 
-export async function printToPdf(url: string, pdfPath: string, variant: Variant): Promise<void> {
+// With `imagesPath`, the command also writes there the size each image is
+// printed at (printing/print_pdf.py), measured from the one layout the PDF is
+// made from.
+export async function printToPdf(
+  url: string,
+  pdfPath: string,
+  variant: Variant,
+  imagesPath?: string,
+): Promise<void> {
   // The page, its stylesheets and its profile come over HTTP: a file:// in a
   // text would put a file of the disk into the PDF. A data: address carries
   // its own bytes and reads nothing of the disk: a drawing (an SVG) may hold
   // its pictures that way.
+  const measuring = imagesPath === undefined ? [] : ["--images", imagesPath];
   const weasyprint = Bun.spawn(
-    [WEASYPRINT, "--allowed-protocols", "http,https,data", "--pdf-variant", variant, url, pdfPath],
+    [
+      WEASYPRINT,
+      "--allowed-protocols",
+      "http,https,data",
+      "--pdf-variant",
+      variant,
+      ...measuring,
+      url,
+      pdfPath,
+    ],
     {
       stdout: "ignore",
       stderr: "pipe",

@@ -154,7 +154,9 @@ md2pdf() { in_app bun run src/cli.ts "$@"; }
 cp -r examples/field-notes/. "$md2pdf_dir/"
 printf 'the old PDF' > "$md2pdf_dir/field-notes.pdf"
 
-done_line=$(md2pdf "$md2pdf_dir/field-notes.md")
+# The example's PNG is shown at its own size, 96 dpi: its warning is on stderr,
+# and told on purpose by the test of the coarse photo below.
+done_line=$(md2pdf "$md2pdf_dir/field-notes.md" 2> /dev/null)
 [ "$done_line" = "$md2pdf_dir/field-notes.pdf" ] || fail "md2pdf does not say where the PDF is: $done_line"
 [ "$(head -c 5 "$md2pdf_dir/field-notes.pdf")" = "%PDF-" ] || fail "md2pdf does not replace the PDF beside the file"
 [ "$(ls -A "$md2pdf_dir" | sort | tr '\n' ' ')" = "field-notes.md field-notes.pdf images " ] \
@@ -271,8 +273,8 @@ md2pdf > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
 [ "$status" = 2 ] || fail "md2pdf with no file exits $status, not 2"
 [ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf with no file writes on stdout"
 grep -q '^Usage: md2pdf <file.md> \[--printer <name>\] \[--json\] \[--watch\]$' "$md2pdf_dir/stderr" || fail "md2pdf with no file does not say its usage"
-md2pdf "$md2pdf_dir/field-notes.md" --json | jq -e --arg file "$md2pdf_dir/field-notes.pdf" '
-  .format == 0 and .type == "done" and .id == "pdf-ready" and .values.file == $file and (.text | contains($file))' > /dev/null \
+md2pdf "$md2pdf_dir/field-notes.md" --json 2> /dev/null | jq -e --arg file "$md2pdf_dir/field-notes.pdf" '
+  select(.type == "done") | .format == 0 and .id == "pdf-ready" and .values.file == $file and (.text | contains($file))' > /dev/null \
   || fail "md2pdf --json does not end on its done line"
 echo "✓ md2pdf tells its usage with status 2, and ends on a done line with --json"
 
@@ -348,6 +350,114 @@ check_printer_pdf "${md2pdf_dir#output/}/memo.pdf"
 in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
 eventually watch_ended || fail "md2pdf --watch for a printer does not end on Ctrl+C"
 echo "✓ md2pdf --watch for a printer composes again when the printer's file is written"
+rm -rf "$md2pdf_dir"
+
+# A photo too coarse for the size it is printed at is told at its line, before
+# a blurred page comes out of a printer. The templates leave an image its size,
+# so the text is composed with a copy of the report that shows a photo as wide
+# as its column, in a user space of the command's own, as a client's template
+# would be. The coarse photo has 240 pixels over 6.7 inches, the sharp one ten
+# times more.
+md2pdf_dir=$(mktemp -d output/md2pdf-XXXXXX)
+chmod 755 "$md2pdf_dir"
+space="$md2pdf_dir/space"
+space_md2pdf() { in_app env TAMPON_USER_SPACE=1 TAMPON_OUTPUT_DIR="/app/$space" bun run src/cli.ts "$@"; }
+space_md2pdf > /dev/null 2>&1 || true
+cp -r "$space/templates/report" "$space/templates/wide"
+mv "$space/templates/wide/report.css" "$space/templates/wide/wide.css"
+rm "$space/templates/wide/report.md"
+printf '\nimg { width: 100%%; }\n' >> "$space/templates/wide/wide.css"
+in_app /opt/weasyprint/bin/python3 -c '
+import sys
+from PIL import Image
+for name, size in (("coarse.png", (240, 150)), ("sharp.png", (2400, 1500))):
+    Image.new("RGB", size, (200, 80, 40)).save(f"{sys.argv[1]}/{name}")' "$md2pdf_dir"
+cat > "$md2pdf_dir/memo.md" <<'MARKDOWN'
+---
+template: wide
+title: A memo
+date: June 2026
+author: Jane Doe
+---
+
+# A memo
+
+A line before.
+
+![A coarse photo](coarse.png)
+
+![A sharp photo](sharp.png)
+MARKDOWN
+memo="$md2pdf_dir/memo.md"
+told_line="$memo, line 12: the image coarse.png has only [0-9]* dpi at the size it is printed, under the 150 dpi"
+
+# For the screen: a warning at the image's line, the PDF made, status 0. The dpi
+# told is what poppler reads from the PDF.
+status=0
+space_md2pdf "$memo" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 0 ] || fail "md2pdf exits $status for a coarse photo on the screen, not 0"
+[ "$(cat "$md2pdf_dir/stdout")" = "$md2pdf_dir/memo.pdf" ] || fail "md2pdf does not say where the PDF is for a coarse photo"
+[ "$(wc -l < "$md2pdf_dir/stderr")" = 1 ] || fail "md2pdf does not warn of the coarse photo alone: $(cat "$md2pdf_dir/stderr")"
+grep -q "^$told_line" "$md2pdf_dir/stderr" || fail "md2pdf does not warn of the coarse photo at its line: $(cat "$md2pdf_dir/stderr")"
+[ "$(head -c 5 "$md2pdf_dir/memo.pdf")" = "%PDF-" ] || fail "md2pdf makes no PDF for a coarse photo on the screen"
+dpi=$(sed 's/.* has only \([0-9]*\) dpi.*/\1/' "$md2pdf_dir/stderr")
+in_app pdfimages -list "/app/$md2pdf_dir/memo.pdf" | awk -v dpi="$dpi" '$4 == 240 { found = 1; ok = ($13 - dpi <= 1 && dpi - $13 <= 1) } END { exit !(found && ok) }' \
+  || fail "md2pdf tells $dpi dpi for the coarse photo, which is not what poppler reads in its PDF"
+space_md2pdf "$memo" --json > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || fail "md2pdf --json exits non-zero for a coarse photo on the screen"
+[ ! -s "$md2pdf_dir/stderr" ] || fail "md2pdf --json writes on stderr for a coarse photo"
+jq -s -e --arg file "$memo" '
+  length == 2
+  and (.[0] | .format == 0 and .type == "warning" and .id == "image-resolution" and .file == $file and .line == 12
+       and .values.src == "coarse.png" and .values.threshold == 150 and .values.dpi < 150 and (.text | startswith($file + ", line 12: ")))
+  and (.[1] | .type == "done" and .id == "pdf-ready")' "$md2pdf_dir/stdout" > /dev/null \
+  || fail "md2pdf --json does not tell the coarse photo as a warning line, then its done line"
+in_app env TAMPON_USER_SPACE=1 TAMPON_OUTPUT_DIR="/app/$space" LANG=fr_FR.UTF-8 bun run src/cli.ts "$memo" 2>&1 > /dev/null \
+  | grep -q "l'image coarse.png n'a que $dpi ppp" || fail "md2pdf does not warn of the coarse photo in the system's language"
+echo "✓ md2pdf warns of a photo too coarse for its size at its line, makes the PDF, status 0, as a sentence or a warning line"
+
+# For a printer: a refusal at the same line, status 1, and the PDF that was
+# there stays. A printer that asks for less takes the photo.
+printf 'the old PDF' > "$md2pdf_dir/memo.pdf"
+status=0
+space_md2pdf --printer sample "$memo" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf exits $status for a coarse photo for a printer, not 1"
+[ ! -s "$md2pdf_dir/stdout" ] || fail "md2pdf writes on stdout for a coarse photo for a printer"
+[ "$(wc -l < "$md2pdf_dir/stderr")" = 1 ] && grep -q "^$told_line" "$md2pdf_dir/stderr" \
+  || fail "md2pdf does not refuse the coarse photo at its line: $(cat "$md2pdf_dir/stderr")"
+[ "$(cat "$md2pdf_dir/memo.pdf")" = "the old PDF" ] || fail "md2pdf replaced the PDF for a photo a printer refuses"
+[ "$(ls -A "$md2pdf_dir" | grep -c '^\.tampon-')" = 0 ] || fail "md2pdf left its working folder beside the file"
+status=0
+space_md2pdf --printer sample "$memo" --json > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf --json exits $status for a coarse photo for a printer, not 1"
+[ ! -s "$md2pdf_dir/stderr" ] || fail "md2pdf --json writes on stderr for a coarse photo for a printer"
+jq -s -e --arg file "$memo" '
+  length == 1 and (.[0] | .format == 0 and .type == "refusal" and .id == "image-resolution" and .file == $file and .line == 12
+                          and .values.src == "coarse.png" and .values.threshold == 150)' "$md2pdf_dir/stdout" > /dev/null \
+  || fail "md2pdf --json does not tell the coarse photo as a refusal line"
+printf 'profile: FOGRA39\nbleed: 3mm\nmarks: none\nmin-resolution: 30\n' > "$space/printers/lenient.txt"
+printf 'profile: FOGRA39\nbleed: 3mm\nmarks: none\nmin-resolution: 400\n' > "$space/printers/strict.txt"
+space_md2pdf --printer lenient "$memo" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || fail "a printer that asks for 30 dpi refuses a photo at $dpi"
+[ ! -s "$md2pdf_dir/stderr" ] || fail "a printer that asks for 30 dpi warns of a photo at $dpi: $(cat "$md2pdf_dir/stderr")"
+[ "$(head -c 5 "$md2pdf_dir/memo.pdf")" = "%PDF-" ] || fail "md2pdf makes no PDF for a printer that takes the photo"
+status=0
+space_md2pdf --printer strict "$memo" 2> "$md2pdf_dir/stderr" > /dev/null || status=$?
+[ "$status" = 1 ] || fail "md2pdf exits $status for photos under the 400 dpi a printer asks, not 1"
+grep -q "line 12: the image coarse.png has only $dpi dpi at the size it is printed, under the 400 dpi" "$md2pdf_dir/stderr" \
+  && grep -q "line 14: the image sharp.png has only 36[0-9] dpi at the size it is printed, under the 400 dpi" "$md2pdf_dir/stderr" \
+  || fail "md2pdf does not refuse each photo under the printer's 400 dpi at its line: $(cat "$md2pdf_dir/stderr")"
+echo "✓ md2pdf refuses a photo too coarse for a printer at its line and keeps the PDF before; the printer's own threshold wins"
+
+# --watch tells it at each round.
+watch_out="$md2pdf_dir/watch.out"
+docker exec -d tampon-dev sh -c 'echo $$ > "$1/watch.pid"; exec env TAMPON_USER_SPACE=1 TAMPON_OUTPUT_DIR="$2" bun run src/cli.ts --watch "$3" > "$1/watch.out" 2>&1' \
+  sh "$md2pdf_dir" "/app/$space" "$memo"
+warnings_told() { [ "$(grep -c "^$told_line" "$watch_out")" -ge "$1" ]; }
+eventually warnings_told 1 || fail "md2pdf --watch does not warn of the coarse photo at its first round"
+printf '\nA line saved while watched.\n' >> "$memo"
+eventually warnings_told 2 || fail "md2pdf --watch does not warn of the coarse photo again at the next round"
+in_app sh -c 'kill -INT "$(cat "$1/watch.pid")"' sh "$md2pdf_dir"
+eventually watch_ended || fail "md2pdf --watch does not end on Ctrl+C"
+echo "✓ md2pdf --watch warns of the coarse photo at each round"
 rm -rf "$md2pdf_dir"
 
 # The booklet: its starter composed as a person would, then read as one reads

@@ -95,6 +95,12 @@ the printer's CMYK, and is made from a file, in one `md2pdf` command.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
 - `figure` and `figcaption` styled in the report and letter templates.
+- The templates leave a photo its own size, 96 dpi, which the resolution check
+  warns of (the starters' PNG, in the report and the booklet, too): a template
+  that sizes a photo to its column gives it the resolution of its file.
+- A photo cropped by `object-fit` is measured by its box, not by what it shows.
+- `md2pdf --watch` for a printer watches `profiles/` too: a profile dropped
+  there makes the PDF again.
 - A screenshot of the `booklet` in the README.
 - `make same-text` in md2web too, as both are run the same way.
 - `make pdf` reads the repository's templates, never the user's folder: a
@@ -174,12 +180,17 @@ Tampon running, and tells its refusals as sentences in the system's language
 or, with `--json`, as md2web's lines of data. `md2pdf --watch` is the
 preview, for the client and the designer alike: the PDF made again at each
 save of the text, its images or its template, in a PDF reader that reloads it,
-a refusal told over the PDF before it. Its header names the template
-and gives every key the template declares, any other refused with the list of
-those it takes. A template is a folder, whole, shared by copying it: its CSS,
-its fonts, a `brick.json` declaring its keys with md2web's types (`text`,
-`date`, read by `reader/`), a starter `.md` a test reads against it; each key
-reaches the page as a `running-<key>` the template places. Images are files of
+a refusal told over the PDF before it. A PDF for a printer is made from a file
+too, `md2pdf --printer <name>`, the printer read as `POST /compose` reads it
+and watched with the rest. A photo printed under 150 dpi (a printer's file or
+`.joboptions` gives its own) is told at its line, measured at the size the
+layout gives it: a warning for the screen, a refusal for a printer. Its header
+names the template and gives every key the template declares, any other
+refused with the list of those it takes. A template is a folder, whole, shared
+by copying it: its CSS, its fonts, a `brick.json` declaring its keys with
+md2web's types (`text`, `date`, read by `reader/`), a starter `.md` a test
+reads against it; each key reaches the page as a `running-<key>` the template
+places. Images are files of
 the text's folder or below it, checked by their extension and their first
 bytes against one table of formats (SVG, PNG, JPEG), and served to WeasyPrint
 alone, so HTTP stays its only way in. `templates/README.md` is how a template
