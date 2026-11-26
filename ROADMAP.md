@@ -9,29 +9,26 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: photos sharp enough, in the printer's colours
+## Now: drawings in the printer's colours
 
-For the real case: a client puts in a photo too coarse for the size it is
-printed at, and is told at its line, before a blurred page comes out of a
-printer, at home or at a print shop. A PDF for a print shop has its photos in
-the printer's CMYK, and is made from a file, in one `md2pdf` command.
+For the real case: the DEV1 memo goes to a print shop. Its drawings (SVG,
+some with gradients, one holding pictures) reach a printer's PDF in RGB,
+which PDF/X-4 refuses; the memo is not printable yet.
 
-- `md2pdf --printer <name> memo.md`: a PDF for a printer, its requirements
-  read from `printers/<name>`, as `POST /compose` takes one today.
-- An image's resolution at the size it is printed: below 150 dpi, a warning
-  in a PDF for the screen (which is also the one printed at home), a refusal
-  in one for a printer, naming the image's line. A printer's file or
-  `.joboptions` may give its own threshold, which wins.
-- A photo in RGB converted to the printer's CMYK profile before printing,
-  with lcms (which WeasyPrint brings through Pillow); the client's file is
-  never touched, and a PDF for the screen keeps its RGB. WeasyPrint takes
-  CMYK as JPEG only, with no transparency: `print_pdf.py` patches it so a
-  CMYK image keeps its alpha and a PNG stays lossless. WeasyPrint is pinned;
-  the patch is checked again at each update of it.
-- Shared out: how the printed size is measured is the main agent's, written
-  as a spec in `docs/` (Draft); then one Sonnet subagent for `--printer` and
-  the resolution, one for the CMYK conversion; the memo and the review stay
-  with the main agent.
+- For a printer, each drawing of the text is fetched with its colours (`fill`,
+  `stroke`, `stop-color`…, in attributes and styles) turned into
+  `device-cmyk()` through the printer's profile, as its photos are (lcms,
+  relative colorimetric with black point compensation). A neutral grey,
+  black included, goes to black ink alone, as a printer expects of a line or
+  a letter. The client's file is never touched; a PDF for the screen keeps
+  its RGB.
+- WeasyPrint drops a gradient in CMYK without a word: `print_pdf.py` patches
+  it, as it does the photos. A picture a drawing holds inside itself
+  (`data:`) is converted as a photo is.
+- A drawing of the template (its folder's SVG) is the designer's: in RGB, it
+  is refused for a printer at the door, as a colour of its CSS is.
+- Shared out: one Sonnet subagent; the memo, its PDF read by veraPDF, and
+  the review stay with the main agent.
 
 ## Print, left
 
@@ -107,8 +104,6 @@ the printer's CMYK, and is made from a file, in one `md2pdf` command.
 - A photo cropped by `object-fit` is measured by its box, not by what it shows.
 - A 16-bit grey PNG prints black in a PDF for the screen (WeasyPrint reads no such
   mode): converted as the printer's is, or refused.
-- A drawing's RGB colours (`fill="#d02020"` in an SVG) reach a printer's PDF as RGB,
-  which PDF/X-4 refuses: refused at the door or converted, to decide.
 - `md2pdf --watch` for a printer watches `profiles/` too: a profile dropped
   there makes the PDF again.
 - A screenshot of the `booklet` in the README.
