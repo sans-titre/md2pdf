@@ -154,8 +154,15 @@ The photos of a text (PNG, JPEG) are printed in the printer's colour profile
 too: each is converted as the PDF is made, from the profile it carries or else
 sRGB, with its pixels and its transparency kept. Your file is never touched, a
 PDF for the screen keeps its RGB, and an image already in CMYK is left as it
-is. A drawing (SVG) and the images of a template's stylesheet are not
-converted.
+is.
+
+The drawings (SVG) of a text are printed in the printer's colours too: each
+colour a drawing writes (a fill, a stroke, the stops of a gradient, the black of
+a shape that sets no colour) is converted, its opacity kept, and so is a
+picture a drawing holds inside itself. A grey, black included, goes to black
+ink alone, as a printer expects of a line or a letter. The images a template's
+stylesheet draws (a background) are not converted: they are the designer's, and
+a drawing of the template written in RGB is refused for a printer.
 
 ## Troubleshooting
 
@@ -198,7 +205,9 @@ flowchart LR
   writes, from the one layout the PDF is made from, the pixels and the printed
   size of each photo, which `resolution.ts` compares with the threshold. For a
   printer it also prints each photo of the text in the printer's CMYK, which
-  WeasyPrint cannot do alone, so it patches WeasyPrint's raster image.
+  WeasyPrint cannot do alone, so it patches WeasyPrint's raster image, and
+  each colour of a drawing, which WeasyPrint reads as the printer's CMYK, with
+  its gradients, which WeasyPrint drops when they are in CMYK, patched too.
 - `cli.ts` is the command: it serves those routes on a port the system picks for
   the time of a print, composes the file beside itself, and tells a refusal as
   sentences or as `--json` lines. Its own sentences are in `messages/`.

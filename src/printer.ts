@@ -16,14 +16,15 @@ const JOB_TIMEOUT = (() => {
 // PDF/X-4, in the printer's profile.
 export type Variant = "pdf/ua-1" | "pdf/x-4";
 
-// What a PDF for a printer needs to have its images in the printer's CMYK: the
-// address of its profile, and the one the text's images are fetched under.
+// What a PDF for a printer needs to have its images and its drawings in the
+// printer's CMYK: the address of its profile, and the one the text's images are
+// fetched under.
 export type Cmyk = { profile: string; images: string };
 
 // With `imagesPath`, the command also writes there the size each image is
 // printed at (printing/print_pdf.py), measured from the one layout the PDF is
-// made from. With `cmyk`, each image of the text is printed in the printer's
-// profile.
+// made from. With `cmyk`, each image of the text, and each colour and picture of
+// a drawing, is printed in the printer's profile.
 export async function printToPdf(
   url: string,
   pdfPath: string,

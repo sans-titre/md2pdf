@@ -116,6 +116,38 @@ md2pdf --printer sample "$WORK/printed.md" > /dev/null
 pdfimages -list "$WORK/printed.pdf" | awk '$3 == "image" { all++ } $3 == "image" && $6 == "cmyk" { cmyk++ } END { exit !(all && all == cmyk) }'
 echo "✓ md2pdf --printer prints a photo in the printer's CMYK"
 
+# A drawing for a printer is printed in its CMYK too, which the package's
+# WeasyPrint does only patched, a gradient included: no RGB is left in the PDF.
+cat > "$WORK/images/drawn.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 40 20">
+  <defs>
+    <linearGradient id="g"><stop offset="0" stop-color="#c83232"/><stop offset="1" stop-color="#3232c8"/></linearGradient>
+  </defs>
+  <rect width="20" height="20" fill="#c83232"/>
+  <rect x="20" width="20" height="20" fill="url(#g)"/>
+</svg>
+SVG
+printf -- '---\ntemplate: report\ntitle: Drawn\ndate: June 2026\nauthor: Jane Doe\n---\n\n![A drawing](images/drawn.svg)\n' \
+  > "$WORK/drawn.md"
+md2pdf --printer sample "$WORK/drawn.md" > /dev/null
+/usr/lib/tampon/python/bin/python3 - "$WORK/drawn.pdf" <<'PY'
+import re
+import sys
+import zlib
+
+pdf = open(sys.argv[1], "rb").read()
+parts = [pdf]
+for stream in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", pdf, re.S):
+    try:
+        parts.append(zlib.decompress(stream))
+    except zlib.error:
+        pass
+text = b"\n".join(parts)
+assert b"ShadingType 2/ColorSpace /DeviceCMYK" in text, "the gradient is not shaded in CMYK"
+assert b"DeviceRGB" not in text and not re.search(rb"(?m)^[0-9. ]+ (rg|RG)$", text), "RGB is left in the PDF"
+PY
+echo "✓ md2pdf --printer prints a drawing in the printer's CMYK, a gradient included"
+
 # A file refused: its sentences on stderr and status 1, no PDF; in the system's
 # language when it is French.
 printf -- '---\ntemplate: report\ntitle: Refused\ndate: June 2026\nauthor: Jane Doe\ncolour: blue\n---\n\n# Refused\n' \

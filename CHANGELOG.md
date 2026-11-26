@@ -88,6 +88,18 @@ were published from the previous repository with a French interface.
   embeds CMYK as a JPEG only and with no transparency, so `printing/print_pdf.py`
   patches its raster image; WeasyPrint is pinned, and the integration tests
   fail if an update breaks the patch.
+- A drawing (SVG) in a PDF for a printer is printed in the printer's CMYK
+  profile, as a photo is: each colour it writes (a fill, a stroke, the stops of
+  a gradient, the black of a shape that sets none) is converted as WeasyPrint
+  reads it, by relative colorimetric intent with black point compensation, its
+  opacity kept, and so is a picture it holds inside itself. A grey, black
+  included, goes to black ink alone. The client's file is never touched, and a
+  PDF for the screen keeps its RGB. WeasyPrint drops a gradient whose stops are
+  CMYK, and writes its transparency groups in RGB, which PDF/X-4 refuses under
+  a CMYK output intent: `printing/print_pdf.py` patches both.
+- A drawing of a template (an SVG its stylesheets draw) written in RGB is
+  refused for a printer, naming its file, line and colour, as a colour of its
+  CSS is.
 - Boxes: a template's `bricks/` declare the boxes a text opens with
   `::: name` … `:::`, which hold Markdown (paragraphs, headings, lists, tables,
   images, notes) and are written as a `div` of their name for the template to

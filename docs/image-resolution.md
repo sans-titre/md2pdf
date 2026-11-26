@@ -3,8 +3,8 @@ Draft
 # Images on paper: their resolution and their colours
 
 How Tampon tells a client that a photo is too coarse for the size it is
-printed at, and how a photo reaches a printer's PDF in its CMYK. The jump is
-in `ROADMAP.md` ("Now"); this says how.
+printed at, and how a photo and a drawing reach a printer's PDF in its CMYK.
+The jump is in `ROADMAP.md` ("Now"); this says how.
 
 ## The size an image is printed at
 
@@ -105,3 +105,52 @@ a profile cannot print every colour of a screen (a saturated blue is the
 furthest), and the renderer draws CMYK by its own rule. The tolerance leaves
 room for that and not for a conversion lost, which is off by a whole channel:
 a CMYK JPEG read inverted, an alpha dropped.
+
+## A drawing in the printer's colours
+
+A drawing (SVG) has no resolution to measure, but its colours and the pictures
+it holds are in the PDF, and a printer's PDF holds none in RGB. For a printer,
+`print_in_cmyk` (`printing/print_pdf.py`) has WeasyPrint print them in the
+printer's CMYK, as it does the photos.
+
+- Where: WeasyPrint reads every colour of an SVG with one function, however
+  the drawing writes it: an attribute, a `style`, a `<style>`, inherited,
+  `currentColor`, the black of a shape that sets no fill. For a printer that
+  function gives the colour in the printer's CMYK, its alpha kept. Tampon
+  rewrites no drawing, so it keeps no grammar of colours beside WeasyPrint's:
+  `drawings.ts` finds the colours of a drawing for the two things that need its
+  text (inverting it for a dark page, checking a template's drawings for RGB),
+  and an inverted drawing is read by WeasyPrint like any other, so it is
+  converted after its inversion. The client's file is never touched and a PDF
+  for the screen keeps its RGB.
+- To what: the conversion of a photo's colours (from sRGB, relative
+  colorimetric with black point compensation). A colour already in CMYK, or in
+  a space no device draws (Lab), is left as it is.
+- A neutral grey (red, green and blue equal), black included, goes to black ink
+  alone, as a printer expects of a line or a letter. Its tint is not
+  `1 - grey`: black ink alone prints a mid grey lighter than a screen shows it.
+  It is the tint that prints, by the printer's own profile, as light as the
+  grey converted as a photo's colour would, and black is full black.
+- A gradient: WeasyPrint reads the alpha of a stop as its fourth channel and
+  writes every shading in DeviceRGB, with three channels, so a gradient whose
+  stops are CMYK is dropped without a word. The patch has a CMYK stop answer
+  with its four channels and its alpha, and has a shading whose functions give
+  four channels written in DeviceCMYK; a linear and a radial gradient share
+  the code. It holds for the screen too, where a drawing may write CMYK.
+- Transparency groups: WeasyPrint writes each in DeviceRGB (a drawing's, a
+  gradient's, a CSS opacity's), which PDF/X-4 refuses under a CMYK output
+  intent. For a printer they are written in DeviceCMYK.
+- A picture a drawing holds (a `data:` PNG or JPEG, as Inkscape embeds one) is
+  fetched as any image. The patch marks each raster image fetched while an SVG
+  draws an `<image>`, and the photo's path converts it: its pixels and
+  transparency kept, an image already in CMYK left alone.
+- A drawing of the template is the designer's, and refused in RGB at the door
+  as its CSS is (`checks.ts`). Those it checks are the drawings its stylesheets
+  draw (`url()`), not every SVG of its folder: the pictures beside a starter
+  are the text's, which the engine converts.
+
+The integration tests draw an invented drawing holding each of these and read
+its PDF as a person would: the operators and shadings of the PDF, the images
+poppler lists, the colours of the rendered page within the photos' tolerance,
+and veraPDF's PDF/X-4. The booklet starter, whose dark page draws inverted
+drawings, passes the same way.

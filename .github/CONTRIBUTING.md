@@ -146,8 +146,17 @@ RGB. These tests also fail when a WeasyPrint update breaks the patch
 `printing/print_pdf.py` makes to its raster image, which is why WeasyPrint is
 pinned in `docker/weasyprint/`.
 
+A drawing for a printer is drawn in the test (`scripts/dev/draw-drawing.py`) the
+same way: its PDF read as text (`scripts/dev/read-pdf.py`) holds no RGB, its blacks
+and greys are black ink alone, its gradients are shaded in CMYK, its picture is a CMYK
+image with its soft mask, veraPDF's PDF/X-4 still passes, its colours once the page
+is rendered (`pdftocairo`: `pdftoppm` leaves out some gradients) are close to the
+original, and a PDF for the screen stays in RGB. A drawing of a template written in RGB is
+refused for a printer, with its file and line. These tests also fail when a
+WeasyPrint update breaks the patches of `printing/print_pdf.py`.
+
 The `booklet` starter is composed the same way, beside its images, and read as a
-person reads a booklet: no running head on the cover, each heading of the
+person reads a booklet, also as PDF/X-4 for a printer: no running head on the cover, each heading of the
 contents with the page it is on, a figure's caption, a note called in a box at
 the foot of its page, a dark page that is dark (a pixel read with `pdftoppm`)
 with its drawing in light lines, neither lost in the dark nor on a light card,
@@ -158,8 +167,8 @@ is answered with each refusal and its line, and a text with a footnote gives
 a PDF whose note is at the foot of its page. `make test-deb` has the compiled
 server tell a refusal in English and in French, so the package carries the
 reader's catalogs and Tampon's `messages/`, and has the compiled `md2pdf`, with
-no server running, compose the example, print a photo in a printer's CMYK (the
-package's Python carries lcms) and refuse a file.
+no server running, compose the example, print a photo and a drawing in a
+printer's CMYK (the package's Python carries lcms) and refuse a file.
 
 ### Working on templates
 

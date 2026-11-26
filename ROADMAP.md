@@ -94,6 +94,16 @@ which PDF/X-4 refuses; the memo is not printable yet.
 - Symlinks in an image's folder: followed today, the policy to decide.
 - WeasyPrint's CMYK image with transparency, and lossless: to contribute
   upstream, then drop the patch in `printing/print_pdf.py`.
+- WeasyPrint drops an SVG gradient whose stops are CMYK and writes its
+  transparency groups in DeviceRGB: to contribute upstream, then drop the
+  patches in `printing/print_pdf.py`.
+- A CSS gradient whose stops are `device-cmyk()` makes WeasyPrint fail the whole
+  PDF: drawn in CMYK as an SVG's are, or refused at the door.
+- WeasyPrint reads the default radius of an SVG radial gradient (`50%`) against
+  the diagonal of its box, not its side: a client's gradient is wider than in a
+  browser, to report upstream.
+- An SVG a template's stylesheet holds as a `data:` address is not read by the
+  door's check for RGB.
 - WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
   protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
 - `figure` and `figcaption` styled in the report and letter templates.
@@ -198,16 +208,20 @@ in CMYK left alone. WeasyPrint embeds CMYK only as a JPEG with no
 transparency, so `printing/print_pdf.py` patches its raster image: a PNG stays
 lossless, a JPEG stays a high-quality JPEG, an alpha becomes a soft mask.
 WeasyPrint is pinned and the integration tests fail if an update breaks the
-patch. Its header names the template and gives every key the template declares,
-any other refused with the list of those it takes. A template is a folder, whole, shared
-by copying it: its CSS, its fonts, a `brick.json` declaring its keys with
-md2web's types (`text`, `date`, read by `reader/`), a starter `.md` a test
-reads against it; each key reaches the page as a `running-<key>` the template
-places. Images are files of
-the text's folder or below it, checked by their extension and their first
-bytes against one table of formats (SVG, PNG, JPEG), and served to WeasyPrint
-alone, so HTTP stays its only way in. `templates/README.md` is how a template
-is made.
+patch. A drawing (SVG) is printed in the printer's colours too: each colour
+WeasyPrint reads in it is the printer's CMYK, a grey going to black ink alone,
+a gradient in CMYK is drawn (WeasyPrint drops it) and a picture a drawing
+holds inside itself is converted as a photo is; a drawing of the template
+written in RGB is refused at the door, as its CSS is. Its header names the
+template and gives every key the template declares, any other refused with the
+list of those it takes. A template is a folder, whole, shared by copying it:
+its CSS, its fonts, a `brick.json` declaring its keys with md2web's types
+(`text`, `date`, read by `reader/`), a starter `.md` a test reads against it;
+each key reaches the page as a `running-<key>` the template places. Images are
+files of the text's folder or below it, checked by their extension and their
+first bytes against one table of formats (SVG, PNG, JPEG), and served to
+WeasyPrint alone, so HTTP stays its only way in. `templates/README.md` is how a
+template is made.
 
 A booklet is a `.md` with no HTML: a `:::` box holds Markdown (paragraphs,
 headings, lists, tables, figures, notes, the text's own notes among them),

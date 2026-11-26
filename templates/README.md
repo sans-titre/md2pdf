@@ -138,8 +138,27 @@ The engine serves each drawing of the box with its colours turned as CSS's
 not draw: black is white, white is black, and a hue stays itself, a red arrow
 red. It turns the colours the SVG writes (`fill`, `stroke`, `stop-color`… as
 attributes or in its styles), and what it leaves in the default black. A PNG or
-a JPEG is a photograph's, printed as it is, and so is a picture a drawing holds
+a JPEG is a photograph's, never turned, and so is a picture a drawing holds
 inside itself. `drawings` takes `"inverted"` or is left out.
+
+## Drawings of the template
+
+A drawing the stylesheets draw (`background: url("night.svg")`) is the
+designer's, as the colours of the CSS are: for a printer it writes its colours
+`device-cmyk(c m y k)`, as an attribute or in a style, a gradient's
+`stop-color` too (WeasyPrint draws such a gradient in CMYK for a printer; a
+gradient in a stylesheet it does not):
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none">
+  <rect width="1" height="1" style="fill: device-cmyk(0 0 0 1)"/>
+</svg>
+```
+
+A drawing in RGB (`#hex`, `rgb()`, a name) is refused for a printer, naming the
+file, the line and the colour, and drawn as it is for the screen. A drawing in a
+folder of the template that no stylesheet draws, such as the pictures beside a
+starter, is the text's: the engine converts it, whatever colours it writes.
 
 ## The contents
 
@@ -255,9 +274,11 @@ column (`img { max-width: 100%; height: auto; }`, as `report` and `letter`
 do), and a larger file prints sharper.
 
 For a printer, a PNG or a JPEG of the text is converted to the printer's CMYK
-as the PDF is made, and an SVG is not: its colours are the drawing's own. The
-images a template's stylesheet draws (a background) are not converted either:
-they are the designer's.
+as the PDF is made, and so are the colours of an SVG (its fills, strokes and
+the stops of its gradients, the black of a shape that sets no colour, which
+goes to black ink alone) and a picture it holds inside itself. The images a
+template's stylesheet draws (a background) are not converted: they are the
+designer's.
 
 An image in a box is checked and served as any other. An image alone on its
 line with a caption is a figure, its caption shown as the client wrote it,
@@ -321,8 +342,8 @@ What is worth knowing when you copy it:
   sheet, bleed included, whatever `background-clip` says (CSS Paged Media).
   An image does lie where it is placed: `@page dark` draws `dark.svg`, a
   square of `device-cmyk` black, over the page's border box (from the head's
-  rule down), stretched half a line past the column. A gradient would not do:
-  WeasyPrint cannot draw one in CMYK.
+  rule down), stretched half a line past the column. A CSS gradient would not
+  do: WeasyPrint cannot draw one in CMYK.
 - **The head.** The rule above it is the page's own top border. The title, a
   running element, is the `@top-left` margin box, and the circle of a light or
   dark page the `@top-right` one. The head stays on paper on every page, so the
@@ -363,10 +384,11 @@ when something would break the PDF:
   template's fonts. On screen another font stands in, and Tampon logs it; a
   PDF for a printer refuses the text.
 - **Colours, for a printer**: written in CMYK, `device-cmyk(c m y k)`, never
-  `#hex`, `rgb()` or a colour name. The printer's profile gives them their
-  meaning. On screen, CMYK colours show as well. A variable's name is read like
-  any word of a declaration, so `--grey` is taken for the colour grey: name it
-  for what it does (`--ink-muted`).
+  `#hex`, `rgb()` or a colour name, in the stylesheets and in the drawings they
+  draw (see above). The printer's profile gives them their meaning. On screen,
+  CMYK colours show as well. A variable's name is read like any word of a
+  declaration, so `--grey` is taken for the colour grey: name it for what it
+  does (`--ink-muted`).
 
 ## Good to know
 

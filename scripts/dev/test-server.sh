@@ -554,6 +554,109 @@ in_app pdfimages -j "/app/$md2pdf_dir/cyan.pdf" "/app/$md2pdf_dir/cyan-image"
 cmp "$md2pdf_dir/cyan-image-000.jpg" "$md2pdf_dir/cyan.jpg" || fail "a CMYK JPEG is not left as it is in a printer's PDF"
 close_to_original cyan '[[0.5, 0.5, [0, 172, 239]]]'
 echo "✓ An image already in CMYK is left as it is, and cyan stays cyan"
+
+# A drawing for a printer is in the printer's CMYK, as its photos are: each
+# colour its SVG writes (a hex, a function, a name), a stroke, the black of a
+# shape with no fill, a half-clear fill, a linear and a radial gradient, and the
+# picture it holds inside itself. A PDF for the screen keeps its RGB. The
+# drawing is invented (scripts/dev/draw-drawing.py) and read as a person reads
+# it: the PDF's operators and shadings (scripts/dev/read-pdf.py), poppler's
+# images, and the colours of the page as drawn, within the photos' tolerance.
+docker exec -i tampon-dev /opt/weasyprint/bin/python3 - "/app/$md2pdf_dir" < scripts/dev/draw-drawing.py
+photos_text drawing drawing.svg
+photos_text empty empty.svg
+# The worst difference, in one channel, between the colours a page of a PDF
+# shows at each sample, as pdftocairo draws it: pdftoppm leaves out a gradient
+# WeasyPrint writes whose stops are opaque, in a PDF for the screen as well.
+worst_drawn_difference() { # name samples-json
+  in_app pdftocairo -r 96 -png -singlefile "/app/$md2pdf_dir/$1.pdf" "/app/$md2pdf_dir/$1-page"
+  docker exec -i tampon-dev /opt/weasyprint/bin/python3 - "/app/$md2pdf_dir/$1-page.png" "$2" < scripts/dev/read-colours.py
+}
+# What a PDF paints with, as text.
+read_pdf() { docker exec -i tampon-dev /opt/weasyprint/bin/python3 - "/app/$md2pdf_dir/$1.pdf" < scripts/dev/read-pdf.py; }
+# The drawing's colours at where they are in it, as fractions of its frame: red,
+# a hsl blue edged with a grey stroke, a half-clear green over white, the black
+# a shape with no fill draws, a linear gradient at a tenth, a half and nine
+# tenths, a radial one at its centre and four fifths out, then the picture's
+# orange and its half-clear blue over white.
+drawing_samples='[
+  [0.14375, 0.2, [200, 50, 50]], [0.38125, 0.2, [46, 115, 184]], [0.2875, 0.2, [128, 128, 128]],
+  [0.61875, 0.2, [147, 187, 152]], [0.85625, 0.2, [0, 0, 0]],
+  [0.0925, 0.52, [213, 165, 72]], [0.2625, 0.52, [145, 145, 120]], [0.4325, 0.52, [77, 125, 168]],
+  [0.675, 0.52, [240, 200, 60]], [0.745, 0.52, [96, 88, 108]],
+  [0.796875, 0.52, [220, 110, 30]], [0.928125, 0.52, [142, 182, 237]]]'
+
+space_md2pdf --printer sample "$md2pdf_dir/empty.md" > /dev/null || fail "md2pdf --printer sample does not compose an empty drawing"
+space_md2pdf --printer sample "$md2pdf_dir/drawing.md" > /dev/null || fail "md2pdf --printer sample does not compose a drawing"
+bare=$(read_pdf empty)
+drawn=$(read_pdf drawing)
+# No RGB is left: no operator, no colour space, in the pages, the shadings or the images.
+if grep -qE ' (rg|RG)$|DeviceRGB' <<< "$drawn"; then fail "a drawing for a printer has RGB left in its PDF"; fi
+if [ -n "$(images_of drawing | awk '$6 == "rgb"')" ]; then fail "the picture a drawing holds is RGB in a printer's PDF"; fi
+# What the drawing paints, apart from the template's own colours: its black
+# lines and black shapes are black ink alone, and so is a grey.
+colours_of() { grep -aE '^[0-9. ]+ (scn|SCN)$'; }
+inked=$(colours_of <<< "$drawn" | grep -vxFf <(colours_of <<< "$bare") || true)
+grep -qx '0 0 0 1 SCN' <<< "$inked" || fail "the black stroke of a drawing is not black ink alone"
+grep -qx '0 0 0 1 scn' <<< "$inked" || fail "the black of a shape with no fill is not black ink alone"
+grep -qE '^0 0 0 0\.[0-9]+ SCN$' <<< "$inked" || fail "the grey stroke of a drawing is not black ink alone"
+# Its gradients are shaded in CMYK, linear and radial; its half-clear fill has its alpha.
+grep -q 'ShadingType 2/ColorSpace /DeviceCMYK' <<< "$drawn" || fail "the linear gradient of a drawing is not shaded in CMYK"
+grep -q 'ShadingType 3/ColorSpace /DeviceCMYK' <<< "$drawn" || fail "the radial gradient of a drawing is not shaded in CMYK"
+if grep -q 'ca 0.5' <<< "$bare" || ! grep -q 'ca 0.5' <<< "$drawn"; then fail "the half-clear fill of a drawing has not its alpha in a printer's PDF"; fi
+# Its picture is a CMYK image with its soft mask, as a photo's is.
+images=$(images_of drawing)
+awk '$3 == "image" && $4 == 16 && $5 == 16 && $6 == "cmyk" { image = 1 } $3 == "smask" && $4 == 16 { mask = 1 } END { exit !(image && mask) }' <<< "$images" \
+  || fail "the picture of a drawing is not a CMYK image with a soft mask: $images"
+check_printer_pdf "${md2pdf_dir#output/}/drawing.pdf"
+worst=$(worst_drawn_difference drawing "$drawing_samples")
+[ "$worst" -le "$TOLERANCE" ] || fail "a colour of the printed drawing is $worst off its original, over $TOLERANCE"
+echo "✓ A drawing for a printer has no RGB left: black ink alone for its blacks and greys, its gradients shaded in CMYK, its picture CMYK, veraPDF's PDF/X-4 passing, its colours close to the original"
+
+# A PDF for the screen keeps the drawing as it is, in RGB, gradients included.
+space_md2pdf "$md2pdf_dir/drawing.md" > /dev/null || fail "md2pdf does not compose a drawing for the screen"
+shown=$(read_pdf drawing)
+grep -qx '0.784314 0.196078 0.196078 rg' <<< "$shown" || fail "the red of a drawing for the screen is not left in RGB"
+grep -q 'ShadingType 2/ColorSpace /DeviceRGB' <<< "$shown" || fail "the gradient of a drawing for the screen is not left in RGB"
+if grep -q 'ShadingType 2/ColorSpace /DeviceCMYK' <<< "$shown"; then fail "the gradient of a drawing for the screen is in CMYK"; fi
+[ "$(worst_drawn_difference drawing "$drawing_samples")" -le 10 ] || fail "the drawing for the screen does not show its colours"
+echo "✓ A drawing for the screen keeps its RGB"
+
+# A drawing of the template is the designer's, as its stylesheet's colours are:
+# in RGB it is refused for a printer at the door, naming its file, its line and
+# its colour, and drawn as it is for the screen; in device-cmyk() it passes. A
+# drawing beside a text is the text's, which the engine converts, so the
+# template's own `images/` (the starters') are left aside.
+cp -r "$space/templates/report" "$space/templates/night"
+mv "$space/templates/night/report.css" "$space/templates/night/night.css"
+rm "$space/templates/night/report.md"
+printf '\n@page { background: url("art/night.svg") no-repeat border-box; }\n' >> "$space/templates/night/night.css"
+mkdir "$space/templates/night/art"
+night="$space/templates/night/art/night.svg"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none">\n  <rect width="1" height="1" fill="#ff0000"/>\n</svg>\n' > "$night"
+printf -- '---\ntemplate: night\ntitle: Night\ndate: June 2026\nauthor: Jane Doe\n---\n\n# Night\n' > "$md2pdf_dir/night.md"
+space_md2pdf "$md2pdf_dir/night.md" > /dev/null || fail "md2pdf does not compose, for the screen, a template whose drawing is in RGB"
+status=0
+space_md2pdf --printer sample "$md2pdf_dir/night.md" > "$md2pdf_dir/stdout" 2> "$md2pdf_dir/stderr" || status=$?
+[ "$status" = 1 ] || fail "md2pdf exits $status for a template whose drawing is in RGB, for a printer, not 1"
+grep -qF 'a PDF for a printer takes colours in CMYK, device-cmyk(), not art/night.svg, line 2: #ff0000' "$md2pdf_dir/stderr" \
+  || fail "md2pdf does not tell the RGB colour of the template's drawing with its file and line: $(cat "$md2pdf_dir/stderr")"
+sed -i 's/#ff0000/device-cmyk(0 1 1 0)/' "$night"
+space_md2pdf --printer sample "$md2pdf_dir/night.md" > /dev/null || fail "md2pdf does not compose, for a printer, a template whose drawing is in device-cmyk()"
+check_printer_pdf "${md2pdf_dir#output/}/night.pdf"
+echo "✓ A drawing of the template in RGB is refused for a printer, with its file, line and colour; in device-cmyk() it prints as PDF/X-4"
+
+# The booklet starter for a printer: its drawings (its dark page's, inverted)
+# are converted as the text's, and its PDF is PDF/X-4. The printer takes the
+# starter's small PNG (the starters' photos are not sharp enough for `sample`).
+mkdir "$md2pdf_dir/booklet"
+cp -r templates/booklet/booklet.md templates/booklet/images "$md2pdf_dir/booklet/"
+space_md2pdf --printer lenient "$md2pdf_dir/booklet/booklet.md" > /dev/null || fail "md2pdf --printer does not compose the booklet starter"
+if grep -qE ' (rg|RG)$|DeviceRGB' <<< "$(docker exec -i tampon-dev /opt/weasyprint/bin/python3 - "/app/$md2pdf_dir/booklet/booklet.pdf" < scripts/dev/read-pdf.py)"; then
+  fail "the booklet starter for a printer has RGB left in its PDF"
+fi
+check_printer_pdf "${md2pdf_dir#output/}/booklet/booklet.pdf"
+echo "✓ The booklet starter, drawings inverted on its dark page included, is PDF/X-4 for a printer, with no RGB left"
 rm -rf "$md2pdf_dir"
 
 # The booklet: its starter composed as a person would, then read as one reads

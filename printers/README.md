@@ -59,5 +59,14 @@ as many, so its resolution is the one told. A PNG's transparency is kept. Your
 file is never touched. An image already in CMYK is left as it is: its colours
 are its designer's. Printing the colours of a screen in ink loses some of the
 most saturated ones, a vivid blue most of all: that is the profile's gamut, not
-an error. A drawing (SVG) and the images a template's stylesheet draws (a
-background) are not converted.
+an error.
+
+A drawing (SVG) of the text is converted the same way: each colour it writes
+(a fill, a stroke, the stops of a gradient, the black of a shape that sets no
+colour) goes to the printer's profile, with its opacity, and so does a picture
+the drawing holds inside itself. A grey, black included, goes to black ink
+alone, as a printer expects of a line or a letter: the tint of black that
+prints as light as the grey does, not a plain `1 - grey`, which would print a
+mid grey lighter than a screen shows it. The images and drawings a template's
+stylesheet draws (a background) are the designer's: a drawing of the template
+written in RGB is refused, and one written `device-cmyk()` is printed as it is.
