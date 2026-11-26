@@ -122,6 +122,7 @@ which PDF/X-4 refuses; the memo is not printable yet.
   text, if any, is the one before.
 - The user's copies of the bundled templates never get a fix of them (an
   upgrade never overwrites): say it, or offer the new version beside.
+- A character no font draws is told at each line it is on, not its first only.
 - `make pdf` reads the repository's templates, never the user's folder: a
   client's template is tried with the `.deb` installed.
 - The client gets his templates through his own path, not this repository;
