@@ -118,6 +118,10 @@ which PDF/X-4 refuses; the memo is not printable yet.
   there makes the PDF again.
 - A screenshot of the `booklet` in the README.
 - `make same-text` in md2web too, as both are run the same way.
+- A refusal for a printer says no PDF was made, and that the one beside the
+  text, if any, is the one before.
+- The user's copies of the bundled templates never get a fix of them (an
+  upgrade never overwrites): say it, or offer the new version beside.
 - `make pdf` reads the repository's templates, never the user's folder: a
   client's template is tried with the `.deb` installed.
 - The client gets his templates through his own path, not this repository;
