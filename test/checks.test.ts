@@ -11,6 +11,7 @@ import {
   missingCharacters,
   rgbColours,
   rgbColoursIn,
+  rgbColoursInDrawing,
 } from "../src/checks";
 import { isCmykOutputProfile, type Printer } from "../src/printers";
 import { listTemplates, TemplateError } from "../src/template";
@@ -120,6 +121,20 @@ describe("checkDoor", () => {
     expect(() => checkDoor("memo", PRINTER, "x", "", dir)).toThrow(TemplateError);
     expect(() => checkDoor("memo", PRINTER, "x", "", dir)).toThrow("#1a1a1a");
   });
+
+  test("refuses an RGB colour in a drawing of the template for a printer, with its file and line", () => {
+    const dir = templatesWith('@page { background: url("art/night.svg"); }');
+    mkdirSync(join(dir, "memo", "art"));
+    writeFileSync(
+      join(dir, "memo", "art", "night.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg">\n  <rect width="1" height="1" fill="#ff0000"/>\n</svg>',
+    );
+    expect(() => checkDoor("memo", null, "x", "", dir)).not.toThrow();
+    expect(() => checkDoor("memo", PRINTER, "x", "", dir)).toThrow(TemplateError);
+    expect(() => checkDoor("memo", PRINTER, "x", "", dir)).toThrow(
+      "art/night.svg, line 2: #ff0000",
+    );
+  });
 });
 
 describe("missingCharacters", () => {
@@ -169,6 +184,76 @@ describe("rgbColoursIn", () => {
     expect(rgbColours("report")).toEqual([]);
     expect(rgbColours("letter")).toEqual([]);
     expect(rgbColours("booklet")).toEqual([]);
+  });
+});
+
+describe("rgbColoursInDrawing", () => {
+  test("finds the colours of attributes, style attributes and style elements, with their line", () => {
+    const svg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" fill="#fff">',
+      "<style>",
+      "  .a { stroke: rgb(0 0 0); stroke-width: 2 }",
+      "</style>",
+      '<rect style="fill: red; opacity: 0.5"/>',
+      '<stop stop-color="hsl(0 0% 50%)"/>',
+      "</svg>",
+    ].join("\n");
+    expect(rgbColoursInDrawing(svg, "d.svg")).toEqual([
+      "d.svg, line 1: #fff",
+      "d.svg, line 3: rgb(",
+      "d.svg, line 5: red",
+      "d.svg, line 6: hsl(",
+    ]);
+  });
+
+  test("takes device-cmyk(), no paint, a paint server and keywords as they are", () => {
+    const svg = [
+      '<svg fill="device-cmyk(0 0 0 1)" color="currentColor">',
+      '<rect fill="none" stroke="url(#g)"/>',
+      '<rect style="fill: device-cmyk(0 1 1 0 / 0.5)"/>',
+      "</svg>",
+    ].join("\n");
+    expect(rgbColoursInDrawing(svg, "d.svg")).toEqual([]);
+  });
+
+  test("reads no colour in the other attributes of a drawing", () => {
+    expect(
+      rgbColoursInDrawing('<svg><namedview bordercolor="#ff0000" id="red"/></svg>', "d.svg"),
+    ).toEqual([]);
+  });
+});
+
+describe("rgbColours, the drawings of a template", () => {
+  const rgb = '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#ff0000"/></svg>';
+
+  test("reads the drawings its stylesheets draw, an import's too, and none other", () => {
+    const dir = templatesWith('@import "more.css";\n@page { background: url(night.svg) }');
+    writeFileSync(join(dir, "memo", "more.css"), "p { background: url('stars.svg?v=2#a'); }");
+    writeFileSync(join(dir, "memo", "night.svg"), rgb);
+    writeFileSync(join(dir, "memo", "stars.svg"), rgb);
+    // The starter's own image is the text's, which the engine converts.
+    mkdirSync(join(dir, "memo", "images"));
+    writeFileSync(join(dir, "memo", "images", "boat.svg"), rgb);
+    expect(rgbColours("memo", dir)).toEqual([
+      "night.svg, line 1: #ff0000",
+      "stars.svg, line 1: #ff0000",
+    ]);
+  });
+
+  test("passes a drawing in device-cmyk()", () => {
+    const dir = templatesWith('@page { background: url("night.svg") }');
+    writeFileSync(
+      join(dir, "memo", "night.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill: device-cmyk(0 0 0 1)"/></svg>',
+    );
+    expect(rgbColours("memo", dir)).toEqual([]);
+  });
+
+  test("leaves aside a drawing that is missing, outside the folder or not a file name", () => {
+    const dir = templatesWith(
+      '@page { background: url("none.svg"); }\np { background: url("../report/a.svg"), url(data:image/svg+xml;utf8,x); }',
+    );
+    expect(rgbColours("memo", dir)).toEqual([]);
   });
 });
 

@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize, sep } from "node:path";
 import { TEMPLATES_DIR } from "./config";
+import { colourValues } from "./drawings";
 import { FontError, readFont } from "./fonts";
 import { log } from "./log";
 import type { Printer } from "./printers";
@@ -149,10 +150,48 @@ export function missingCharacters(text: string, characters: Set<number>): string
   );
 }
 
+// The SVG files the stylesheets draw (`url("nuit.svg")`), named from the
+// template's folder: its own drawings, the designer's. A drawing beside the
+// starter, in the text's folder, is the text's, which the engine converts to
+// the printer's colours.
+const SVG_NAME = /\.svg$/i;
+
+function drawnBy(files: CssFile[], folder: string): CssFile[] {
+  const drawings = new Map<string, CssFile>();
+  for (const file of files) {
+    for (const [, url] of blank(file.text, COMMENT).matchAll(URL)) {
+      const address = url.split(/[?#]/)[0];
+      if (!SVG_NAME.test(address)) continue;
+      const name = normalize(join(dirname(file.name), address));
+      const path = join(folder, name);
+      if (!inFolder(folder, path) || !existsSync(path)) continue;
+      drawings.set(name, { name, text: readFileSync(path, "utf-8") });
+    }
+  }
+  return [...drawings.values()];
+}
+
 // The colours of the template written in RGB, which a PDF for a printer
-// refuses: print colours are written device-cmyk().
+// refuses: print colours are written device-cmyk(). Its stylesheets' and its
+// drawings'.
 export function rgbColours(template: string, dir = TEMPLATES_DIR): string[] {
-  return templateFiles(template, dir).files.flatMap((file) => rgbColoursIn(file.text, file.name));
+  const { files } = templateFiles(template, dir);
+  const drawings = drawnBy(files, join(dir, template));
+  return [
+    ...files.flatMap((file) => rgbColoursIn(file.text, file.name)),
+    ...drawings.flatMap((svg) => rgbColoursInDrawing(svg.text, svg.name)),
+  ];
+}
+
+// The RGB colours written in a value (of a declaration, an attribute): a hex
+// colour, a colour function other than device-cmyk(), a colour's name.
+function rgbIn(value: string): string[] {
+  const plain = value.replace(URL, "");
+  const syntaxes = [...plain.matchAll(RGB_SYNTAX)].map(([syntax]) => syntax);
+  const names = (plain.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) =>
+    NAMED_COLOURS.has(word),
+  );
+  return [...syntaxes, ...names];
 }
 
 export function rgbColoursIn(text: string, name: string): string[] {
@@ -162,13 +201,16 @@ export function rgbColoursIn(text: string, name: string): string[] {
     const [, property, value] = declaration;
     if (NOT_COLOURS.has(property) || declaration.index === undefined) continue;
     const at = `${name}, line ${lineOf(css, declaration.index)}`;
-    const plain = value.replace(URL, "");
-    for (const [syntax] of plain.matchAll(RGB_SYNTAX)) found.push(`${at}: ${syntax}`);
-    for (const word of plain.toLowerCase().match(/[a-z]+/g) ?? []) {
-      if (NAMED_COLOURS.has(word)) found.push(`${at}: ${word}`);
-    }
+    for (const colour of rgbIn(value)) found.push(`${at}: ${colour}`);
   }
   return found;
+}
+
+// The RGB colours of a drawing, each with its line.
+export function rgbColoursInDrawing(svg: string, name: string): string[] {
+  return colourValues(svg).flatMap(({ value, index }) =>
+    rgbIn(value).map((colour) => `${name}, line ${lineOf(svg, index)}: ${colour}`),
+  );
 }
 
 // A character no font of the template draws, in a text for a printer, which

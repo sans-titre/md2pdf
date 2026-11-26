@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from "bun:test";
-import { invertColor, invertDrawing } from "../src/drawings";
+import { colourValues, invertColor, invertDrawing } from "../src/drawings";
 
 describe("invertColor", () => {
   test("turns black white and white black, and a grey its opposite", () => {
@@ -31,6 +31,32 @@ describe("invertColor", () => {
     for (const written of ["none", "inherit", "currentColor", "url(#a)"]) {
       expect(invertColor(written)).toBeNull();
     }
+  });
+});
+
+describe("colourValues", () => {
+  test("gives each colour value of attributes, style attributes and style elements, where it starts", () => {
+    const svg = [
+      '<svg fill="#fff">',
+      "<style>.a { stroke: black; fill-opacity: 0.5 }</style>",
+      '<rect style="fill:#000000;stroke-width:2"/>',
+      '<stop stop-color="white"/>',
+      "</svg>",
+    ].join("");
+    const found = colourValues(svg);
+    expect(found.map(({ value }) => value)).toEqual(["#fff", "black", "#000000", "white"]);
+    for (const { value, index } of found)
+      expect(svg.slice(index, index + value.length)).toBe(value);
+  });
+
+  test("keeps the whole value, a paint server and its fallback colour", () => {
+    expect(
+      colourValues('<path fill="url(#g) #000" stroke="none"/>').map(({ value }) => value),
+    ).toEqual(["url(#g) #000", "none"]);
+  });
+
+  test("reads no colour in the other attributes of a drawing", () => {
+    expect(colourValues('<namedview bordercolor="#000" id="fill"/>')).toEqual([]);
   });
 });
 

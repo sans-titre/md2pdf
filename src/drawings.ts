@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// A drawing printed in inverted colours, for a dark page: what CSS's
+// The colours of a drawing (an SVG), found where the SVG writes them, and a
+// drawing printed in inverted colours, for a dark page: what CSS's
 // `filter: invert(1) hue-rotate(180deg)` draws, which WeasyPrint does not.
 // Black is white, white is black, and a hue stays itself: a red arrow stays
-// red. The colours are rewritten where the SVG writes them; a picture it holds
-// inside itself is left as it is.
+// red. A picture a drawing holds inside itself is left as it is.
 
 // The properties that take a colour.
 const COLOR_PROPERTIES = "fill|stroke|stop-color|flood-color|lighting-color|color";
@@ -63,8 +63,30 @@ function invertValue(value: string): string {
   );
 }
 
-function invertDeclarations(css: string): string {
-  return css.replace(COLOR_DECLARATION, (_, property, value) => property + invertValue(value));
+// A colour value as the SVG writes it, and where it starts in the text.
+export type Written = { value: string; index: number };
+
+function inDeclarations(css: string, start: number): Written[] {
+  return [...css.matchAll(COLOR_DECLARATION)].map((match) => ({
+    value: match[2],
+    index: start + match.index + match[1].length,
+  }));
+}
+
+// Every colour value of a drawing, in the order of the text: those of its
+// attributes, of its style attributes and of its style elements.
+export function colourValues(svg: string): Written[] {
+  const found: Written[] = [];
+  for (const match of svg.matchAll(STYLE_ELEMENT)) {
+    found.push(...inDeclarations(match[2], match.index + match[1].length));
+  }
+  for (const match of svg.matchAll(STYLE_ATTRIBUTE)) {
+    found.push(...inDeclarations(match[3], match.index + match[1].length + match[2].length));
+  }
+  for (const match of svg.matchAll(COLOR_ATTRIBUTE)) {
+    found.push({ value: match[3], index: match.index + match[1].length + match[2].length });
+  }
+  return found.sort((a, b) => a.index - b.index);
 }
 
 // What draws in the default black, a shape with no fill or text with no
@@ -82,15 +104,9 @@ function withDefaults(svg: string): string {
 
 // An SVG's text, its colours inverted.
 export function invertDrawing(svg: string): string {
-  const turned = svg
-    .replace(STYLE_ELEMENT, (_, open, css, close) => open + invertDeclarations(css) + close)
-    .replace(
-      STYLE_ATTRIBUTE,
-      (_, name, quote, css) => `${name}${quote}${invertDeclarations(css)}${quote}`,
-    )
-    .replace(
-      COLOR_ATTRIBUTE,
-      (_, name, quote, value) => `${name}${quote}${invertValue(value)}${quote}`,
-    );
+  let turned = svg;
+  for (const { value, index } of colourValues(svg).reverse()) {
+    turned = turned.slice(0, index) + invertValue(value) + turned.slice(index + value.length);
+  }
   return withDefaults(turned);
 }
