@@ -12,7 +12,8 @@ everything here as public.
    printer): the user's. Never edit them unasked.
 2. `ROADMAP.md`: what is left and what is still open.
 3. `README.md`, `.github/CONTRIBUTING.md` (checks, tests, commits, layout),
-   `templates/README.md` and `printers/`: how Tampon works today.
+   `docs/user.md` and `docs/designer.md` (the guides), `templates/README.md`
+   and `printers/`: how Tampon works today.
 
 Where they disagree, the higher one wins and the lower one is fixed.
 

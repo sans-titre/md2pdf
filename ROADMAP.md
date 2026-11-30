@@ -224,7 +224,8 @@ each key reaches the page as a `running-<key>` the template places. Images are
 files of the text's folder or below it, checked by their extension and their
 first bytes against one table of formats (SVG, PNG, JPEG), and served to
 WeasyPrint alone, so HTTP stays its only way in. `templates/README.md` is how a
-template is made.
+template is made; `docs/user.md` and `docs/designer.md` are the client's and
+the designer's guides, each step with what happens behind it.
 
 A booklet is a `.md` with no HTML: a `:::` box holds Markdown (paragraphs,
 headings, lists, tables, figures, notes, the text's own notes among them),

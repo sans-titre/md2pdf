@@ -31,7 +31,7 @@ tampon
 Tampon opens in your browser and is also listed in the desktop application
 menu. Launching it again reopens the running instance. The package installs
 `md2pdf` too, which needs no Tampon running (see [Usage](#from-a-file-md2pdf)).
-To try it on your own text, follow [docs/try.md](docs/try.md).
+To make a PDF from your own text, follow [docs/user.md](docs/user.md).
 
 To update, install the newer `.deb` the same way. To remove Tampon:
 
@@ -76,55 +76,11 @@ to customise a template or create your own.
 
 ### From a file: `md2pdf`
 
-`md2pdf` composes a `.md` file into the PDF beside it, named after it, and
-needs no Tampon running:
-
-```bash
-md2pdf memo.md                   # writes memo.pdf, replacing the one that is there
-md2pdf --printer sample memo.md  # the same, for a printer (see Printers)
-```
-
-The file is the whole source. Its header names the template and gives what that
-template asks for, and its images are files beside it, in its folder or below.
-Each template comes with a starter, a `.md` whose header shows its keys
-(`~/Documents/Tampon/templates/report/report.md`), and `~/Documents/Tampon/examples/`
-holds a document with images beside it. A key the template does not take is
-refused, with the list of those it takes.
-
-It tells you, in your system's language:
-
-| It ends | What it says | Exit status |
-|---|---|---|
-| done | the PDF's path, on stdout | 0 |
-| done, a photo too coarse | the PDF's path, on stdout, and on stderr the photo's line | 0 |
-| your text is refused, or a photo is too coarse for a printer | every refusal on stderr, one per line, with its line | 1 |
-| a template has a fault | the sentence for its designer, on stderr | 1 |
-| the printer is not there, or its file is wrong | a sentence on stderr | 1 |
-| the file is not there, or the print fails | a sentence on stderr, and the log has more | 1 |
-| no file, or a wrong use | the usage, on stderr | 2 |
-
-`md2pdf memo.md --json` tells the same as data, for an interface to read: one
-JSON object per line on stdout, as md2web's `--json` does. Each refusal is a
-`refusal` line (`id`, `file`, `line`, `values`, `text`), each warning a
-`warning` line of the same shape, and a PDF made ends on a `done` line whose
-`values.file` is its path. Nothing else is on stdout. The lines carry
-`"format": 0`, which promises nothing yet.
-
-A photo is told when it is printed too coarse for its size, at its line: you
-give a file with more pixels. The size it is printed at is the one
-the template gives it on the page, so a photo is measured once the pages are
-laid out. Under 150 dpi, the PDF for the screen (which is also the one printed
-at home) is made and the photo warned of; the PDF for a printer is refused,
-and the one before it stays. A printer may ask for more or for less, in its
-file ([printers/README.md](printers/README.md)), and its word wins. The line
-is a `warning` or a `refusal` with the id `image-resolution` and the values
-`src`, `dpi` and `threshold`. The interface writes it to its log.
-
-`md2pdf --watch memo.md` is the preview while you write: it makes the PDF,
-then makes it again each time you save the text, one of its images, its
-template or, with `--printer`, the printers' folder, until Ctrl+C. Open `memo.pdf` in a reader that reloads a file when
-it changes (GNOME's Document Viewer, Okular, Zathura) and keep it beside your
-editor. A refusal is told in the terminal and the PDF before it stays.
+`md2pdf memo.md` writes `memo.pdf` beside the text, with no Tampon running;
+`--watch` makes it again at each save, `--printer <name>` makes it for a
+printer. [docs/user.md](docs/user.md) is the guide, from a first PDF to a
+refusal; [docs/designer.md](docs/designer.md) is the designer's, from a copied
+template to one handed over.
 
 In development, `make pdf MD=examples/field-notes/field-notes.md` runs it in the
 app container and leaves the PDF beside the file (`PRINTER=sample` makes it for
