@@ -30,6 +30,9 @@ Behind: `md2pdf` reads the text, checks it against its template, writes it
 as HTML, and WeasyPrint lays out the pages with the template's stylesheet.
 No server, no browser.
 
+The example's photo is small: Tampon warns it prints coarse, at its line, and
+makes the PDF all the same (see 6).
+
 ## 3. A template
 
 A template is a folder in `~/Documents/Tampon/templates/`, named after it:
