@@ -26,7 +26,7 @@ md2pdf field-notes.md          # writes field-notes.pdf beside it
 
 A template is a folder. Copy the one you were given, whole, into
 `~/Documents/Tampon/templates/`: its name is the folder's
-(`~/Documents/Tampon/templates/livret/` is the template `livret`).
+(`~/Documents/Tampon/templates/booklet/` is the template `booklet`).
 
 ## 4. Your text
 
@@ -36,7 +36,7 @@ header names the template and gives what the template asks; its starter
 
 ```markdown
 ---
-template: livret
+template: booklet
 title: …
 ---
 ```
