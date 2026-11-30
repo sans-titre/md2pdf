@@ -1,6 +1,6 @@
 # Tampon
 
-[![CI](https://github.com/sans-titre/tampon/actions/workflows/ci.yml/badge.svg)](https://github.com/sans-titre/tampon/actions/workflows/ci.yml)
+[![CI](https://github.com/sans-titre/md2pdf/actions/workflows/ci.yml/badge.svg)](https://github.com/sans-titre/md2pdf/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 Tampon turns Markdown into print-ready PDFs. Paste your text, pick a template,
@@ -18,7 +18,10 @@ engine are bundled, so there is no browser or runtime to install.
 **Requirements:** Linux on amd64. Tampon is tested on Debian 12 and
 Ubuntu 24.04; other platforms are not supported yet.
 
-Download the `.deb` from the [latest release](https://github.com/sans-titre/tampon/releases), then:
+Download the `.deb` from the [latest release](https://github.com/sans-titre/md2pdf/releases).
+Before the first one, the CI builds it at each push: open the latest
+[run on `main`](https://github.com/sans-titre/md2pdf/actions/workflows/ci.yml?query=branch%3Amain),
+download its `tampon-deb` artifact and unzip it. Then:
 
 ```bash
 sudo apt install ./tampon_*_amd64.deb
@@ -28,6 +31,7 @@ tampon
 Tampon opens in your browser and is also listed in the desktop application
 menu. Launching it again reopens the running instance. The package installs
 `md2pdf` too, which needs no Tampon running (see [Usage](#from-a-file-md2pdf)).
+To try it on your own text, follow [docs/try.md](docs/try.md).
 
 To update, install the newer `.deb` the same way. To remove Tampon:
 
@@ -173,7 +177,7 @@ a drawing of the template written in RGB is refused for a printer.
 output of the rendering engine. Very long documents may need more time: set
 `TAMPON_RENDER_TIMEOUT` (see [Configuration](#configuration)).
 
-**Something else is wrong.** [Open an issue](https://github.com/sans-titre/tampon/issues/new/choose)
+**Something else is wrong.** [Open an issue](https://github.com/sans-titre/md2pdf/issues/new/choose)
 with the log lines and the Markdown that triggers it.
 
 ## How it works

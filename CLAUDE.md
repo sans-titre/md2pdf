@@ -1,7 +1,8 @@
 # Tampon (md2pdf)
 
 Turns Markdown into PDFs, for a screen and for a printer. Published as
-`sans-titre/tampon`: everything here is public.
+`sans-titre/md2pdf`, private for now and meant to be public: write
+everything here as public.
 
 ## What decides
 

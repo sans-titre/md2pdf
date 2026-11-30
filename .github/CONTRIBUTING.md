@@ -5,7 +5,7 @@ requests are welcome.
 
 ## Reporting bugs and suggesting features
 
-Open an [issue](https://github.com/sans-titre/tampon/issues/new/choose). For bugs, include your distribution,
+Open an [issue](https://github.com/sans-titre/md2pdf/issues/new/choose). For bugs, include your distribution,
 the Tampon version (`dpkg -s tampon | grep Version`), the Markdown and template
 that trigger the problem, and the relevant lines of
 `~/.local/state/tampon/tampon.log`.
@@ -26,8 +26,8 @@ You need:
 Node and Bun are not required: everything else runs in containers.
 
 ```bash
-git clone https://github.com/sans-titre/tampon.git
-cd tampon
+git clone https://github.com/sans-titre/md2pdf.git
+cd md2pdf
 make up
 ```
 
