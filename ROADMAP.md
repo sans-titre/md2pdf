@@ -9,20 +9,24 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: a build for a partner to try
+## Now: a guide for the client, and one for the designer
 
-For the real case: a partner tries Tampon on his own Linux machine, from the
-command line, on the DEV1 memo and Sans Titre's `livret`, to see whether it
-can be tried for real. No release exists in this repository yet.
+For the real case: a partner tries Tampon from the command line on his own
+text, and a designer makes a template. The README holds a long `md2pdf`
+section, `docs/try.md` a trying guide, `templates/README.md` a reference of
+four hundred lines: no plain path from nothing to a PDF.
 
-- The README, `CONTRIBUTING.md` and `CLAUDE.md` point at this repository,
-  private, and the README says where the `.deb` is before a first release:
-  the artifact of the CI's latest run on `main`. No tag.
-- A short guide to trying it, from the partner's case (`docs/try.md`):
-  install the `.deb`, drop a template in the templates folder, `md2pdf` a
-  text, `--watch` it, `--printer` it, and say what went wrong. The memo and
-  the `livret` are sent to him apart, never through the repository.
-- Shared out: the main agent alone, a small jump.
+- `docs/user.md`, the client's guide: a text and its header, what it may
+  hold, its images, making the PDF, the preview, for a printer, what a
+  refusal says and what to do. Each step says in a line what happens behind.
+  `docs/try.md` is folded in.
+- `docs/designer.md`, the designer's first steps: copy a template, change
+  its CSS, see it with `--watch` on its starter, what Tampon checks; the
+  reference stays `templates/README.md`.
+- The README keeps the install and points at both; what it said of `md2pdf`
+  moves to the client's guide, said once.
+- Shared out: the main agent alone, as the guides are a rereading of what is
+  written, not a volume of code.
 
 ## Print, left
 
