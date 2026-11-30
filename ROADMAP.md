@@ -9,26 +9,20 @@ base syntax, the designer declares what exists beyond it, the engine refuses
 the rest with a message the client understands. Print does not wait on the
 Markdown: a rendering engine takes HTML and CSS, wherever they come from.
 
-## Now: drawings in the printer's colours
+## Now: a build for a partner to try
 
-For the real case: the DEV1 memo goes to a print shop. Its drawings (SVG,
-some with gradients, one holding pictures) reach a printer's PDF in RGB,
-which PDF/X-4 refuses; the memo is not printable yet.
+For the real case: a partner tries Tampon on his own Linux machine, from the
+command line, on the DEV1 memo and Sans Titre's `livret`, to see whether it
+can be tried for real. No release exists in this repository yet.
 
-- For a printer, each drawing of the text is fetched with its colours (`fill`,
-  `stroke`, `stop-color`…, in attributes and styles) turned into
-  `device-cmyk()` through the printer's profile, as its photos are (lcms,
-  relative colorimetric with black point compensation). A neutral grey,
-  black included, goes to black ink alone, as a printer expects of a line or
-  a letter. The client's file is never touched; a PDF for the screen keeps
-  its RGB.
-- WeasyPrint drops a gradient in CMYK without a word: `print_pdf.py` patches
-  it, as it does the photos. A picture a drawing holds inside itself
-  (`data:`) is converted as a photo is.
-- A drawing of the template (its folder's SVG) is the designer's: in RGB, it
-  is refused for a printer at the door, as a colour of its CSS is.
-- Shared out: one Sonnet subagent; the memo, its PDF read by veraPDF, and
-  the review stay with the main agent.
+- The README, `CONTRIBUTING.md` and `CLAUDE.md` point at this repository,
+  private, and the README says where the `.deb` is before a first release:
+  the artifact of the CI's latest run on `main`. No tag.
+- A short guide to trying it, from the partner's case (`docs/try.md`):
+  install the `.deb`, drop a template in the templates folder, `md2pdf` a
+  text, `--watch` it, `--printer` it, and say what went wrong. The memo and
+  the `livret` are sent to him apart, never through the repository.
+- Shared out: the main agent alone, a small jump.
 
 ## Print, left
 
