@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.4.0-alpha.1] - 2026-12-01
+## [0.4.0] - 2026-12-01
 
 First release from this repository. Earlier pre-releases, up to 0.3.0-rc.1,
 were published from the previous repository with a French interface.

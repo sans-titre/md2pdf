@@ -135,7 +135,8 @@ four hundred lines: no plain path from nothing to a PDF.
 Strict typing, Biome, license headers checked by `make lint`; unit tests with
 coverage, input and output only; integration tests against the development
 server, reading the PDF each example gives as a person would; the Debian
-package built and tested on clean Debian and Ubuntu by the CI; images and
+package built and tested on clean Debian and Ubuntu by the CI, and published
+as a release at each `v*` tag (a pre-release when its version has a dash); images and
 actions pinned; `make docker list` and `remove`. Nothing in a document
 comes from the engine. PDFs are printed by WeasyPrint, chosen over Paged.js
 in Chromium for what print asks natively (PDF/X with a CMYK output intent,
