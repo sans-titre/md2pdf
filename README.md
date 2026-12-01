@@ -19,7 +19,7 @@ engine are bundled, so there is no browser or runtime to install.
 Ubuntu 24.04; other platforms are not supported yet.
 
 Download the `.deb` from the [latest release](https://github.com/sans-titre/md2pdf/releases).
-Before the first one, the CI builds it at each push: open the latest
+Between two releases, the CI builds it at each push: open the latest
 [run on `main`](https://github.com/sans-titre/md2pdf/actions/workflows/ci.yml?query=branch%3Amain),
 download its `tampon-deb` artifact and unzip it. Then:
 
