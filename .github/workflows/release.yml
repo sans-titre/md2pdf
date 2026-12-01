@@ -78,7 +78,9 @@ jobs:
       - name: Checksums
         run: cd dist && sha256sum tampon_*_amd64.deb > SHA256SUMS
 
+      # GitHub keeps attestations of a private repository only on a paid plan.
       - name: Build provenance attestation
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: dist/tampon_*_amd64.deb
@@ -86,6 +88,7 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIVATE: ${{ github.event.repository.private }}
         run: |
           case "${GITHUB_REF_NAME}" in
             *-*) PRERELEASE="--prerelease" ;;
@@ -105,7 +108,10 @@ jobs:
             echo "PDFs are saved to \`~/Documents/Tampon/\`."
             echo
             echo "Tested on clean \`debian:bookworm\` and \`ubuntu:24.04\`."
-            echo "Verify with \`sha256sum -c SHA256SUMS\` and \`gh attestation verify\`."
+            echo "Verify with \`sha256sum -c SHA256SUMS\`."
+            if [ "${PRIVATE}" = "false" ]; then
+              echo "Its provenance with \`gh attestation verify\`."
+            fi
             echo
           } > release-notes.md
           gh release create "${GITHUB_REF_NAME}" \
