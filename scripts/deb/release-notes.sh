@@ -38,12 +38,6 @@ sudo apt install ./md2pdf_${version}_amd64.deb
 md2pdf --help
 \`\`\`
 
-The package is self-contained: no runtime to install. md2pdf writes each PDF
-beside its text; your templates are in \`~/Documents/md2pdf/\`. Tested on clean
-Debian 12 and Ubuntu 24.04; \`sha256sum -c SHA256SUMS\` checks the download,
-\`gh attestation verify md2pdf_${version}_amd64.deb -R sans-titre/md2pdf\` where
-it was built.
-
-How to write a text: [the guide](${repo}/blob/${tag}/docs/user.md). Everything
-this version changes: [CHANGELOG](${repo}/blob/${tag}/CHANGELOG.md).
+md2pdf writes each PDF beside its text; your templates are in
+\`~/Documents/md2pdf/\`. How to write a text: [the guide](${repo}/blob/${tag}/docs/user.md).
 EOF

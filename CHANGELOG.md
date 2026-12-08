@@ -9,17 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.0] - 2026-12-08
 
-A new start: md2pdf has little left of 0.4.0, published as Tampon.
-
 md2pdf turns a plain text into a PDF ready to read or to print. The designer
 makes a template, the client writes plain text, and `md2pdf text.md` gives the
 PDF beside it; whatever the template does not take is refused, at its line, in
 a sentence the client understands.
 
 - **A command alone**: `md2pdf text.md`, several files at once, `--watch` to
-  make the PDF again at each save, `--printer` for a printer's PDF. The window
-  of 0.4.0 is gone, to come back later on the file as the source.
-- **Three templates set again**: `report` and `letter` in Source Serif 4, the
+  make the PDF again at each save, `--printer` for a printer's PDF.
+- **Three templates**: `report` and `letter` in Source Serif 4, the
   `booklet` an A5 in facing pages; the `letter` fits a window envelope.
 - **A language's typography**: curly quotes and apostrophes, and in French
   the non-breaking spaces, set by md2pdf whatever was typed.
