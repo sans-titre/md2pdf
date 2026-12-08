@@ -106,7 +106,7 @@ describe("parseJoboptions", () => {
     });
   });
 
-  test("reads the least resolution of colour images, and leaves its policy to Tampon", () => {
+  test("reads the least resolution of colour images, and leaves its policy to md2pdf", () => {
     const text = JOBOPTIONS.replace(
       "/AddCropMarks true",
       "/AddCropMarks true\n  /ColorImageMinResolution 200\n  /ColorImageMinResolutionPolicy 2",

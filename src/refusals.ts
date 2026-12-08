@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The reader's refusals, with Tampon's own sentences added to its catalogs:
-// they say "this template" and "this document" and name the pasted text in
-// Tampon's words (messages/). The reader keeps one list of catalogs, so this is
-// said once, here, for every module that refuses.
+// The reader's refusals, with md2pdf's own sentences added to its catalogs:
+// they say "this template" and "this document" in md2pdf's words (messages/).
+// The reader keeps one list of catalogs, so this is said once, here, for every
+// module that refuses.
 
 import { noting, Refusal, refuse, say, together, useMessages } from "../reader/index.js";
 import { MESSAGES_DIR } from "./config";

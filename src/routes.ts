@@ -2,8 +2,8 @@
 
 // What WeasyPrint fetches while it prints, over HTTP only so that a text can
 // never put a file of the disk into a PDF: the page, the template's files, the
-// printer's profile, and the images the page was checked to hold. The server
-// answers them for the interface, and the command for the time of a print.
+// printer's profile, and the images the page was checked to hold. The command
+// answers them, for the time of a print.
 
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -21,13 +21,10 @@ export type Composition = {
 };
 
 const MIME_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
-  ".pdf": "application/pdf",
   ".icc": "application/vnd.iccprofile",
 };
 
@@ -50,7 +47,7 @@ export function release(token: string): void {
   held.delete(token);
 }
 
-export function serveFile(dir: string, name: string): Response {
+function serveFile(dir: string, name: string): Response {
   let path: string;
   try {
     path = decodeURIComponent(name);

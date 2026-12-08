@@ -1,9 +1,8 @@
 {
-  "name": "tampon",
+  "name": "md2pdf",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "dev": "bun run src/server.ts",
     "md2pdf": "bun run src/cli.ts",
     "test": "bun test",
     "lint": "biome ci . && tsc",
@@ -11,8 +10,8 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.0.0",
-    "@types/bun": "^1.4.4",
+    "@biomejs/biome": "^2.6.9",
+    "@types/bun": "^1.4.5",
     "typescript": "^7.0.2"
   }
 }

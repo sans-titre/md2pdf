@@ -15,7 +15,7 @@
  * to its code and refuses with the same functions.
  *
  * Words: the reader's sentences speak of a theme, a site, a page, which are
- * md2web's; Tampon has a template and a document. The words are held apart
+ * md2web's; md2pdf has a template and a document. The words are held apart
  * from the sentences, as Mozilla Fluent's terms are: a catalog has a "words"
  * entry, { "this_theme": "this theme", … }, and a sentence uses one as any
  * hole, {{this_theme}}. say fills the words before the values, and they never

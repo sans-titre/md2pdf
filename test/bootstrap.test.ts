@@ -14,10 +14,10 @@ function launch(root: string, home: string): void {
     {
       env: {
         ...process.env,
-        TAMPON_ROOT: root,
-        TAMPON_USER_SPACE: "1",
-        TAMPON_OUTPUT_DIR: home,
-        TAMPON_LOG_DIR: join(home, "log"),
+        MD2PDF_ROOT: root,
+        MD2PDF_USER_SPACE: "1",
+        MD2PDF_OUTPUT_DIR: home,
+        MD2PDF_LOG_DIR: join(home, "log"),
       },
     },
   );
@@ -25,13 +25,13 @@ function launch(root: string, home: string): void {
 }
 
 function bundle(): { root: string; home: string } {
-  const dir = mkdtempSync(join(tmpdir(), "tampon-bootstrap-"));
+  const dir = mkdtempSync(join(tmpdir(), "md2pdf-bootstrap-"));
   const root = join(dir, "bundle");
   mkdirSync(join(root, "templates", "report"), { recursive: true });
   mkdirSync(join(root, "examples"), { recursive: true });
   writeFileSync(join(root, "templates", "report", "report.css"), "bundled");
   writeFileSync(join(root, "examples", "memo.md"), "# Bundled");
-  return { root, home: join(dir, "Tampon") };
+  return { root, home: join(dir, "md2pdf") };
 }
 
 describe("seedUserSpace", () => {

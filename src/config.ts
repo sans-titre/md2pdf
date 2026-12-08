@@ -3,20 +3,21 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export const BASE = "/sans-titre.art/tampon";
+export const BASE = "/sans-titre.art/md2pdf";
 
-const ROOT = process.env.TAMPON_ROOT ?? ".";
+const ROOT = process.env.MD2PDF_ROOT ?? ".";
 
-// Set by the .deb launcher: bundled templates live read-only under /usr/lib/tampon
+// Set by the .deb launcher: bundled templates live read-only under /usr/lib/md2pdf
 // and are seeded into the user's output folder so they can be edited.
-export const USER_SPACE = process.env.TAMPON_USER_SPACE === "1";
+export const USER_SPACE = process.env.MD2PDF_USER_SPACE === "1";
 
-export const UI_DIR = join(ROOT, "ui");
-// Tampon's own sentences and words, for the reader's refusals and for what the
+// md2pdf's own sentences and words, for the reader's refusals and for what the
 // command says: bundled only, there is nothing for a user to edit.
 export const MESSAGES_DIR = join(ROOT, "messages");
-export const OUTPUT_DIR = process.env.TAMPON_OUTPUT_DIR ?? join(homedir(), "Documents", "Tampon");
-export const LOG_DIR = process.env.TAMPON_LOG_DIR ?? join(homedir(), ".local", "state", "tampon");
+// The scripts md2pdf runs with the Python that carries WeasyPrint.
+export const PRINTING_DIR = join(ROOT, "printing");
+export const OUTPUT_DIR = process.env.MD2PDF_OUTPUT_DIR ?? join(homedir(), "Documents", "md2pdf");
+export const LOG_DIR = process.env.MD2PDF_LOG_DIR ?? join(homedir(), ".local", "state", "md2pdf");
 
 export const BUNDLED_TEMPLATES_DIR = join(ROOT, "templates");
 export const BUNDLED_EXAMPLES_DIR = join(ROOT, "examples");

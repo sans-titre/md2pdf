@@ -6,7 +6,7 @@
 h1 {
   font-family: var(--font-heading);
   font-size: 22pt;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
   line-height: 1.15;
   margin-top: 0;
   margin-bottom: 1.8em;
@@ -16,7 +16,7 @@ h1 {
 h2 {
   font-family: var(--font-heading);
   font-size: 13pt;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
   margin-top: var(--space-section);
   margin-bottom: var(--space-heading);
   padding-bottom: 3pt;
@@ -27,7 +27,7 @@ h2 {
 h3 {
   font-family: var(--font-heading);
   font-size: 10.5pt;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
   margin-top: 1.5em;
   margin-bottom: 0.4em;
   color: var(--ink);
@@ -38,7 +38,7 @@ h3 {
 h4 {
   font-family: var(--font-heading);
   font-size: var(--size-body);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
   font-style: italic;
   margin-top: 1.2em;
   margin-bottom: 0.3em;

@@ -1,14 +1,16 @@
 # Third-party notices
 
-Tampon itself is licensed under [GPL-3.0-or-later](LICENSE). It includes or
+md2pdf itself is licensed under [GPL-3.0-or-later](LICENSE). It includes or
 ships the following components, which keep their own licenses.
 
 | Component | Version | License | Used for |
 |---|---|---|---|
 | [markdown-it](https://github.com/markdown-it/markdown-it), with [markdown-it-footnote](https://github.com/markdown-it/markdown-it-footnote) and [markdown-it-sup](https://github.com/markdown-it/markdown-it-sup) | vendored in `reader/vendor/` | MIT; markdown-it carries entities (BSD-2-Clause), linkify-it, mdurl, punycode.js and uc.micro (MIT) | Markdown to HTML, in md2web's reader (`reader/`) |
 | [basICColor](https://www.basiccolor.de/) printing profiles | 2009 set, as Debian's `icc-profiles-free` ships it | Zlib | CMYK profiles of a printer (`profiles/`) |
-| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Default font (`templates/<name>/fonts/`, one copy in each template) |
-| [Bun](https://bun.com) runtime | see `docker/bun-version` | MIT, with LGPL and other components | Embedded in the compiled server of the `.deb` |
+| [Source Serif 4](https://github.com/adobe-fonts/source-serif) | 4.005 | SIL OFL 1.1 | Text face of the `report` and `letter` templates (`templates/<name>/fonts/`, one copy in each template) |
+| [Source Code Pro](https://github.com/adobe-fonts/source-code-pro) | 2.042 | SIL OFL 1.1 | Monospace font of the three templates, in their `fonts/` folders |
+| [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) | 1.006 | SIL OFL 1.1 | Font of the `booklet` template (`templates/booklet/fonts/`) |
+| [Bun](https://bun.com) runtime | see `docker/bun-version` | MIT, with LGPL and other components | Embedded in the compiled command of the `.deb` |
 | [WeasyPrint](https://weasyprint.org/) and the packages it pulls | see `docker/weasyprint/requirements.txt` | BSD-3-Clause, with packages under their own licenses | PDF rendering, bundled in the `.deb` |
 | [Python](https://www.python.org/), built by [python-build-standalone](https://github.com/astral-sh/python-build-standalone) | see `scripts/deb/python.sha256` | PSF-2.0, with libraries under their own licenses | Runs WeasyPrint, bundled in the `.deb` |
 
@@ -19,7 +21,7 @@ Development tools (Biome, TypeScript) are not distributed.
 The reader (`reader/`, written in md2web and held here as a git subtree) reads
 Markdown with markdown-it, and vendors it with two plugins in
 `reader/vendor/`, each with its license file. The `.deb` carries them compiled
-into the server, so their notices are reproduced here.
+into the command, so their notices are reproduced here.
 
 | Component | Copyright | License |
 |---|---|---|
@@ -86,14 +88,24 @@ are renamed after their printing condition and otherwise unchanged:
 `FOGRA43.icc` PSO Coated NPscreen ISO12647, `FOGRA47.icc` PSO Uncoated
 ISO12647, from <https://sources.debian.org/src/icc-profiles-free/>.
 
+## Source Serif 4 and Source Code Pro
+
+Copyright 2014 - 2023 Adobe (<http://www.adobe.com/>), with Reserved Font Name
+"Source", for Source Serif 4; Copyright 2023 Adobe for Source Code Pro. Licensed
+under the SIL Open Font License 1.1. The full text is in
+[templates/report/fonts/OFL.txt](templates/report/fonts/OFL.txt), copied in
+[templates/letter/fonts/OFL.txt](templates/letter/fonts/OFL.txt) and, with
+Atkinson Hyperlegible's, in
+[templates/booklet/fonts/OFL.txt](templates/booklet/fonts/OFL.txt).
+
 ## Atkinson Hyperlegible
 
 Copyright 2020 Braille Institute of America, Inc. Licensed under the SIL Open
-Font License 1.1. The full text is in [templates/report/fonts/OFL.txt](templates/report/fonts/OFL.txt).
+Font License 1.1. The full text is in [templates/booklet/fonts/OFL.txt](templates/booklet/fonts/OFL.txt).
 
 ## Bun runtime
 
-`bun build --compile` embeds the Bun runtime in the server binary shipped in the
+`bun build --compile` embeds the Bun runtime in the command binary shipped in the
 `.deb`. Bun is MIT-licensed and statically links other libraries, notably
 JavaScriptCore and WebKit (LGPL-2) and TinyCC (LGPL-2.1). The complete list is in
 <https://bun.com/docs/project/licensing>.
@@ -108,16 +120,16 @@ You are free to replace the LGPL libraries with your own version and relink:
 
 1. Build Bun with your modified libraries, following the instructions in the
    [Bun licensing documentation](https://bun.com/docs/project/licensing).
-2. From a checkout of this repository, compile the server with your Bun, as
+2. From a checkout of this repository, compile the command with your Bun, as
    [scripts/deb/build-deb-in-container.sh](scripts/deb/build-deb-in-container.sh)
    does:
 
    ```bash
    bun install --frozen-lockfile
-   bun build --compile src/server.ts --outfile tampon
+   bun build --compile src/cli.ts --outfile md2pdf
    ```
 
-The `tampon` binary then embeds your Bun runtime. The complete source of Tampon is
+The `md2pdf` binary then embeds your Bun runtime. The complete source of md2pdf is
 available under GPL-3.0-or-later, so nothing else is needed to rebuild it.
 
 ## WeasyPrint
@@ -125,7 +137,7 @@ available under GPL-3.0-or-later, so nothing else is needed to rebuild it.
 Copyright (c) 2011-2021, Simon Sapin and contributors. BSD-3-Clause license.
 The `.deb` installs it with the packages it pulls, each with its license file
 in its `*.dist-info/licenses/` folder under
-`/usr/lib/tampon/python/lib/python3.*/site-packages/`:
+`/usr/lib/md2pdf/python/lib/python3.*/site-packages/`:
 
 | Package | License |
 |---|---|
@@ -145,4 +157,4 @@ CPython is under the PSF License 2.0. The `.deb` ships the build of
 python-build-standalone pinned in [scripts/deb/python.sha256](scripts/deb/python.sha256),
 which links libraries under their own licenses (OpenSSL, libffi, SQLite, zlib,
 bzip2, xz and others), listed in its documentation. CPython's notices are
-installed in `/usr/lib/tampon/python/lib/python3.*/LICENSE.txt`.
+installed in `/usr/lib/md2pdf/python/lib/python3.*/LICENSE.txt`.

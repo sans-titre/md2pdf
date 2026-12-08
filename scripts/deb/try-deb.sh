@@ -1,44 +1,30 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs the .deb in a clean container and serves it on http://localhost:$PORT.
-# PDFs land in ./output/. Ctrl-C to stop. Env: IMAGE (ubuntu:24.04), PORT (3000).
+# Installs the .deb in a clean container and opens a shell in it, in a folder
+# that holds the example. PDFs land in ./output/. Env: IMAGE (ubuntu:24.04).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 IMAGE="${IMAGE:-ubuntu:24.04}"
-PORT="${PORT:-3000}"
-DEB=$(ls -t dist/tampon_*_amd64.deb | head -1)
-URL="http://localhost:${PORT}/sans-titre.art/tampon"
+DEB=$(ls -t dist/md2pdf_*_amd64.deb | head -1)
 
 echo "Trying $DEB on $IMAGE"
-echo "UI: $URL (Ctrl-C to stop)"
 mkdir -p output
-
-if command -v xdg-open > /dev/null; then
-  (
-    for _ in $(seq 1 120); do
-      if curl -sf "$URL" > /dev/null 2>&1; then
-        xdg-open "$URL" > /dev/null 2>&1
-        break
-      fi
-      sleep 1
-    done
-  ) &
-fi
 
 TTY=""
 [ -t 0 ] && TTY="-t"
 
 docker run --rm -i $TTY \
-  -p "${PORT}:3000" \
-  -v "$PWD/$DEB":/tmp/tampon.deb:ro \
-  -v "$PWD/output":/root/Documents/Tampon \
+  -v "$PWD/$DEB":/tmp/md2pdf.deb:ro \
+  -v "$PWD/output":/work \
+  -w /work \
   "$IMAGE" \
   bash -c '
     export DEBIAN_FRONTEND=noninteractive
     echo "— installing"
     apt-get update -qq > /dev/null
-    apt-get install -y -qq /tmp/tampon.deb > /dev/null 2>&1
-    echo "✓ installed, starting tampon"
-    exec env TAMPON_NO_BROWSER=1 PORT=3000 TAMPON_HOST=0.0.0.0 tampon
+    apt-get install -y -qq /tmp/md2pdf.deb > /dev/null 2>&1
+    cp -rn /usr/lib/md2pdf/share/examples/field-notes/. /work/
+    echo "✓ installed: try md2pdf --help, or md2pdf field-notes.md (exit to leave)"
+    exec bash
   '

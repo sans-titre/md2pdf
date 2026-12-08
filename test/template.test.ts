@@ -20,7 +20,7 @@ import {
 function templatesWith(
   templates: Record<string, { brick?: object | string; css?: boolean }>,
 ): string {
-  const dir = mkdtempSync(join(tmpdir(), "tampon-template-"));
+  const dir = mkdtempSync(join(tmpdir(), "md2pdf-template-"));
   for (const [name, { brick, css = true }] of Object.entries(templates)) {
     mkdirSync(join(dir, name));
     if (brick !== undefined) {
@@ -50,7 +50,7 @@ const MEMO = {
 
 // A file holding `text`, as a header is found again in it for its line.
 function fileWith(text: string): string {
-  const path = join(mkdtempSync(join(tmpdir(), "tampon-header-")), "memo.md");
+  const path = join(mkdtempSync(join(tmpdir(), "md2pdf-header-")), "memo.md");
   writeFileSync(path, text);
   return path;
 }
@@ -82,7 +82,12 @@ describe("listTemplates", () => {
 
 describe("readDeclaration", () => {
   test("reads the keys of a bundled template, with their types", () => {
-    expect(readDeclaration("report")).toEqual({ title: "text", date: "text", author: "text" });
+    expect(readDeclaration("report")).toEqual({
+      title: "text",
+      date: "text",
+      author: "text",
+      lang: "text",
+    });
   });
 
   test("reads the keys of the booklet: its title, the collection it belongs to, its language", () => {
@@ -120,13 +125,13 @@ describe("readDeclaration", () => {
     expect(faultsOf({ title: "date" })).toEqual(['"title" is required, as text']);
   });
 
-  test("refuses a type that is none of md2web's, and one Tampon does not take", () => {
+  test("refuses a type that is none of md2web's, and one md2pdf does not take", () => {
     expect(faultsOf({ title: "text", cover: "colour" })).toEqual([
       '"cover" has the type "colour", which is none of md2web\'s: ' +
         "text, date, image, markdown, entries, inverse, folder, computed, images, lines, pairs",
     ]);
     expect(faultsOf({ title: "text", cover: "image" })).toEqual([
-      '"cover" has the type "image", which Tampon does not take: text, date',
+      '"cover" has the type "image", which md2pdf does not take: text, date',
     ]);
     expect(faultsOf({ title: "text", cover: 3 })[0]).toStartWith('"cover" has the type 3,');
   });
@@ -211,6 +216,13 @@ describe("readBoxes", () => {
       "sheets",
     ]);
     expect([...contents]).toEqual([["contents", [1, 2]]]);
+  });
+
+  test("declares the letter's one box, the recipient's", () => {
+    const { declaration, contents, inverted } = readBoxes("letter");
+    expect(declaration.layouts).toEqual({ to: { kind: "box" } });
+    expect(contents.size).toBe(0);
+    expect(inverted.size).toBe(0);
   });
 
   test("reads the heading levels a contents box lists", () => {

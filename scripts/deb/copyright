@@ -1,5 +1,5 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Tampon
+Upstream-Name: md2pdf
 Upstream-Contact: Baptiste Laporte <contact@baptistelaporte.fr>
 
 Files: *
@@ -10,37 +10,46 @@ Files: profiles/*
 Copyright: 2007-2010 basICColor GmbH
 License: Zlib
 Comment: Renamed after their printing condition, otherwise unchanged. Full
- text in /usr/lib/tampon/share/profiles/LICENSE-basICColor.txt.
+ text in /usr/lib/md2pdf/share/profiles/LICENSE-basICColor.txt.
 
-Files: templates/fonts/*
+Files: templates/booklet/fonts/*
 Copyright: 2020 Braille Institute of America, Inc.
 License: OFL-1.1
-Comment: Full text in /usr/lib/tampon/share/templates/fonts/OFL.txt.
+Comment: Atkinson Hyperlegible; the Source Code Pro files of the same folder
+ are Adobe's, below. Full text in
+ /usr/lib/md2pdf/share/templates/booklet/fonts/OFL.txt.
 
-Files: usr/lib/tampon/python/lib/python3.*/site-packages/*
+Files: templates/report/fonts/* templates/letter/fonts/* templates/booklet/fonts/SourceCodePro-*
+Copyright: 2014-2023 Adobe
+License: OFL-1.1
+Comment: Source Serif 4 and Source Code Pro, with Reserved Font Name "Source".
+ Full text in /usr/lib/md2pdf/share/templates/report/fonts/OFL.txt, copied in
+ the fonts/ folder of letter and booklet.
+
+Files: usr/lib/md2pdf/python/lib/python3.*/site-packages/*
 Copyright: 2011-2021 Simon Sapin and contributors (WeasyPrint), and the authors
  of each package
 License: BSD-3-Clause
 Comment: WeasyPrint and the packages it pulls, each under its own license (BSD,
  MIT, MIT-0, MIT-CMU, Apache-2.0, GPL-2+/LGPL-2.1+/MPL-1.1), with its license
  file in its *.dist-info/licenses/ folder. See
- /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md.
+ /usr/share/doc/md2pdf/THIRD-PARTY-NOTICES.md.
 
-Files: usr/lib/tampon/python/*
+Files: usr/lib/md2pdf/python/*
 Copyright: Python Software Foundation
 License: PSF-2.0
 Comment: CPython, built by python-build-standalone, linking libraries under
  their own licenses. The notices are in
- /usr/lib/tampon/python/lib/python3.*/LICENSE.txt.
+ /usr/lib/md2pdf/python/lib/python3.*/LICENSE.txt.
 
-Files: usr/lib/tampon/bin/tampon
+Files: usr/lib/md2pdf/bin/md2pdf
 Copyright: 2026 Baptiste Laporte, the authors of markdown-it and of the
  packages it carries, and Bun contributors
 License: GPL-3+ and MIT and BSD-2-Clause
-Comment: Compiled server. Embeds markdown-it with two plugins (MIT), the
+Comment: Compiled command. Embeds markdown-it with two plugins (MIT), the
  entities package (BSD-2-Clause) and the Bun runtime (MIT, with LGPL
  components such as JavaScriptCore). See
- /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md.
+ /usr/share/doc/md2pdf/THIRD-PARTY-NOTICES.md.
 
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify it under
@@ -78,14 +87,14 @@ License: BSD-2-Clause
  Redistribution and use in source and binary forms, with or without
  modification, are permitted provided that the conditions of the BSD 2-Clause
  license are met. The complete text, of the entities package, is in
- /usr/share/doc/tampon/THIRD-PARTY-NOTICES.md.
+ /usr/share/doc/md2pdf/THIRD-PARTY-NOTICES.md.
 
 License: Zlib
  This software is provided 'as-is', without any express or implied warranty.
  Permission is granted to anyone to use this software for any purpose,
  including commercial applications, and to alter it and redistribute it
  freely, subject to the restrictions stated in
- /usr/lib/tampon/share/profiles/LICENSE-basICColor.txt.
+ /usr/lib/md2pdf/share/profiles/LICENSE-basICColor.txt.
 
 License: OFL-1.1
  This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -96,8 +105,8 @@ License: BSD-3-Clause
  modification, are permitted provided that the conditions of the BSD 3-Clause
  license are met. The complete text of WeasyPrint's is in
  WeasyPrint's weasyprint-*.dist-info/licenses/LICENSE, in
- /usr/lib/tampon/python/lib/python3.*/site-packages/.
+ /usr/lib/md2pdf/python/lib/python3.*/site-packages/.
 
 License: PSF-2.0
  The Python Software Foundation License, version 2. The complete text is in
- /usr/lib/tampon/python/lib/python3.*/LICENSE.txt.
+ /usr/lib/md2pdf/python/lib/python3.*/LICENSE.txt.

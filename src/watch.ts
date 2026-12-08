@@ -15,7 +15,7 @@ export const QUIET_MS = 200;
 // A save that changes the PDF: of a file the folder's `takes` names (in the
 // text's folder, the text and its images; anything in the templates'), never
 // an editor's own files (hidden, or a backup ending in ~), nor the hidden
-// folder the command writes its PDF through (.tampon-…). Anything else in the
+// folder the command writes its PDF through (.md2pdf-…). Anything else in the
 // text's folder (the PDF itself, a log, another text) brings no round, which
 // would otherwise bring the next.
 export function concerns(name: string, takes: (name: string) => boolean = () => true): boolean {

@@ -1,5 +1,5 @@
 /* fields.js — what a header's field may be, shared by every engine: md2web
- * declares a brick's fields with these types, Tampon a template's keys. What
+ * declares a brick's fields with these types, md2pdf a template's keys. What
  * a type makes of a value that needs a site (an image prepared, an entry
  * found) stays the engine's; what a value says on its own is read here.
  */

@@ -42,20 +42,16 @@ Read before starting: the sowing depth is printed on the seed packet. More about
 
 # 2. The sowing
 
-A sowing goes in two steps: the seeds are sown and kept in the dark, then the seedlings are brought into the light. Each has a page of its own, marked to tell them apart: a black circle at the top right for the dark, a white circle for the light.
+A sowing goes in two steps: the seeds are sown and kept in the dark, then the seedlings are brought into the light. The dark step has a page of its own, black, marked with a black circle above its rule; the light step follows in the text, marked with an open circle.
 
 ::: dark
 ## Sow and cover
 
-Put the tray in a dark cupboard: a seed does not need light to sprout.
+Keep it dark: a seed needs no light to sprout.
 
 ### Fill and sow
 
-Fill each cell with damp compost, press it down gently, lay one seed on it and cover it to the depth the packet gives. Water with a spray, never a jet, then slide the tray into the dark, where it stays warm and still until the first green shows.
-
-#### The touch
-
-Press the compost with two fingers, no harder: it should hold the seed without packing it. Water again only when the surface turns pale.
+Fill each cell with damp compost, lay one seed on it and cover it to the depth the packet gives. Press it down with two fingers, no harder, and water with a spray, never a jet. Then slide the tray into the dark.
 
 ![A seed in its cell, covered with compost, a finger above and a label at the side](images/sowing.svg "Figure 2: One seed to a cell, covered and watered")
 
@@ -87,7 +83,7 @@ Water a little each day, keeping the compost damp and never soaked. When the tru
 Compare your seedlings with the table, then open the sheet that matches them.
 
 | Symptom | Sheet |
-| --- | --- |
+| --- | ---: |
 | Pale stems leaning to the glass | 1 |
 | Seedlings that topple at the soil | 2 |
 
@@ -133,4 +129,4 @@ Compare your seedlings with the table, then open the sheet that matches them.
 
 [^1]: A sill facing south gives the most light; a veil of cloud slows the seedlings without harming them.
 
-[^2]: A towel laid flat over the tray does as well as a cupboard, as long as it keeps out the light.
+[^2]: A towel laid flat over the tray does as well as a cupboard.

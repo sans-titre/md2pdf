@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The PDF/X-4 rules (ISO 15930-7) a PDF of Tampon's could break, that a
+<!-- The PDF/X-4 rules (ISO 15930-7) a PDF of md2pdf's could break, that a
      veraPDF validation profile can see: colours, fonts, the output profile,
      encryption, embedded files. The page boxes, the trapping key and the XMP
      are in policy.sch, read from veraPDF's report of the file's features. The
      expressions are those of veraPDF's own PDF/A profiles for the same rules. -->
 <profile xmlns="http://www.verapdf.org/ValidationProfile" flavour="NO_FLAVOUR">
-    <details creator="Tampon">
-        <name>PDF/X-4, as Tampon checks it</name>
-        <description>The rules of ISO 15930-7 a Tampon PDF could break</description>
+    <details creator="md2pdf">
+        <name>PDF/X-4, as md2pdf checks it</name>
+        <description>The rules of ISO 15930-7 a md2pdf PDF could break</description>
     </details>
     <hash></hash>
     <rules>

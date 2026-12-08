@@ -23,7 +23,7 @@ describe("concerns", () => {
   });
 
   test("leaves the hidden folder the PDF is written through, and an editor's own files", () => {
-    expect(concerns(".tampon-a1b2c3/notes.pdf")).toBe(false);
+    expect(concerns(".md2pdf-a1b2c3/notes.pdf")).toBe(false);
     expect(concerns(".notes.md.swp")).toBe(false);
     expect(concerns("notes.md~")).toBe(false);
     expect(concerns(".git/index")).toBe(false);
@@ -35,7 +35,7 @@ describe("onSaves", () => {
   const settle = () => Bun.sleep(QUIET * 6);
 
   function watching(): { folder: string; rounds: () => number; stop: () => void } {
-    const folder = mkdtempSync(join(tmpdir(), "tampon-watch-"));
+    const folder = mkdtempSync(join(tmpdir(), "md2pdf-watch-"));
     let rounds = 0;
     const stop = onSaves(
       [{ folder, takes: TEXT_FOLDER }],
@@ -78,7 +78,7 @@ describe("onSaves", () => {
   });
 
   test("makes one more round for a save during a round, never two at once", async () => {
-    const folder = mkdtempSync(join(tmpdir(), "tampon-watch-"));
+    const folder = mkdtempSync(join(tmpdir(), "md2pdf-watch-"));
     let running = 0;
     let most = 0;
     let rounds = 0;

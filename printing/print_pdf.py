@@ -325,7 +325,7 @@ def reading_in_ink(read, colours):
 
     WeasyPrint reads every colour of a drawing with one function: written as
     an attribute or in a style, inherited, currentColor, the black of a shape
-    that says none. Turning them there, not in the file, leaves Tampon no
+    that says none. Turning them there, not in the file, leaves md2pdf no
     grammar of colours of its own to keep. A colour in CMYK, or in a space no
     device draws (Lab), is left as it is.
     """

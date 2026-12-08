@@ -2,7 +2,7 @@
  * same way by every engine that holds this folder (docs/reader.md). */
 
 export { codeLines, outsideCode } from "./code-fences.js";
-export { inline, plain } from "./commonmark.js";
+export { inline, plain, typeset } from "./commonmark.js";
 export { FIELD_TYPES, readYear } from "./fields.js";
 export { header } from "./header.js";
 export { modifiers, modifierWords, VALUE_SHAPES } from "./modifiers.js";
@@ -23,3 +23,4 @@ export {
   together,
   useMessages,
 } from "./refusal.js";
+export { classesIn } from "./styled.js";

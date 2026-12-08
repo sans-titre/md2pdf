@@ -1,442 +1,543 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { speak } from "../reader/index.js";
-import { DoorError } from "../src/checks";
 import {
-  doneOutcome,
-  failedOutcome,
-  type Outcome,
-  parseArguments,
-  pdfPathOf,
-  run,
-  watchFile,
-  watchingOutcome,
-  wrongUseOutcome,
-} from "../src/cli";
-import { PrinterError } from "../src/printers";
-import { Refusal } from "../src/refusals";
-import { TemplateError } from "../src/template";
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { speak } from "../reader/index.js";
+import { fontCommand, type Outcome, run, watchFile } from "../src/cli";
+import { API, fakeAsk, fakeFontsource, INTER, inVersion, templatesFolder } from "./fontsource";
 
-describe("parseArguments", () => {
-  test("takes a file", () => {
-    expect(parseArguments(["notes.md"])).toEqual({ file: "notes.md", json: false, watch: false });
+// What a person meets with `md2pdf` (docs/user.md) and with `md2pdf font add`
+// (docs/designer.md): each test is a case of the guides, checked by what the
+// command tells (stdout, stderr, the status) and by what it leaves on the disk.
+// What scripts/dev/test-md2pdf.sh proves on a real PDF is not proved again here:
+// a refused text told as sentences and as data, the PDF beside the text, where
+// -o sends it, a printer that is not there, the rounds of --watch.
+
+const CLI = resolve(import.meta.dir, "../src/cli.ts");
+const MESSAGES = resolve(import.meta.dir, "../messages");
+const USAGE = "Usage: md2pdf [options] <file.md>…";
+const FONT_USAGE = "Usage: md2pdf font add <name or address> --template <template>";
+
+const HEADER = "---\ntemplate: report\ntitle: Notes\ndate: June 2026\nauthor: Jane Doe\nlang: en\n";
+// A text the report takes.
+const TEXT = `${HEADER}---\n\n# Notes\n\nA paragraph.\n`;
+// The same, with a key the report does not have: refused at line 7.
+const REFUSED = `${HEADER}colour: blue\n---\n\n# Notes\n`;
+
+// A folder of its own, with these files in it.
+function folderWith(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), "md2pdf-cli-"));
+  for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
+  return dir;
+}
+
+describe("md2pdf, asked how it is used", () => {
+  test("-h or --help, wherever it is, tells the usage, the options and the font command on stdout, status 0", async () => {
+    const { out, err, status } = await run(["notes.md", "--help"]);
+    expect([err, status]).toEqual([[], 0]);
+    expect(out[0]).toBe(USAGE);
+    const help = out.join("\n");
+    for (const told of [
+      "-o, --output",
+      "--printer",
+      "--watch",
+      "--json",
+      "--verbose",
+      "-h, --help",
+      "--version",
+      "md2pdf font add <name> --template <template>",
+      "--weights",
+      "--no-italic",
+      "Templates: ",
+    ])
+      expect(help).toContain(told);
   });
 
-  test("takes --json before or after the file", () => {
-    expect(parseArguments(["notes.md", "--json"])).toEqual({
-      file: "notes.md",
-      json: true,
-      watch: false,
-    });
-    expect(parseArguments(["--json", "notes.md"])).toEqual({
-      file: "notes.md",
-      json: true,
-      watch: false,
-    });
-  });
-
-  test("takes --watch, with --json or without", () => {
-    expect(parseArguments(["--watch", "notes.md"])).toEqual({
-      file: "notes.md",
-      json: false,
-      watch: true,
-    });
-    expect(parseArguments(["notes.md", "--json", "--watch"])).toEqual({
-      file: "notes.md",
-      json: true,
-      watch: true,
-    });
-  });
-
-  test("takes a printer's name after --printer, before or after the file", () => {
-    expect(parseArguments(["--printer", "sample", "notes.md"])).toEqual({
-      file: "notes.md",
-      json: false,
-      watch: false,
-      printer: "sample",
-    });
-    expect(parseArguments(["notes.md", "--json", "--printer", "sample", "--watch"])).toEqual({
-      file: "notes.md",
-      json: true,
-      watch: true,
-      printer: "sample",
-    });
-  });
-
-  test("is wrong for --printer with no name after it, or one that is an option", () => {
-    expect(parseArguments(["notes.md", "--printer"])).toEqual({
-      wrong: "no-printer-name",
-      argument: "--printer",
-    });
-    expect(parseArguments(["--printer", "--json", "notes.md"])).toEqual({
-      wrong: "no-printer-name",
-      argument: "--printer",
-    });
-  });
-
-  test("is wrong for a second printer", () => {
-    expect(parseArguments(["--printer", "a", "--printer", "b", "notes.md"])).toEqual({
-      wrong: "two-printers",
-      argument: "b",
-    });
-  });
-
-  test("takes a .md file of any case, in any folder", () => {
-    expect(parseArguments(["memo/Notes.MD"])).toEqual({
-      file: "memo/Notes.MD",
-      json: false,
-      watch: false,
-    });
-  });
-
-  test("is wrong when there is no file", () => {
-    expect(parseArguments([])).toEqual({ wrong: "no-file", argument: "" });
-    expect(parseArguments(["--json"])).toEqual({ wrong: "no-file", argument: "" });
-  });
-
-  test("is wrong for an option it does not know", () => {
-    expect(parseArguments(["notes.md", "--pdf"])).toEqual({
-      wrong: "unknown-option",
-      argument: "--pdf",
-    });
-    expect(parseArguments(["-j", "notes.md"])).toEqual({ wrong: "unknown-option", argument: "-j" });
-  });
-
-  test("is wrong for a second file", () => {
-    expect(parseArguments(["a.md", "b.md"])).toEqual({ wrong: "two-files", argument: "b.md" });
-  });
-
-  test("is wrong for a file that is not a .md", () => {
-    expect(parseArguments(["notes.txt"])).toEqual({ wrong: "not-markdown", argument: "notes.txt" });
-    expect(parseArguments(["notes.pdf"])).toEqual({ wrong: "not-markdown", argument: "notes.pdf" });
-    expect(parseArguments(["notes"])).toEqual({ wrong: "not-markdown", argument: "notes" });
+  test("--version tells its name and its version on stdout, status 0", async () => {
+    const { out, err, status } = await run(["--version"]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatch(/^md2pdf \S+$/);
+    expect([err, status]).toEqual([[], 0]);
   });
 });
 
-describe("pdfPathOf", () => {
-  test("is the file's name with .pdf, in the file's folder", () => {
-    expect(pdfPathOf("notes.md")).toBe("notes.pdf");
-    expect(pdfPathOf("memo/chapter 1.md")).toBe("memo/chapter 1.pdf");
-    expect(pdfPathOf("/home/jane/Notes.MD")).toBe("/home/jane/Notes.pdf");
+describe("md2pdf, a file it cannot take", () => {
+  test("a file that is not there is told, and nothing is made", async () => {
+    const dir = folderWith({});
+    const md = join(dir, "none.md");
+    expect(await run([md])).toEqual({ out: [], err: [`${md}: there is no such file.`], status: 1 });
+    expect(readdirSync(dir)).toEqual([]);
   });
 
-  test("changes only the last extension", () => {
-    expect(pdfPathOf("notes.md.md")).toBe("notes.md.pdf");
-  });
-});
-
-describe("what the command says", () => {
-  const told = [
-    {
-      id: "unknown-field",
-      file: "notes.md",
-      line: 6,
-      values: { line: "colour: blue" },
-      text: "notes.md, line 6: the header line is not a field",
-    },
-    {
-      id: "image-not-found",
-      file: "notes.md",
-      line: 10,
-      values: { src: "boat.png" },
-      text: "notes.md, line 10: the image boat.png is not there",
-    },
-  ];
-  const refusal = new Refusal(told.map((one) => one.text).join("\n"), told);
-
-  test("done gives the PDF's path alone", () => {
-    expect(doneOutcome("memo/notes.pdf", false)).toEqual({
-      out: ["memo/notes.pdf"],
-      err: [],
-      status: 0,
-    });
-  });
-
-  test("done with --json gives one line, that md2web's interface reads", () => {
-    const { out, err, status } = doneOutcome("memo/notes.pdf", true);
-    expect(out.map((line) => JSON.parse(line))).toEqual([
-      {
-        format: 0,
-        type: "done",
-        id: "pdf-ready",
-        values: { file: "memo/notes.pdf" },
-        text: "The PDF is ready: memo/notes.pdf",
-      },
+  test("a folder -o names that is not there is told, and the text is not even read", async () => {
+    const dir = folderWith({ "notes.md": REFUSED });
+    const missing = join(dir, "nowhere");
+    const { out, err, status } = await run([
+      "-o",
+      join(missing, "notes.pdf"),
+      join(dir, "notes.md"),
     ]);
-    expect([err, status]).toEqual([[], 0]);
-  });
-
-  const warning = {
-    id: "image-resolution",
-    file: "notes.md",
-    line: 8,
-    values: { src: "images/boat.png", dpi: 40, threshold: 150 },
-    text: "notes.md, line 8: the image images/boat.png has only 40 dpi",
-  };
-
-  test("done with a warning is the PDF's path on stdout and the sentence on stderr, status 0", () => {
-    expect(doneOutcome("memo/notes.pdf", false, [warning])).toEqual({
-      out: ["memo/notes.pdf"],
-      err: [warning.text],
-      status: 0,
-    });
-  });
-
-  test("done with a warning and --json is its line before the done line, nothing on stderr", () => {
-    const { out, err, status } = doneOutcome("memo/notes.pdf", true, [warning]);
-    expect(out.map((line) => JSON.parse(line))).toEqual([
-      { format: 0, type: "warning", ...warning },
-      expect.objectContaining({ format: 0, type: "done", id: "pdf-ready" }),
+    expect([out, status]).toEqual([[], 1]);
+    expect(err).toEqual([
+      `${missing}: there is no such folder to write the PDF in; make it first, or give -o another place.`,
     ]);
-    expect([err, status]).toEqual([[], 0]);
+    expect(readdirSync(dir)).toEqual(["notes.md"]);
   });
 
-  test("a refusal is its sentences on stderr, one per line", () => {
-    expect(failedOutcome(refusal, "notes.md", false)).toEqual({
-      out: [],
-      err: told.map((one) => one.text),
-      status: 1,
-    });
+  test("a file that is not a .md, a PDF say, is refused and left as it was", async () => {
+    const dir = folderWith({ "notes.pdf": "the PDF I made last week" });
+    const pdf = join(dir, "notes.pdf");
+    const { out, err, status } = await run([pdf]);
+    expect([out, status]).toEqual([[], 2]);
+    expect(err[0]).toBe(`${pdf}: md2pdf reads a Markdown file, whose name ends in .md.`);
+    expect(readFileSync(pdf, "utf8")).toBe("the PDF I made last week");
   });
 
-  test("a refusal with --json is one line for each thing told, and nothing else", () => {
-    const { out, err, status } = failedOutcome(refusal, "notes.md", true);
-    expect(out.map((line) => JSON.parse(line))).toEqual(
-      told.map((one) => ({ format: 0, type: "refusal", ...one })),
+  test("-o naming the text itself is refused, and the text is left as it was", async () => {
+    const dir = folderWith({ "notes.md": TEXT });
+    const md = join(dir, "notes.md");
+    const { out, err, status } = await run(["-o", md, md]);
+    expect([out, status]).toEqual([[], 2]);
+    expect(err[0]).toBe(
+      `${md}: md2pdf never writes a PDF over a Markdown file; give a name ending in .pdf.`,
     );
-    expect(Object.keys(JSON.parse(out[0]))).toEqual([
-      "format",
-      "type",
-      "id",
-      "file",
-      "line",
-      "values",
-      "text",
+    expect(readFileSync(md, "utf8")).toBe(TEXT);
+  });
+
+  test("a printer named as a path out of the printers' folder is a printer that is not there", async () => {
+    const dir = folderWith({ "notes.md": TEXT });
+    const { out, err, status } = await run([
+      join(dir, "notes.md"),
+      "--printer",
+      "../profiles/FOGRA39",
     ]);
-    expect([err, status]).toEqual([[], 1]);
-  });
-
-  test("a template's fault is its designer's sentence on stderr, with --json too", () => {
-    const fault = new TemplateError("memo", ["no memo.css"]);
-    for (const json of [false, true]) {
-      expect(failedOutcome(fault, "notes.md", json)).toEqual({
-        out: [],
-        err: [fault.message],
-        status: 1,
-      });
-    }
-    const door = new DoorError("a character the fonts lack");
-    expect(failedOutcome(door, "notes.md", true)).toEqual({
-      out: [],
-      err: ["a character the fonts lack"],
-      status: 1,
-    });
-  });
-
-  test("a printer that is wrong is its sentence on stderr, with --json too", () => {
-    const wrong = new PrinterError('offset.txt: no "bleed"; add a line "bleed: …"');
-    for (const json of [false, true]) {
-      expect(failedOutcome(wrong, "notes.md", json)).toEqual({
-        out: [],
-        err: [wrong.message],
-        status: 1,
-      });
-    }
-  });
-
-  test("a file that is not there is told so", () => {
-    const missing = Object.assign(new Error("ENOENT: no such file"), {
-      code: "ENOENT",
-      path: "notes.md",
-    });
-    expect(failedOutcome(missing, "notes.md", false)).toEqual({
-      out: [],
-      err: ["notes.md: there is no such file."],
-      status: 1,
-    });
-  });
-
-  test("a print that fails says why, and where the log is", () => {
-    const { out, err, status } = failedOutcome(
-      new Error("WeasyPrint failed with exit code 1"),
-      "notes.md",
-      true,
-    );
-    expect(out).toEqual([]);
-    expect(status).toBe(1);
+    expect([out, status]).toEqual([[], 1]);
     expect(err).toHaveLength(1);
-    expect(err[0]).toStartWith(
-      "notes.md: the PDF could not be made (WeasyPrint failed with exit code 1); the log, ",
-    );
+    expect(err[0]).toStartWith('There is no printer "../profiles/FOGRA39"; the printers are: ');
+    expect(readdirSync(dir)).toEqual(["notes.md"]);
   });
+});
 
-  test("a printer that cannot be started is not a file that is missing", () => {
-    const unstartable = Object.assign(new Error("Executable not found"), {
-      code: "ENOENT",
-      path: "weasyprint",
+describe("md2pdf, a wrong use", () => {
+  const WRONG_USES: [args: string[], sentence: string][] = [
+    [[], "No file given: md2pdf composes each Markdown file into the PDF beside it."],
+    [["notes.md", "--pdf"], '"--pdf" is not an option of md2pdf.'],
+    [["notes.md", "--printer"], '"--printer" needs the name of a printer after it.'],
+    [
+      ["-o", "memo.pdf", "a.md", "b.md"],
+      '-o names the PDF of one file, and "b.md" is a second one: without -o, each PDF goes beside its file.',
+    ],
+    [["--watch", "a.md", "b.md"], '--watch follows one file, and "b.md" is a second one.'],
+    [
+      ["-o", "-", "--json", "notes.md"],
+      "-o - sends the PDF itself to the output, which then holds nothing else: not with --json.",
+    ],
+  ];
+
+  for (const [args, sentence] of WRONG_USES) {
+    test(`${["md2pdf", ...args].join(" ")} says what is wrong, then the usage, status 2, nothing on stdout`, async () => {
+      expect(await run(args)).toEqual({ out: [], err: [sentence, USAGE], status: 2 });
     });
-    expect(failedOutcome(unstartable, "notes.md", false).err[0]).toContain("could not be made");
-  });
+  }
 
-  test("a wrong use is a sentence and the usage, on stderr, with status 2", () => {
-    expect(wrongUseOutcome("no-file", "")).toEqual({
-      out: [],
-      err: [
-        "No file given: md2pdf composes a Markdown file into the PDF beside it.",
-        "Usage: md2pdf <file.md> [--printer <name>] [--json] [--watch]",
-      ],
-      status: 2,
-    });
-    expect(wrongUseOutcome("two-files", "b.md").err[0]).toBe(
-      'md2pdf composes one file at a time, and "b.md" is a second one.',
-    );
-  });
-
-  test("speaks the language it is given", () => {
+  test("on a system in French, it is told in French", async () => {
     speak("fr");
     try {
-      expect(doneOutcome("notes.pdf", true).out[0]).toContain("Le PDF est prêt : notes.pdf");
-      expect(wrongUseOutcome("no-file", "").err[1]).toBe(
-        "Usage : md2pdf <fichier.md> [--printer <nom>] [--json] [--watch]",
-      );
+      const { out, err, status } = await run([]);
+      expect([out, status]).toEqual([[], 2]);
+      expect(err[0]).toStartWith("Aucun fichier donné : ");
+      expect(err[1]).toBe("Usage : md2pdf [options] <fichier.md>…");
     } finally {
       speak("en");
     }
   });
 });
 
-describe("run, on a file that is refused before it is printed", () => {
-  const HEADER = "---\ntemplate: report\ntitle: Notes\ndate: June 2026\nauthor: Jane Doe\n";
+// md2pdf as a process, as a person runs it, with a WeasyPrint that is a script:
+// it says its warning, then writes what the command reads back (the PDF, and the
+// list of images measured, empty), or fails.
+describe("md2pdf, run as a person runs it", () => {
+  const WARNING = "WARNING: Ignored `size: invented` at 3:5, unknown property.";
 
-  // A folder with a file that has an unknown key in its header and an image
-  // that is not there; its PDF, the old one, is already beside it.
-  function refusedFile(): { md: string; dir: string } {
-    const dir = mkdtempSync(join(tmpdir(), "tampon-cli-"));
-    const md = join(dir, "notes.md");
-    writeFileSync(md, `${HEADER}colour: blue\n---\n\n# Notes\n\n![A boat](boat.png)\n`);
-    writeFileSync(join(dir, "notes.pdf"), "the old PDF");
-    return { md, dir };
+  function weasyprintThat(dir: string, exitCode: number): string {
+    const path = join(dir, "weasyprint");
+    const script = [
+      "#!/bin/sh",
+      // The arguments end with the page's address and the PDF's path; --images names the list.
+      'while [ $# -gt 2 ]; do [ "$1" = --images ] && list="$2"; shift; done',
+      `echo '${WARNING}' >&2`,
+      `[ ${exitCode} -eq 0 ] || exit ${exitCode}`,
+      'echo "[]" > "$list"',
+      "printf '%%PDF-fake' > \"$2\"",
+    ];
+    writeFileSync(path, `${script.join("\n")}\n`, { mode: 0o755 });
+    return path;
   }
 
-  test("tells each refusal as a sentence on stderr, with its line", async () => {
-    const { md, dir } = refusedFile();
-    const { out, err, status } = await run([md]);
-    expect(out).toEqual([]);
-    expect(status).toBe(1);
-    expect(err).toHaveLength(2);
-    expect(err[0]).toStartWith(`${md}, line 6: `);
-    expect(err[0]).toContain("colour: blue");
-    expect(err[1]).toStartWith(`${md}, line 11: `);
-    expect(err[1]).toContain("boat.png");
-    expect(readdirSync(dir).sort()).toEqual(["notes.md", "notes.pdf"]);
-  });
-
-  test("tells them as data with --json, and nothing else on stdout", async () => {
-    const { md } = refusedFile();
-    const { out, err, status } = await run([md, "--json"]);
-    expect([err, status]).toEqual([[], 1]);
-    const lines = out.map((line) => JSON.parse(line));
-    expect(lines.map((one) => [one.format, one.type, one.file, one.line])).toEqual([
-      [0, "refusal", md, 6],
-      [0, "refusal", md, 11],
-    ]);
-    expect(lines[1].values).toMatchObject({ src: "boat.png" });
-  });
-
-  test("tells a printer that is not there, in a sentence, and makes no PDF", async () => {
-    const { md, dir } = refusedFile();
-    const { out, err, status } = await run([md, "--printer", "nowhere"]);
-    expect([out, status]).toEqual([[], 1]);
-    expect(err).toHaveLength(1);
-    expect(err[0]).toStartWith('There is no printer "nowhere"; the printers are: ');
-    expect(err[0]).toContain("sample");
-    expect(readFileSync(join(dir, "notes.pdf"), "utf8")).toBe("the old PDF");
-  });
-
-  test("tells a printer's name that would leave the printers' folder as one that is not there", async () => {
-    const { md } = refusedFile();
-    const { err, status } = await run([md, "--printer", "../profiles/FOGRA39"]);
-    expect(status).toBe(1);
-    expect(err[0]).toStartWith('There is no printer "../profiles/FOGRA39"');
-  });
-
-  test("tells a printer not there as data on stderr with --json, nothing on stdout", async () => {
-    const { md } = refusedFile();
-    const { out, err, status } = await run([md, "--printer", "nowhere", "--json"]);
-    expect([out, status]).toEqual([[], 1]);
-    expect(err[0]).toStartWith('There is no printer "nowhere"');
-  });
-
-  test("tells the text's refusals for a printer as it does for the screen", async () => {
-    const { md } = refusedFile();
-    const { out, err, status } = await run([md, "--printer", "sample"]);
-    expect([out, status]).toEqual([[], 1]);
-    expect(err).toHaveLength(2);
-    expect(err[0]).toStartWith(`${md}, line 6: `);
-  });
-
-  test("tells a file that is not there", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "tampon-cli-"));
-    const md = join(dir, "none.md");
-    expect(await run([md])).toEqual({
-      out: [],
-      err: [`${md}: there is no such file.`],
-      status: 1,
+  // The command run with args, its WeasyPrint and its log in `dir`, `env` added.
+  function md2pdf(dir: string, args: string[], exitCode = 0, env: Record<string, string> = {}) {
+    const ran = Bun.spawnSync([process.execPath, CLI, ...args], {
+      env: {
+        ...process.env,
+        MD2PDF_WEASYPRINT: weasyprintThat(dir, exitCode),
+        MD2PDF_LOG_DIR: join(dir, "log"),
+        ...env,
+      },
     });
-  });
-
-  test("tells a wrong use before it reads anything", async () => {
-    expect((await run([])).status).toBe(2);
-    expect((await run(["notes.txt"])).err[0]).toStartWith(
-      "notes.txt: md2pdf reads a Markdown file",
-    );
-  });
-
-  // Waits for what a watch tells, for a second at most.
-  async function until(done: () => boolean): Promise<void> {
-    for (let waited = 0; !done() && waited < 1000; waited += 10) await Bun.sleep(10);
+    const log = join(dir, "log", "md2pdf.log");
+    return {
+      out: ran.stdout.toString(),
+      err: ran.stderr.toString(),
+      status: ran.exitCode,
+      log: existsSync(log) ? readFileSync(log, "utf8") : "",
+    };
   }
 
-  test("with --watch, tells a round at each save, and a refusal leaves the PDF before it", async () => {
-    const { md, dir } = refusedFile();
-    const rounds: Outcome[] = [];
-    const stop = await watchFile({ file: md, json: false }, (outcome) => rounds.push(outcome), 20);
-    try {
-      expect(rounds[0].err[0]).toStartWith(`Watching ${md}, its images and its template`);
-      expect(rounds[1].err).toHaveLength(2);
-      writeFileSync(md, `${HEADER}---\n\n# Notes\n\n![A boat](boat.png)\n`);
-      await until(() => rounds.length > 2);
-      expect(rounds).toHaveLength(3);
-      expect(rounds[2].err).toHaveLength(1);
-      expect(rounds[2].err[0]).toContain("boat.png");
-      expect(readFileSync(join(dir, "notes.pdf"), "utf8")).toBe("the old PDF");
-    } finally {
+  test("md2pdf *.md: a file refused is told, the others are made, its old PDF stays, the status is 1", () => {
+    const dir = folderWith({
+      "a-refused.md": REFUSED,
+      "a-refused.pdf": "the old PDF",
+      "b-good.md": TEXT,
+    });
+    const refused = join(dir, "a-refused.md");
+
+    const { out, err, status } = md2pdf(dir, [refused, join(dir, "b-good.md")]);
+
+    expect(out).toBe(`${join(dir, "b-good.pdf")}\n`);
+    expect(err.split("\n").filter(Boolean)).toHaveLength(1);
+    expect(err).toStartWith(`${refused}, line 7: `);
+    expect(status).toBe(1);
+    expect(readFileSync(join(dir, "b-good.pdf"), "utf8")).toBe("%PDF-fake");
+    expect(readFileSync(join(dir, "a-refused.pdf"), "utf8")).toBe("the old PDF");
+  });
+
+  test("what WeasyPrint says is in the log and not on the terminal, unless --verbose: stdout is the answer either way", () => {
+    const quiet = folderWith({ "notes.md": TEXT });
+    const without = md2pdf(quiet, [join(quiet, "notes.md")]);
+    expect([without.out, without.err, without.status]).toEqual([
+      `${join(quiet, "notes.pdf")}\n`,
+      "",
+      0,
+    ]);
+    expect(without.log).toContain(WARNING);
+
+    const loud = folderWith({ "notes.md": TEXT });
+    const verbose = md2pdf(loud, ["--verbose", join(loud, "notes.md")]);
+    expect([verbose.out, verbose.status]).toEqual([`${join(loud, "notes.pdf")}\n`, 0]);
+    expect(verbose.err.split("\n")).toContain(WARNING);
+    expect(verbose.log).toContain(WARNING);
+  });
+
+  test("a print that fails is told with where the log is, which keeps why; --verbose says it on the terminal too", () => {
+    const dir = folderWith({ "notes.md": TEXT });
+    const md = join(dir, "notes.md");
+
+    const quiet = md2pdf(dir, [md], 1);
+    expect([quiet.out, quiet.status]).toEqual(["", 1]);
+    expect(quiet.err).toBe(
+      `${md}: the PDF could not be made (WeasyPrint failed with exit code 1); the log, ${join(dir, "log", "md2pdf.log")}, may say more.\n`,
+    );
+    expect(quiet.log).toContain(WARNING);
+    expect(quiet.log).toContain("WeasyPrint failed with exit code 1");
+    expect(existsSync(join(dir, "notes.pdf"))).toBe(false);
+
+    const verbose = md2pdf(dir, ["--verbose", md], 1);
+    expect(verbose.err.split("\n")).toContain(WARNING);
+    expect(verbose.err).toContain("Compose failed: Error: WeasyPrint failed with exit code 1");
+  });
+
+  // What a designer got wrong is told on stderr as its own sentence, as data or
+  // not: it is no refusal of the text. md2pdf reads its templates and printers
+  // from a folder of the test's, holding a copy of the report and these files.
+  function installedWith(files: Record<string, string>): string {
+    const root = mkdtempSync(join(tmpdir(), "md2pdf-root-"));
+    symlinkSync(MESSAGES, join(root, "messages"));
+    cpSync(resolve(import.meta.dir, "../templates/report"), join(root, "templates", "report"), {
+      recursive: true,
+    });
+    mkdirSync(join(root, "printers"));
+    for (const [name, content] of Object.entries(files)) writeFileSync(join(root, name), content);
+    return root;
+  }
+
+  test("a template that has a fault is told for its designer on stderr, even with --json, and no PDF is made", () => {
+    const root = installedWith({ "templates/report/brick.json": "{ not json" });
+    const dir = folderWith({ "notes.md": TEXT });
+
+    const { out, err, status } = md2pdf(dir, ["--json", join(dir, "notes.md")], 0, {
+      MD2PDF_ROOT: root,
+    });
+
+    expect([out, status]).toEqual(["", 1]);
+    expect(err).toStartWith('The template "report" has a fault, for its designer: brick.json');
+    expect(existsSync(join(dir, "notes.pdf"))).toBe(false);
+  });
+
+  test("a printer file that is wrong is told by its own sentence on stderr, even with --json, and no PDF is made", () => {
+    const root = installedWith({
+      "printers/offset.txt": "profile: FOGRA39\nbleed: wide\nmarks: none\n",
+    });
+    const dir = folderWith({ "notes.md": TEXT });
+
+    const { out, err, status } = md2pdf(
+      dir,
+      ["--json", "--printer", "offset", join(dir, "notes.md")],
+      0,
+      { MD2PDF_ROOT: root },
+    );
+
+    expect([out, status]).toEqual(["", 1]);
+    expect(err).toBe('offset.txt: the bleed "wide" is not a length, such as 3mm\n');
+    expect(existsSync(join(dir, "notes.pdf"))).toBe(false);
+  });
+});
+
+describe("md2pdf --watch", () => {
+  // A refused text: each round tells its refusal, with no PDF to make.
+  const refusedText = () => join(folderWith({ "notes.md": REFUSED }), "notes.md");
+
+  test("says what it follows before its first round, the printer too, then tells each round", async () => {
+    const cases = [
+      { job: { file: refusedText(), json: false }, follows: "its images and its template" },
+      {
+        job: { file: refusedText(), json: false, printer: "sample" },
+        follows: "its images, its template and the printer sample",
+      },
+    ];
+    for (const { job, follows } of cases) {
+      const rounds: Outcome[] = [];
+      const stop = await watchFile(job, (outcome) => rounds.push(outcome), 20);
       stop();
+      expect(rounds[0]).toEqual({
+        out: [],
+        err: [
+          `Watching ${job.file}, ${follows}: the PDF is made again at each save. Ctrl+C stops.`,
+        ],
+        status: 0,
+      });
+      expect(rounds[1].err).toHaveLength(1);
+      expect(rounds[1].err[0]).toStartWith(`${job.file}, line 7: `);
     }
   });
 
-  test("with --watch for a printer, says it watches it, and tells a printer that is not there each round", async () => {
-    const { md } = refusedFile();
-    const job = { file: md, json: false, printer: "nowhere" };
-    expect(watchingOutcome(job).err[0]).toBe(
-      `Watching ${md}, its images, its template and the printer nowhere: the PDF is made again at each save. Ctrl+C stops.`,
-    );
+  test("with --json, tells the rounds' lines of data alone", async () => {
     const rounds: Outcome[] = [];
+    const job = { file: refusedText(), json: true };
     const stop = await watchFile(job, (outcome) => rounds.push(outcome), 20);
     stop();
-    expect(rounds[1].err[0]).toStartWith('There is no printer "nowhere"');
+    expect(rounds[0]).toEqual({ out: [], err: [], status: 0 });
+    expect(rounds[1].out.map((line) => JSON.parse(line).type)).toEqual(["refusal"]);
+    expect(rounds[1].err).toEqual([]);
+  });
+});
+
+describe("md2pdf font add, as a designer types it", () => {
+  const ADD = ["add", "Inter", "--template", "poster"];
+
+  test("Inter in a template: one line on stdout says the variants, the folder and the file of rules to paste, status 0", async () => {
+    const templates = templatesFolder();
+    const folder = join(templates, "poster", "fonts");
+
+    const { out, err, status } = await fontCommand(ADD, fakeFontsource(), templates);
+
+    expect([err, status]).toEqual([[], 0]);
+    expect(out).toEqual([
+      `The font Inter is added to the template poster (400, 700, 400 italic, 700 italic), in ${folder}; paste the rules in ${join(folder, "inter.css")} into the template's stylesheet.`,
+    ]);
+    expect(readdirSync(folder)).toContain("inter.css");
   });
 
-  test("with --watch and --json, tells the rounds' lines alone", async () => {
-    const { md } = refusedFile();
-    const rounds: Outcome[] = [];
-    const stop = await watchFile({ file: md, json: true }, (outcome) => rounds.push(outcome), 20);
-    stop();
-    expect(rounds[0]).toEqual({ out: [], err: [], status: 0 });
-    expect(rounds[1].out.map((line) => JSON.parse(line).type)).toEqual(["refusal", "refusal"]);
+  test("with --json, it is one line of data, the variants as data, nothing on stderr", async () => {
+    const templates = templatesFolder();
+    const folder = join(templates, "poster", "fonts");
+
+    const { out, err, status } = await fontCommand([...ADD, "--json"], fakeFontsource(), templates);
+
+    expect([err, status]).toEqual([[], 0]);
+    expect(out.map((line) => JSON.parse(line))).toEqual([
+      {
+        format: 0,
+        type: "done",
+        id: "font-added",
+        values: {
+          family: "Inter",
+          template: "poster",
+          variants: [
+            { weight: 400, style: "normal" },
+            { weight: 700, style: "normal" },
+            { weight: 400, style: "italic" },
+            { weight: 700, style: "italic" },
+          ],
+          folder,
+          rules: join(folder, "inter.css"),
+          version: "5.3.0",
+        },
+        text: expect.stringContaining("The font Inter is added to the template poster"),
+      },
+    ]);
+  });
+
+  test("added again, it says it replaces the files that were there, and the version they were", async () => {
+    const templates = templatesFolder();
+    await fontCommand(ADD, fakeFontsource(), templates);
+
+    const again = await fontCommand(ADD, fakeFontsource(), templates);
+    expect(again.out[0]).toContain("replacing its files that were there");
+
+    const newer = fakeFontsource({ inter: inVersion(INTER, "5.4.0") });
+    const updated = await fontCommand([...ADD, "--json"], newer, templates);
+    const line = JSON.parse(updated.out[0]);
+    expect([line.id, line.values.version, line.values.was]).toEqual([
+      "font-updated",
+      "5.4.0",
+      "5.3.0",
+    ]);
+    expect(line.text).toContain("in version 5.4.0 in place of version 5.3.0");
+  });
+
+  test("a name Fontsource does not know is told with the name as typed, status 1; as data with --json", async () => {
+    const typo = ["add", "Intr", "--template", "poster"];
+
+    const refused = await fontCommand(typo, fakeFontsource(), templatesFolder());
+    expect(refused).toEqual({
+      out: [],
+      err: [
+        'Fontsource has no font named "Intr"; write its name as Google Fonts does: Inter, Source Serif 4.',
+      ],
+      status: 1,
+    });
+
+    const data = await fontCommand([...typo, "--json"], fakeFontsource(), templatesFolder());
+    expect([data.err, data.status]).toEqual([[], 1]);
+    expect(data.out.map((line) => JSON.parse(line))).toEqual([
+      {
+        format: 0,
+        type: "refusal",
+        id: "font-unknown",
+        values: { name: "Intr" },
+        text: refused.err[0],
+      },
+    ]);
+  });
+
+  test("with no network, it says so at the first request, and nothing is written", async () => {
+    const templates = templatesFolder();
+    const offline = fakeFontsource({ inter: INTER }, { [`${API}inter`]: null });
+
+    const { out, err, status } = await fontCommand(ADD, offline, templates);
+
+    expect([out, status]).toEqual([[], 1]);
+    expect(err).toHaveLength(1);
+    expect(err[0]).toStartWith(`${API}inter could not be fetched (`);
+    expect(err[0]).toEndWith("is there a network? Nothing was written.");
+    expect(existsSync(join(templates, "poster", "fonts"))).toBe(false);
+  });
+
+  test("--weights and --no-italic keep the variants they name, and nothing is asked", async () => {
+    const wide = { ...INTER, variants: { ...INTER.variants, "300": INTER.variants["400"] } };
+    const ask = fakeAsk("1");
+
+    const { out, status } = await fontCommand(
+      [...ADD, "--weights", "300,700", "--no-italic"],
+      fakeFontsource({ inter: wide }),
+      templatesFolder(),
+      ask,
+    );
+
+    expect(status).toBe(0);
+    expect(out[0]).toStartWith("The font Inter is added to the template poster (300, 700),");
+    expect(ask.questions).toEqual([]);
+  });
+
+  test("an address of several fonts: each is told by itself, and the status is 1 when one is refused", async () => {
+    const address = "https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Intr";
+
+    const { out, err, status } = await fontCommand(
+      ["add", address, "--template", "poster", "--json"],
+      fakeFontsource(),
+      templatesFolder(),
+    );
+
+    expect(err).toEqual([]);
+    expect(status).toBe(1);
+    expect(out.map((line) => JSON.parse(line)).map(({ type, id }) => [type, id])).toEqual([
+      ["done", "font-added"],
+      ["refusal", "font-unknown"],
+    ]);
+  });
+
+  test("a name alone asks which variants to keep, at a terminal; an interface, with --json, is never asked", async () => {
+    const ask = fakeAsk("1");
+
+    await fontCommand([...ADD, "--json"], fakeFontsource(), templatesFolder(), ask);
+    expect(ask.questions).toEqual([]);
+
+    const asked = await fontCommand(ADD, fakeFontsource(), templatesFolder(), ask);
+    expect(ask.questions).toHaveLength(1);
+    expect(asked.out[0]).toStartWith("The font Inter is added to the template poster (400)");
+  });
+
+  const WRONG_USES: [args: string[], sentence: string][] = [
+    [
+      ["add", "Inter"],
+      "md2pdf font add needs the template it puts the font in: --template <template>.",
+    ],
+    [
+      ["add", "Source", "Serif", "4", "--template", "poster"],
+      'A name of several words goes in quotes: md2pdf font add "Source Serif 4" --template <template>.',
+    ],
+    [
+      ["add", "Inter", "--template", "poster", "--weights", "bold"],
+      '"bold" is not a list of weights for --weights: write whole numbers from 1 to 1000 separated by commas, such as 400,700.',
+    ],
+    [
+      ["add", "Inter", "--template", "poster", "--italic", "--no-italic"],
+      "--italic and --no-italic cannot be given together: choose one.",
+    ],
+    [
+      ["remove", "Inter", "--template", "poster"],
+      '"remove" is not something md2pdf font does; it adds a font: md2pdf font add Inter --template report.',
+    ],
+  ];
+
+  for (const [args, sentence] of WRONG_USES) {
+    test(`${["md2pdf", "font", ...args].join(" ")} says what is wrong, then the usage of font add, status 2, and fetches nothing`, async () => {
+      const fakes = fakeFontsource();
+      const templates = templatesFolder();
+
+      const { out, err, status } = await fontCommand(args, fakes, templates);
+
+      expect([out, status]).toEqual([[], 2]);
+      expect(err[0]).toBe(sentence);
+      expect(err[1]).toStartWith(FONT_USAGE);
+      expect(fakes.asked).toEqual([]);
+      expect(readdirSync(join(templates, "poster"))).not.toContain("fonts");
+    });
+  }
+
+  test("as a command: a template that is not there is told with those that are, status 1, before any network", () => {
+    const dir = folderWith({});
+
+    const ran = Bun.spawnSync(
+      [process.execPath, CLI, "font", "add", "Inter", "--template", "nowhere"],
+      { env: { ...process.env, MD2PDF_LOG_DIR: join(dir, "log") } },
+    );
+
+    expect(ran.stdout.toString()).toBe("");
+    expect(ran.stderr.toString()).toMatch(
+      /^There is no template "nowhere"; the templates are: .*\breport\b.*\.\n$/,
+    );
+    expect(ran.exitCode).toBe(1);
   });
 });

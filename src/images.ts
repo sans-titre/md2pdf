@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The images a text names: files beside it, in its folder or below. What is
-// printed is what was checked here, so each one is found, of a format Tampon
+// printed is what was checked here, so each one is found, of a format md2pdf
 // takes, and what its bytes say it is.
 
 import { closeSync, openSync, readSync, statSync } from "node:fs";
@@ -28,7 +28,7 @@ const IMAGE_FORMATS: ImageFormat[] = [
   { extensions: [".jpg", ".jpeg"], type: "image/jpeg", signatures: ["\xff\xd8\xff"] },
 ];
 
-// A file named as an image of a format Tampon takes, whatever the case.
+// A file named as an image of a format md2pdf takes, whatever the case.
 export function isImageName(name: string): boolean {
   const extension = extname(name).toLowerCase();
   return IMAGE_FORMATS.some((format) => format.extensions.includes(extension));
@@ -76,12 +76,9 @@ function spellings(src: string): string[] {
   }
 }
 
-// The file `src` names, from the folder of the text that holds it. `folder` is
-// null for a text with no folder (one pasted), which can name no file. Throws
-// the Refusal naming where it was written.
-export function checkImage(src: string, folder: string | null, where: Where): CheckedImage {
-  if (folder === null) refuse("image-in-pasted-text", { ...where, src });
-
+// The file `src` names, from the folder of the text that holds it. Throws the
+// Refusal naming where it was written.
+export function checkImage(src: string, folder: string, where: Where): CheckedImage {
   let found: string | undefined;
   for (const spelling of spellings(src)) {
     if (ADDRESS.test(spelling) || isAbsolute(spelling)) {

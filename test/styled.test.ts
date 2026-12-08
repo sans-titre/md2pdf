@@ -160,7 +160,7 @@ describe("styledIn, what is not a name", () => {
 
 // A folder of templates holding `memo`, its files as given.
 function memoWith(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), "tampon-styled-"));
+  const dir = mkdtempSync(join(tmpdir(), "md2pdf-styled-"));
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, "memo", name)), { recursive: true });
     writeFileSync(join(dir, "memo", name), text);

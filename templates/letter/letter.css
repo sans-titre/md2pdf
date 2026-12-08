@@ -3,6 +3,59 @@
 @import "tokens.css";
 @import "base.css";
 
+/* The first page has no running head and no folio, and its text starts under
+   the recipient's window. The pages after it have those of base.css. */
+@page :first {
+  margin-top: var(--margin-top-first);
+
+  @top-left {
+    content: none;
+  }
+  @top-center {
+    content: none;
+  }
+  @top-right {
+    content: none;
+  }
+  @bottom-center {
+    content: none;
+  }
+}
+
+/* The sender, at the top left of the first page: the author is drawn once,
+   not repeated in the foot of the pages after it. The first page's top margin
+   is taller than the box it is drawn in, hence the offsets. */
+.running-author {
+  position: absolute;
+  top: calc(var(--sender-top) - var(--margin-top-first));
+  left: 0;
+  font-family: var(--font-heading);
+  font-size: var(--size-body);
+  font-weight: var(--weight-heading);
+  letter-spacing: var(--caps-spacing);
+  color: var(--ink);
+}
+
+/* The recipient: its lines show in the window of the envelope, where a sorting
+   machine reads them: lining figures, and no ligature (La Poste's guide
+   forbids joined letters there). */
+.to {
+  position: absolute;
+  top: calc(var(--window-top) - var(--margin-top-first));
+  left: calc(var(--window-left) - var(--margin-x));
+  width: var(--window-width);
+  height: var(--window-height);
+  line-height: 1.3;
+  font-variant-numeric: lining-nums;
+  font-variant-ligatures: none;
+}
+
+.to p {
+  margin: 0;
+  text-align: left;
+  hyphens: none;
+}
+
 /* Place and date */
 .document-body > p:first-of-type {
   text-align: right;
@@ -13,7 +66,7 @@
 h1 {
   font-family: var(--font-heading);
   font-size: 13pt;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
   margin-top: 0;
   margin-bottom: 2.5em;
   color: var(--ink);
@@ -22,7 +75,7 @@ h1 {
 h2 {
   font-family: var(--font-heading);
   font-size: 10.5pt;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
   margin-top: 1.5em;
   margin-bottom: 0.4em;
   color: var(--ink);

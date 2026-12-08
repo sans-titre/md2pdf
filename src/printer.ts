@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Prints a page served by Tampon to PDF with WeasyPrint, which fetches the page
+// Prints a page served by md2pdf to PDF with WeasyPrint, which fetches the page
 // and its stylesheets over HTTP. Each job is a WeasyPrint process of its own,
 // killed when the deadline passes.
 
 import { log } from "./log";
 
-const WEASYPRINT = process.env.TAMPON_WEASYPRINT ?? "weasyprint";
+const WEASYPRINT = process.env.MD2PDF_WEASYPRINT ?? "weasyprint";
 const JOB_TIMEOUT = (() => {
-  const value = Number(process.env.TAMPON_RENDER_TIMEOUT ?? 60_000);
+  const value = Number(process.env.MD2PDF_RENDER_TIMEOUT ?? 60_000);
   return Number.isFinite(value) && value > 0 ? value : 60_000;
 })();
 
@@ -68,9 +68,9 @@ export async function printToPdf(
       new Response(weasyprint.stderr).text(),
     ]);
     // What WeasyPrint warns about (a CSS property it ignores, a file it cannot
-    // load) is the developer's: it goes to the log, the PDF is still made.
-    const detail = stderr.trim().slice(-2000);
-    if (detail) log.error("weasyprint:", detail);
+    // load) is the developer's: it goes to the log, and with --verbose to stderr;
+    // the PDF is still made.
+    log.tool("weasyprint", stderr);
     if (timedOut) throw new Error(`Print job timed out after ${JOB_TIMEOUT} ms`);
     if (exitCode !== 0) throw new Error(`WeasyPrint failed with exit code ${exitCode}`);
   } finally {

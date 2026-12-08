@@ -1,6 +1,6 @@
 # Code of conduct
 
-Tampon exists because we believe unlikely things deserve to exist: small
+md2pdf exists because we believe unlikely things deserve to exist: small
 publications, niche communities, documents nobody else would make. This project
 should be a place where people feel the same about their contributions.
 

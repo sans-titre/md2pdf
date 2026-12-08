@@ -12,7 +12,7 @@ import { FIELD_TYPES, header, readYear } from "../reader/index.js";
 import { TEMPLATES_DIR } from "./config";
 import { noting, type Refusal, refuse, say } from "./refusals";
 
-// The types of md2web that Tampon takes: a value as written, and a date.
+// The types of md2web that md2pdf takes: a value as written, and a date.
 const TAKEN_TYPES = ["text", "date"];
 export type Declaration = Record<string, string>;
 
@@ -78,7 +78,7 @@ export function readDeclaration(template: string, dir = TEMPLATES_DIR): Declarat
       );
     } else if (!TAKEN_TYPES.includes(type)) {
       faults.push(
-        `"${key}" has the type "${type}", which Tampon does not take: ${TAKEN_TYPES.join(", ")}`,
+        `"${key}" has the type "${type}", which md2pdf does not take: ${TAKEN_TYPES.join(", ")}`,
       );
     }
   }

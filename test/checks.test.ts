@@ -12,6 +12,7 @@ import {
   rgbColours,
   rgbColoursIn,
   rgbColoursInDrawing,
+  withSpacesDrawn,
 } from "../src/checks";
 import { isCmykOutputProfile, type Printer } from "../src/printers";
 import { listTemplates, TemplateError } from "../src/template";
@@ -21,7 +22,7 @@ const PRINTER: Printer = { profile: "FOGRA39", bleed: "3mm", cropMarks: false };
 // A folder of templates holding one, `memo`, whose stylesheet is `css` and
 // which carries the fonts of the bundled report template.
 function templatesWith(css: string): string {
-  const dir = mkdtempSync(join(tmpdir(), "tampon-checks-"));
+  const dir = mkdtempSync(join(tmpdir(), "md2pdf-checks-"));
   const folder = join(dir, "memo");
   mkdirSync(folder);
   cpSync("templates/report/fonts", join(folder, "fonts"), { recursive: true });
@@ -46,12 +47,18 @@ describe("checkFonts, the bundled starters", () => {
       expect(missingCharacters(starter, characters)).toEqual([]);
     }
   });
+
+  test("draws the spaces French typography writes, as they are printed", () => {
+    for (const name of listTemplates()) {
+      expect(missingCharacters("", checkFonts(name).characters, "fr")).toEqual([]);
+    }
+  });
 });
 
 describe("checkFonts, the template's folder", () => {
   test("reads a font and an import from the template's own folder", () => {
     const dir = templatesWith(
-      '@import "more.css";\n@font-face { font-family: A; src: url("fonts/AtkinsonHyperlegible-Regular.ttf"); }',
+      '@import "more.css";\n@font-face { font-family: A; src: url("fonts/SourceSerif4-Regular.ttf"); }',
     );
     writeFileSync(join(dir, "memo", "more.css"), "p { margin: 0; }");
     const { errors, characters } = checkFonts("memo", dir);
@@ -75,7 +82,8 @@ describe("checkFonts, the template's folder", () => {
 });
 
 describe("checkDoor", () => {
-  const cyrillic = "# Title\n\nsome Жж";
+  // Han characters, which neither of the report's fonts draws.
+  const han = "# Title\n\nsome 漢字";
 
   test("lets a text its fonts draw through, for the screen and for a printer", () => {
     expect(() => checkDoor("report", null, "# Title\n\nCafé")).not.toThrow();
@@ -83,18 +91,12 @@ describe("checkDoor", () => {
   });
 
   test("warns, and goes on, for a character no font draws on the screen", () => {
-    expect(() => checkDoor("report", null, cyrillic)).not.toThrow();
+    expect(() => checkDoor("report", null, han)).not.toThrow();
   });
 
   test("refuses a character no font draws for a printer, with its line", () => {
-    expect(() => checkDoor("report", PRINTER, cyrillic)).toThrow(DoorError);
-    expect(() => checkDoor("report", PRINTER, cyrillic)).toThrow('"Ж" (line 3)');
-  });
-
-  test("names the values a pasted text is given beside its lines", () => {
-    expect(() => checkDoor("report", PRINTER, "# Title", "Жизнь")).toThrow(
-      "(title, date or author)",
-    );
+    expect(() => checkDoor("report", PRINTER, han)).toThrow(DoorError);
+    expect(() => checkDoor("report", PRINTER, han)).toThrow('"漢" (line 3)');
   });
 
   test("refuses a template whose font is missing, as its designer's fault", () => {
@@ -137,6 +139,14 @@ describe("checkDoor", () => {
   });
 });
 
+describe("withSpacesDrawn", () => {
+  test("keeps a narrow space a font draws, sets it as a full one otherwise", () => {
+    const text = "Oui\u202f!";
+    expect(withSpacesDrawn(text, new Set([0x202f]))).toBe(text);
+    expect(withSpacesDrawn(text, new Set([0xa0]))).toBe("Oui\u00a0!");
+  });
+});
+
 describe("missingCharacters", () => {
   const latin = new Set(
     [..."abcdefghijklmnopqrstuvwxyz#0123456789/-"].map((c) => c.codePointAt(0) as number),
@@ -156,6 +166,36 @@ describe("missingCharacters", () => {
 
   test("passes a text the fonts draw whole, spaces and line breaks aside", () => {
     expect(missingCharacters("abc def\n\n\tghi", latin)).toEqual([]);
+  });
+
+  test("counts the spaces a language's typography writes as the engine's", () => {
+    expect(missingCharacters("abc", latin, "fr")).toContain('"\u00a0", which the engine writes');
+    expect(missingCharacters("abc", latin, "en")).not.toContain(
+      '"\u00a0", which the engine writes',
+    );
+  });
+
+  test("counts the quotes and the apostrophe a language's typography writes as the engine's", () => {
+    const written = (lang: string) => missingCharacters("abc", latin, lang);
+    for (const quote of ["“", "”", "‘", "’"])
+      expect(written("en")).toContain(`"${quote}", which the engine writes`);
+    for (const quote of ["«", "»", "’"])
+      expect(written("fr")).toContain(`"${quote}", which the engine writes`);
+    expect(written("nl")).toEqual([]);
+  });
+
+  test("counts a narrow space as the full one it is printed as, unless a font draws it", () => {
+    const narrow = new Set([...latin, 0x202f]);
+    expect(missingCharacters("a\u202fb", latin)).toEqual(['"\u00a0" (line 1)']);
+    expect(missingCharacters("a\u202fb", narrow)).toEqual([]);
+    expect(missingCharacters("abc", narrow, "fr")).toContain('"\u00a0", which the engine writes');
+    expect(missingCharacters("abc", narrow, "fr")).not.toContain(
+      '"\u202f", which the engine writes',
+    );
+  });
+
+  test("counts a non-breaking space the client typed", () => {
+    expect(missingCharacters("a\u00a0b", latin)).toEqual(['"\u00a0" (line 1)']);
   });
 });
 

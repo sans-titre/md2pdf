@@ -1,5 +1,8 @@
 # Printers
 
+For whoever has a document printed by a print shop: write its requirements
+once here, then name it when you make the PDF.
+
 A PDF with no printer is for the screen: accessible, readable aloud. A PDF for
 a printer follows what the printer asks: PDF/X-4, in its colour profile, with
 its bleed. You write a printer's requirements once, in this folder, and choose
@@ -25,7 +28,7 @@ min-resolution: 200
   its own.
 - `min-resolution`: the least resolution, in dpi, a photo may be printed at, a
   whole number. A photo under it is refused, at its line, before a blurred page
-  comes out. Left out, it is 150, which Tampon also warns of in a PDF for the
+  comes out. Left out, it is 150, which md2pdf also warns of in a PDF for the
   screen.
 
 `sample.txt` is one to copy.
@@ -33,19 +36,22 @@ min-resolution: 200
 ## A printer's own file
 
 A printer may send a `.joboptions` file, made for Adobe InDesign. Put it here
-as it is: Tampon reads the printing condition, the bleed, the crop marks and the
+as it is: md2pdf reads the printing condition, the bleed, the crop marks and the
 least resolution of colour images (`/ColorImageMinResolution`) from it. What the
 printer wants done with an image under it (`/ColorImageMinResolutionPolicy`) is
-not read: Tampon refuses it.
+not read: md2pdf refuses it.
 
 ## Colour profiles
 
-`../profiles/` holds the free profiles Tampon comes with: `FOGRA39.icc` (ISO
+`../profiles/` holds the free profiles md2pdf comes with: `FOGRA39.icc` (ISO
 Coated v2), `FOGRA30.icc` (ISO Uncoated Yellowish), `FOGRA43.icc` (PSO Coated
 NPscreen), `FOGRA47.icc` (PSO Uncoated). For any other condition, put there
 the profile your printer gives, named after its condition: `FOGRA51.icc`.
 
 ## Colours
+
+Nothing to do here: md2pdf converts every colour itself. This is for your
+print shop, if it asks how.
 
 A template made for print writes its colours in CMYK, `device-cmyk()`: the
 printer's profile gives them their meaning.

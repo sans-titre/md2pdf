@@ -2,7 +2,7 @@
  * lines at the top of a file. One rule and not YAML: a line is a key, a
  * colon, a value, and a value is text as written, quotes included; what a
  * key means, and so what its value is, belongs to whoever declares the keys
- * (a brick's fields in md2web, a template's in Tampon).
+ * (a brick's fields in md2web, a template's in md2pdf).
  */
 
 import { noting, refuse } from "./refusal.js";

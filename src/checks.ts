@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // What comes in is checked at the door, so what goes out stays within what
-// Tampon can check: a template's fonts and colours, against the text. A
+// md2pdf can check: a template's fonts and colours, against the text. A
 // template's fault is the designer's; a character no font of the template
 // draws is the text's, and a printer's PDF refuses it where a screen's warns.
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize, sep } from "node:path";
+import { typeset } from "../reader/index.js";
 import { TEMPLATES_DIR } from "./config";
 import { colourValues } from "./drawings";
 import { FontError, readFont } from "./fonts";
@@ -28,9 +29,32 @@ export const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
 const DECLARATION = /([a-z-]+)\s*:\s*([^;{}]+)/g;
 // RGB in CSS: a hex colour, or a colour function other than device-cmyk().
 const RGB_SYNTAX = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g;
-// Characters Tampon itself writes into a page: page numbers, their slash, a
+// Characters md2pdf itself writes into a page: page numbers, their slash, a
 // hyphen where a word is cut.
 const ENGINE_TEXT = "0123456789 /-";
+// A sample of every mark the reader may set a space before or inside (« »
+// being the quotes French sets), and of every quote and apostrophe it may
+// set, so what a language's typography writes is the engine's too.
+const TYPESET = `a; a! a? a: 1 kg "a 'a' a's"`;
+
+// The characters the engine writes into a page of this language.
+function engineText(lang: string): string {
+  const written = [...typeset(TYPESET, lang)].filter((char) => !TYPESET.includes(char));
+  return ENGINE_TEXT + [...new Set(written)].join("");
+}
+
+// The narrow non-breaking space French typography writes, which a font may not
+// draw: set as a full one then, as SPIP sets them by default, so no other font
+// than the template's draws it. A template whose fonts draw it gets it.
+const NARROW = "\u202f";
+const FULL = "\u00a0";
+
+export function withSpacesDrawn(text: string, characters: Set<number>): string {
+  return characters.has(NARROW.codePointAt(0) as number) ? text : text.replaceAll(NARROW, FULL);
+}
+
+// A space a keyboard types, which every font draws, or a control character.
+const unprinted = (code: number): boolean => code === 0x20 || code < 0x20;
 
 // The colours CSS names: every one of them is RGB.
 const NAMED_COLOURS = new Set(
@@ -100,7 +124,7 @@ export function blank(text: string, pattern: RegExp): string {
 
 export type FontCheck = { errors: string[]; characters: Set<number> };
 
-// The template's fonts: each a font Tampon reads, its licence letting a PDF
+// The template's fonts: each a font md2pdf reads, its licence letting a PDF
 // embed it; together, the characters they draw.
 export function checkFonts(template: string, dir = TEMPLATES_DIR): FontCheck {
   const folder = join(dir, template);
@@ -133,15 +157,16 @@ export function checkFonts(template: string, dir = TEMPLATES_DIR): FontCheck {
   return { errors, characters };
 }
 
-// The characters of a text no font of the template draws, each with the first
-// line it is on.
-export function missingCharacters(text: string, characters: Set<number>): string[] {
+// The characters of a text in its language no font of the template draws, as
+// they are printed, each with the first line it is on.
+export function missingCharacters(text: string, characters: Set<number>, lang = ""): string[] {
   if (characters.size === 0) return [];
   const missing = new Map<string, number>();
-  for (const [index, line] of `${ENGINE_TEXT}\n${text}`.split("\n").entries()) {
+  const printed = withSpacesDrawn(`${engineText(lang)}\n${text}`, characters);
+  for (const [index, line] of printed.split("\n").entries()) {
     for (const char of line) {
       const code = char.codePointAt(0) as number;
-      if (/\s/.test(char) || code < 0x20 || characters.has(code) || missing.has(char)) continue;
+      if (unprinted(code) || characters.has(code) || missing.has(char)) continue;
       missing.set(char, index);
     }
   }
@@ -218,28 +243,20 @@ export function rgbColoursInDrawing(svg: string, name: string): string[] {
 export class DoorError extends Error {}
 
 // What a text has to pass before it is printed with a template: the template's
-// fonts, then the text against them, then, for a printer, the template's
-// colours. `text` is read for its lines; `values` is what a text pasted gives
-// besides, which has none. Throws a TemplateError for the designer's fault and
-// a DoorError for a character a printer's PDF cannot have.
+// fonts, then the text in its language against them, then, for a printer, the
+// template's colours. `text` is the whole file, its header too, read for its
+// lines. Throws a TemplateError for the designer's fault and a DoorError for a
+// character a printer's PDF cannot have.
 export function checkDoor(
   template: string,
   printer: Printer | null,
   text: string,
-  values = "",
+  lang = "",
   dir = TEMPLATES_DIR,
 ): void {
   const fonts = checkFonts(template, dir);
   if (fonts.errors.length) throw new TemplateError(template, fonts.errors);
-  // The engine's own characters are named by both readings: told once.
-  const missing = [
-    ...new Set([
-      ...missingCharacters(text, fonts.characters),
-      ...missingCharacters(values, fonts.characters).map((char) =>
-        char.replace(/ \(line 1\)$/, " (title, date or author)"),
-      ),
-    ]),
-  ];
+  const missing = missingCharacters(text, fonts.characters, lang);
   if (missing.length) {
     const message = `No font of the template "${template}" draws ${missing.join(", ")}`;
     if (printer) throw new DoorError(message);

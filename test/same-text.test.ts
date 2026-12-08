@@ -231,7 +231,7 @@ describe("compareTexts", () => {
 });
 
 describe("run", () => {
-  const folder = mkdtempSync(join(tmpdir(), "tampon-same-text-"));
+  const folder = mkdtempSync(join(tmpdir(), "md2pdf-same-text-"));
   const file = (name: string, text: string): string => {
     const path = join(folder, name);
     writeFileSync(path, text);
@@ -274,7 +274,7 @@ describe("run", () => {
 
   test("names two files of the same name by their paths", () => {
     const first = file("first.md", "a");
-    const second = join(mkdtempSync(join(tmpdir(), "tampon-same-text-")), "first.md");
+    const second = join(mkdtempSync(join(tmpdir(), "md2pdf-same-text-")), "first.md");
     writeFileSync(second, "b");
     expect(run([first, second]).out.slice(1)).toEqual([`  ${first}: a`, `  ${second}: b`]);
   });

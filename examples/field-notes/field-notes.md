@@ -3,6 +3,7 @@ template: report
 title: Field notes from the harbour
 date: June 2026
 author: Jane Doe
+lang: en
 ---
 
 # Field notes from the harbour
@@ -11,7 +12,7 @@ author: Jane Doe
 
 ### Summary
 
-These notes follow the small boats of a fictional harbour through one season. They are invented, written to try Tampon with a text that holds images beside it.
+These notes follow the small boats of a fictional harbour through one season. They are invented, written to try md2pdf with a text that holds images beside it.
 
 ### The anchorage
 

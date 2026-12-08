@@ -1,15 +1,22 @@
 ---
 template: letter
 title: Partnership request
-date: June 2026
+date: 12 July 2026
 author: Jane Doe
+lang: en
 ---
 
-# Partnership request for the 2026–2027 season
+::: to
+Ms Claire Martin\
+Director of Cultural Affairs\
+City of Lyon\
+12 rue des Exemples\
+69001 LYON
+:::
 
 *Lyon, 12 July 2026*
 
-To the Director of Cultural Affairs,
+# Partnership request for the 2026–2027 season
 
 Dear Madam,
 
@@ -25,11 +32,11 @@ The project is built around three public concerts and a series of workshops for 
 
 ## What we are asking for
 
-An operating grant and the use of a municipal hall for the residency. We would be glad to present the full proposal at a meeting.
+An operating grant and the use of a municipal hall for the residency. We would be glad to present the full proposal at a meeting, and can be reached at jane.doe@example.org or on +33 1 23 45 67 89.
 
 We look forward to hearing from you.
 
 Yours faithfully,
 
-On behalf of the board,
+On behalf of the board,\
 The chair

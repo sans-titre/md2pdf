@@ -2,32 +2,16 @@
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { modifiers, plain, read } from "../reader/index.js";
+import { modifiers, plain, read, typeset } from "../reader/index.js";
+import { checkFonts, withSpacesDrawn } from "./checks";
 import { BASE, TEMPLATES_DIR } from "./config";
 import { type CheckedImage, checkImage, SVG_TYPE } from "./images";
 import { type Printer, profileRoute } from "./printers";
-import { noting, type Refusal, say, together } from "./refusals";
+import { noting, type Refusal, together } from "./refusals";
 import type { ImageUse } from "./resolution";
 import { type Composition, imagesRoute } from "./routes";
 import { NOTHING_STYLED, type Styled, styledBy } from "./styled";
-import {
-  type Boxes,
-  isLanguageTag,
-  NO_BOXES,
-  readBoxes,
-  readDeclaration,
-  readHeader,
-} from "./template";
-
-// What a pasted text is given with it, by key, for the keys its template
-// declares: the interface's title, date and author, and a language.
-export type Metadata = {
-  title?: string;
-  date?: string;
-  author?: string;
-  lang?: string;
-  [key: string]: string | undefined;
-};
+import { type Boxes, NO_BOXES, readBoxes, readHeader } from "./template";
 
 // The language of a document that gives none.
 const DEFAULT_LANGUAGE = "en";
@@ -64,7 +48,7 @@ const HEADING_OPEN = /<h([1-6])>/g;
 const NOTE = /<span class="footnote">[\s\S]*?<\/span>/g;
 const LINK_TAG = /<\/?a\b[^>]*>/g;
 
-// What the reader gives back that Tampon uses: what CommonMark wrote, an
+// What the reader gives back that md2pdf uses: what CommonMark wrote, an
 // image alone on its line, read and not prepared, and a box's blocks.
 type Image = {
   alt: string;
@@ -100,8 +84,8 @@ type Reading = {
   identified: number;
   where: (at: string) => { file: string; at: string; text: string };
   noted: Refusal[];
-  // The folder of the file the text is read from, none for a pasted text.
-  folder: string | null;
+  // The folder of the file the text is read from.
+  folder: string;
   // What the printer is told to fetch the images found by, once checked, and
   // the drawings of a box the template has inverted, while one is written.
   token: string;
@@ -111,6 +95,8 @@ type Reading = {
   // Each image of the text, in the order it is written: what its resolution
   // is told by, once the printer has laid the pages out.
   uses: ImageUse[];
+  // The text's language, whose typography the reader sets it in.
+  lang: string;
 };
 
 function escapeHtml(text: string): string {
@@ -219,20 +205,22 @@ function blockHtml(block: Block, reading: Reading): string {
 // knows it, and the text as written, which the line is found in.
 type Source = { file: string; text: string };
 
-// The text of the client, read: the HTML of its blocks, and the images it
-// names, checked. Every refusal it holds is added to `noted`, to be told at
-// once, one per line, and as data for the interface.
+// The text of the client, read in its language: the HTML of its blocks, and
+// the images it names, checked. Every refusal it holds is added to `noted`, to be told at
+// once, one per line, and as data.
 function readBody(
   body: string,
   source: Source,
-  folder: string | null,
+  folder: string,
   token: string,
   noted: Refusal[],
   boxes: Boxes,
   taken: Taken,
+  lang: string,
 ): Pick<Composition, "images" | "inverted"> & { html: string; uses: ImageUse[] } {
   const reading: Reading = {
     ...taken,
+    lang,
     declaration: boxes.declaration,
     contents: boxes.contents,
     invertedBoxes: boxes.inverted,
@@ -269,13 +257,14 @@ function printerStyle(printer: Printer): string {
 
 // Each declared key but the language, in the order the template declares them,
 // is a div the template places where it wants (a running head, a footer, a
-// cover) or leaves undrawn: nothing else of the header is written.
-function runningElements(keys: string[], values: Record<string, string>): string {
+// cover) or leaves undrawn: nothing else of the header is written. Its value is
+// set in the document's language, as the text is.
+function runningElements(keys: string[], values: Record<string, string>, lang: string): string {
   return keys
     .filter((key) => key !== "lang")
     .map(
       (key) =>
-        `  <div class="running-${key}" aria-hidden="true">${escapeHtml(values[key] ?? "")}</div>`,
+        `  <div class="running-${key}" aria-hidden="true">${escapeHtml(typeset(values[key] ?? "", lang))}</div>`,
     )
     .join("\n");
 }
@@ -300,47 +289,12 @@ function documentHtml(
   ${printer ? printerStyle(printer) : ""}
 </head>
 <body>
-${runningElements(keys, values)}
+${runningElements(keys, values, lang)}
   <div class="document-body">
 ${body}
   </div>
 </body>
 </html>`;
-}
-
-// A text pasted into the interface, with its values given beside it as JSON.
-// It has no folder, so an image in it is refused. The language is the one
-// given when it is a language tag, English otherwise. Throws the Refusal of a
-// text the reader does not take, and a TemplateError for a template that is
-// wrong.
-export function renderPage(
-  markdown: string,
-  template: string,
-  meta: Metadata,
-  printer: Printer | null = null,
-  dir = TEMPLATES_DIR,
-): string {
-  const keys = Object.keys(readDeclaration(template, dir));
-  const values: Record<string, string> = {};
-  for (const key of keys) {
-    const value = meta[key];
-    values[key] = typeof value === "string" ? value : "";
-  }
-  const noted: Refusal[] = [];
-  const { html } = readBody(
-    markdown,
-    { file: say("pasted-text"), text: markdown },
-    null,
-    "",
-    noted,
-    readBoxes(template, dir),
-    takenBy(styledBy(template, dir)),
-  );
-  if (noted.length) throw together(noted);
-  // The interface sends the browser's language whatever the template declares.
-  const lang =
-    typeof meta.lang === "string" && isLanguageTag(meta.lang) ? meta.lang : DEFAULT_LANGUAGE;
-  return documentHtml(template, keys, values, lang, html, printer);
 }
 
 // A file composed: the template it names, its text as written (for a check
@@ -349,6 +303,7 @@ export function renderPage(
 export type Rendered = {
   template: string;
   source: string;
+  lang: string;
   composition: Composition;
   uses: ImageUse[];
 };
@@ -369,6 +324,7 @@ export function renderFile(
   const folder = dirname(resolve(path));
   const boxes = template === undefined ? NO_BOXES : readBoxes(template, dir);
   const taken = template === undefined ? NOTHING_TAKEN : takenBy(styledBy(template, dir));
+  const lang = values.lang ?? DEFAULT_LANGUAGE;
   const { html, images, inverted, uses } = readBody(
     body,
     { file: path, text: source },
@@ -377,15 +333,19 @@ export function renderFile(
     noted,
     boxes,
     taken,
+    lang,
   );
   if (noted.length || template === undefined) throw together(noted);
 
-  const lang = values.lang ?? DEFAULT_LANGUAGE;
   return {
     template,
     source,
+    lang,
     composition: {
-      html: documentHtml(template, keys, values, lang, html, printer),
+      html: withSpacesDrawn(
+        documentHtml(template, keys, values, lang, html, printer),
+        checkFonts(template, dir).characters,
+      ),
       images,
       inverted,
     },

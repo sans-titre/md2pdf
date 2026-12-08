@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Draws the invented drawing test-server.sh prints for a printer.
+"""Draws the invented drawing test-md2pdf.sh prints for a printer.
 
 Run in the app container, whose Python has Pillow: draw-drawing.py FOLDER writes
 drawing.svg there. It holds what a drawing may hold in colour: flat colours

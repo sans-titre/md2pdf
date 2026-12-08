@@ -12,7 +12,7 @@ const TOKEN = "0a1b2c3d";
 let dir: string;
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "tampon-routes-"));
+  dir = mkdtempSync(join(tmpdir(), "md2pdf-routes-"));
   mkdirSync(join(dir, "images"));
   writeFileSync(join(dir, "images", "map.svg"), "<svg/>");
   writeFileSync(join(dir, "night.svg"), '<svg fill="none"><path stroke="#000"/></svg>');
@@ -127,9 +127,7 @@ describe("answerFetch, the template's and the printer's files", () => {
     expect(css.status).toBe(200);
     expect(css.headers.get("content-type")).toBe("text/css; charset=utf-8");
     expect(
-      answer("/templates/report/fonts/AtkinsonHyperlegible-Regular.ttf").headers.get(
-        "content-type",
-      ),
+      answer("/templates/report/fonts/SourceSerif4-Regular.ttf").headers.get("content-type"),
     ).toBe("font/ttf");
   });
 
@@ -143,7 +141,7 @@ describe("answerFetch, the template's and the printer's files", () => {
 
   test("leaves every other route to the caller", () => {
     expect(answerFetch("/templates")).toBeUndefined();
-    expect(answerFetch("/health")).toBeUndefined();
+    expect(answerFetch("/profiles")).toBeUndefined();
     expect(answerFetch("")).toBeUndefined();
     expect(answerFetch(null)).toBeUndefined();
   });

@@ -25,10 +25,31 @@
   font-style: italic;
 }
 
+@font-face {
+  font-family: "Source Code Pro";
+  src: url("fonts/SourceCodePro-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  src: url("fonts/SourceCodePro-It.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  src: url("fonts/SourceCodePro-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
 :root {
-  /* One family, for accessibility. */
+  /* One family, for accessibility. Its figures are lining and proportional,
+     which the text keeps; a table sets them tabular, so a column lines up. */
   --font: "Atkinson Hyperlegible", Arial, sans-serif;
-  --font-mono: "Courier New", monospace;
+  --font-mono: "Source Code Pro", monospace;
+  --figures-table: lining-nums tabular-nums;
 
   /* Colours, in CMYK as print wants them: black on white, and greys of black
      ink alone for what is secondary. */
@@ -37,41 +58,47 @@
   --ink-muted: device-cmyk(0 0 0 0.5);
   --rule-light: device-cmyk(0 0 0 0.22);
 
-  /* Sizes: the headings climb by a ratio of 3/2 from the text's. */
+  /* Sizes, for an A5 read in the hand: the headings climb by a ratio of 3/2
+     from the text's, down to the h3. */
   --size-small: 7pt;
-  --size-head: 9pt;
-  --size-note: 8.5pt;
-  --size-body: 10.5pt;
-  --size-h3: 12pt;
-  --size-h2: 16pt;
-  --size-h1: 24pt;
-  --size-cover: 36pt;
+  --size-head: 8pt;
+  --size-note: 8pt;
+  --size-body: 9.5pt;
+  --size-h3: 11pt;
+  --size-h2: 14pt;
+  --size-h1: 20pt;
+  --size-cover: 30pt;
 
   /* The baseline grid is the text's line; vertical spaces are its multiples
      or half of it. */
-  --line: 15pt;
-  --half: 7.5pt;
+  --line: 13.5pt;
+  --half: 6.75pt;
 
-  /* The text column is 2/3 of the page's width. */
-  --margin-x: 35mm;
-  --margin-top: 30mm;
-  --margin-bottom: 25mm;
-  --column: 140mm;
+  /* The page is an A5 in facing pages, set on Van de Graaf's canon: the inner
+     margin and the head are a ninth of the page's width and height, the outer
+     margin and the foot two ninths, so the text block is 2/3 of the page each
+     way and the column some sixty-five characters at the text's size. */
+  --margin-inner: calc(148mm / 9);
+  --margin-outer: calc(148mm * 2 / 9);
+  --margin-top: calc(210mm / 9);
+  --margin-bottom: calc(210mm * 2 / 9);
+  --column: calc(148mm * 2 / 3);
+  --text-height: calc(210mm * 2 / 3);
 
   /* The cover fills the text area, less a margin so that its page break is
      never pushed onto a page of its own. */
-  --cover-height: 235mm;
+  --cover-height: calc(var(--text-height) - 5mm);
 
   /* The running head: the rule is drawn above the text area, this far from
-     it; the circle that marks a page of light or dark sits above the rule, at
-     the right, lifted from the margin's foot. */
-  --head-gap: 9mm;
-  --mark: 10mm;
-  --mark-lift: 1.5mm;
+     it. The circle that marks a box of light or dark is --mark wide; on a dark
+     page it sits above the rule, lifted from the margin's foot. */
+  --head-gap: 6mm;
+  --mark: 6mm;
+  --mark-lift: 1mm;
 
   /* The rule of the running head, and the bar that opens a chapter: 1/3 of
      the column, 1/9 as thick as it is long. */
-  --rule: 1.5pt;
+  --rule: 1pt;
   --bar-length: calc(var(--column) / 3);
   --bar-thickness: calc(var(--bar-length) / 9);
 }

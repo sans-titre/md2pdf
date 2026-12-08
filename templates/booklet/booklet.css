@@ -2,43 +2,21 @@
 
 @import "tokens.css";
 
-/* The page.
+/* The page: an A5 in facing pages.
    The running head sits above a thick rule that is the page's own top border,
-   so it runs the width of the column whatever the head holds. The head is
-   two margin boxes: the title at the left, then, on the pages a box marks, a
-   circle at the right. */
+   so it runs the width of the column whatever the head holds. The head and the
+   folio are on the outer side of each page, the collection on the inner one,
+   so a left page is a right page seen in a mirror. */
 
 @page {
-  size: A4 portrait;
-  margin: calc(var(--margin-top) - var(--head-gap) - var(--rule)) var(--margin-x)
-    var(--margin-bottom);
+  size: A5 portrait;
+  margin-top: calc(var(--margin-top) - var(--head-gap) - var(--rule));
+  margin-bottom: var(--margin-bottom);
   padding-top: var(--head-gap);
   border-top: var(--rule) solid var(--ink);
 
   font-family: var(--font);
   color: var(--ink);
-
-  @top-left {
-    content: element(running-title);
-    width: calc(var(--column) - var(--mark));
-    vertical-align: bottom;
-    padding-bottom: 2mm;
-  }
-
-  /* The collection, then the page and the number of pages. */
-  @bottom-left {
-    content: element(running-collection);
-    vertical-align: top;
-    padding-top: 7mm;
-  }
-
-  @bottom-right {
-    content: counter(page) " / " counter(pages);
-    vertical-align: top;
-    padding-top: 7mm;
-    font-size: var(--size-small);
-    color: var(--ink-muted);
-  }
 
   @footnote {
     margin-top: var(--line);
@@ -47,11 +25,66 @@
   }
 }
 
-/* The first page is the cover: no running head, no foot. */
-@page :first {
+@page :right {
+  margin-left: var(--margin-inner);
+  margin-right: var(--margin-outer);
+
+  @top-right {
+    content: element(running-title);
+    vertical-align: bottom;
+    padding-bottom: 2mm;
+    text-align: right;
+  }
+  @bottom-right {
+    content: counter(page);
+    vertical-align: top;
+    padding-top: 6mm;
+    font-size: var(--size-small);
+    color: var(--ink-muted);
+    text-align: right;
+  }
+  @bottom-left {
+    content: element(running-collection);
+    vertical-align: top;
+    padding-top: 6mm;
+  }
+}
+
+@page :left {
+  margin-left: var(--margin-outer);
+  margin-right: var(--margin-inner);
+
+  @top-left {
+    content: element(running-title);
+    vertical-align: bottom;
+    padding-bottom: 2mm;
+    text-align: left;
+  }
+  @bottom-left {
+    content: counter(page);
+    vertical-align: top;
+    padding-top: 6mm;
+    font-size: var(--size-small);
+    color: var(--ink-muted);
+    text-align: left;
+  }
+  @bottom-right {
+    content: element(running-collection);
+    vertical-align: top;
+    padding-top: 6mm;
+    text-align: right;
+  }
+}
+
+/* The cover has no running head and no folio, nor has a page left blank by a
+   chapter that opens on the right; the rule goes with them. */
+@page :first, :blank {
   border-top: none;
 
   @top-left {
+    content: none;
+  }
+  @top-right {
     content: none;
   }
   @bottom-left {
@@ -62,43 +95,44 @@
   }
 }
 
-/* Light: a circle with a white centre, in the top right margin. */
-@page light {
-  @top-right {
-    content: "";
-    width: var(--mark);
-    height: var(--mark);
-    margin-bottom: var(--mark-lift);
-    box-sizing: border-box;
-    border: var(--rule) solid var(--ink);
-    border-radius: 50%;
-    background: var(--paper);
-  }
-}
-
-/* Dark: a black page and its black circle. The black is the grid's,
-   from the running head's rule down, half a line wider than the column on
-   each side and below it so that the text does not touch its edge; the head,
-   the foot and the margins stay paper. A page's background colour would
-   cover the whole sheet, bleed included, so the black is an image, which
-   lies where it is placed: dark.svg, a square of device-cmyk black. */
+/* Dark: a black page and its black circle, at the inner end of the head. The
+   black is the grid's, from the running head's rule down, half a line wider
+   than the column on each side and below it so that the text does not touch
+   its edge; the head, the foot and the margins stay paper. A page's
+   background colour would cover the whole sheet, bleed included, so the black
+   is an image, which lies where it is placed: dark.svg, a square of
+   device-cmyk black. */
 @page dark {
   background: url("dark.svg") no-repeat border-box;
   background-position: calc(-1 * var(--half)) 0;
   background-size: calc(100% + 2 * var(--half)) calc(100% + var(--half));
 
+  @footnote {
+    border-top-color: var(--paper);
+  }
+}
+
+@page dark:right {
+  @top-left {
+    content: "";
+    width: var(--mark);
+    height: var(--mark);
+    margin-bottom: var(--mark-lift);
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+}
+
+@page dark:left {
   @top-right {
     content: "";
     width: var(--mark);
     height: var(--mark);
     margin-bottom: var(--mark-lift);
     box-sizing: border-box;
-    border: var(--rule) solid var(--ink);
     border-radius: 50%;
     background: var(--ink);
-  }
-  @footnote {
-    border-top-color: var(--paper);
   }
 }
 
@@ -109,10 +143,10 @@
   position: running(running-title);
   font-size: var(--size-head);
   font-weight: 700;
+  max-width: calc(var(--column) - var(--mark) * 2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: left;
 }
 
 .running-collection {
@@ -171,8 +205,8 @@ hr {
 }
 
 blockquote {
-  margin: var(--line) 0 var(--line) 6mm;
-  padding-left: 4mm;
+  margin: var(--line) 0 var(--line) 5mm;
+  padding-left: 3mm;
   border-left: var(--rule) solid currentcolor;
   font-style: italic;
 }
@@ -201,13 +235,14 @@ h4 {
   break-inside: avoid;
 }
 
-/* A chapter: the bar, the bold title, a thick rule under it. It opens a page. */
+/* A chapter: the bar, the bold title, a thick rule under it. It opens a right
+   page, and the page it leaves blank, if any, has no head and no folio. */
 h1 {
-  break-before: page;
+  break-before: right;
   font-size: var(--size-h1);
-  line-height: 30pt;
+  line-height: 25pt;
   margin: 0 0 calc(var(--line) * 2);
-  padding: calc(var(--line) * 2) 0 9pt;
+  padding: var(--line) 0 7pt;
   border-bottom: var(--rule) solid currentcolor;
 }
 
@@ -222,7 +257,7 @@ h1::before {
 
 h2 {
   font-size: var(--size-h2);
-  line-height: 21pt;
+  line-height: 18pt;
   margin: calc(var(--line) * 2) 0 var(--half);
 }
 
@@ -242,7 +277,7 @@ h2 + h3 {
 
 /* A label: bold capitals, spaced. */
 h4 {
-  font-size: 8pt;
+  font-size: 7pt;
   line-height: var(--line);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -258,7 +293,7 @@ h3 + h4 {
 ul,
 ol {
   margin: 0 0 var(--half);
-  padding-left: 6mm;
+  padding-left: 5mm;
 }
 
 ul {
@@ -268,8 +303,8 @@ ul {
 ul > li::before {
   content: "•";
   display: inline-block;
-  width: 6mm;
-  margin-left: -6mm;
+  width: 5mm;
+  margin-left: -5mm;
 }
 
 ol > li::marker {
@@ -295,14 +330,14 @@ p:has(> img:only-child) {
 
 img {
   max-width: 100%;
-  max-height: 110mm;
+  max-height: 40mm;
   height: auto;
 }
 
 figcaption {
   margin-top: var(--half);
   font-size: var(--size-note);
-  line-height: 12pt;
+  line-height: 11pt;
   font-style: italic;
   color: var(--ink-muted);
 }
@@ -323,8 +358,9 @@ table {
   width: 100%;
   border-collapse: collapse;
   margin: var(--line) 0;
-  font-size: 9.5pt;
-  line-height: 13pt;
+  font-size: 8.5pt;
+  line-height: 12pt;
+  font-variant-numeric: var(--figures-table);
   break-inside: avoid;
 }
 
@@ -346,7 +382,7 @@ tbody td {
 .footnote {
   float: footnote;
   font-size: var(--size-note);
-  line-height: 12pt;
+  line-height: 11pt;
   text-align: left;
 }
 
@@ -369,7 +405,7 @@ tbody td {
 .cover {
   position: relative;
   height: var(--cover-height);
-  padding-top: 55mm;
+  padding-top: 25mm;
   box-sizing: border-box;
   break-after: page;
 }
@@ -377,7 +413,7 @@ tbody td {
 .cover h1 {
   break-before: auto;
   font-size: var(--size-cover);
-  line-height: 42pt;
+  line-height: 36pt;
   padding-top: 0;
   margin-bottom: var(--line);
 }
@@ -388,7 +424,7 @@ tbody td {
 
 .cover h1 + p {
   font-size: var(--size-h3);
-  line-height: 18pt;
+  line-height: 15pt;
 }
 
 .cover p:last-of-type {
@@ -400,18 +436,19 @@ tbody td {
   padding-top: var(--half);
   border-top: var(--rule) solid var(--ink);
   font-size: var(--size-note);
-  line-height: 12pt;
+  line-height: 11pt;
   color: var(--ink-muted);
 }
 
-/* The contents: each entry a link, with the number of its page at the right. */
+/* The contents: each entry a link, with the number of its page at the right.
+   It is not a chapter: it follows the cover on the left page, facing the first
+   chapter. */
 .contents {
   break-after: page;
 }
 
 .contents h1 {
   break-before: auto;
-  padding-top: 0;
   margin-bottom: var(--line);
 }
 
@@ -429,7 +466,7 @@ tbody td {
   content: leader(" ") target-counter(attr(href), page);
   font-weight: 400;
   color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--figures-table);
 }
 
 .contents li.level-1 {
@@ -444,9 +481,9 @@ tbody td {
 }
 
 .contents li.level-2 {
-  font-size: 9pt;
-  line-height: 11.5pt;
-  padding-left: 6mm;
+  font-size: 8pt;
+  line-height: 11pt;
+  padding-left: 5mm;
 }
 
 /* A note: renvois and sources, in small type under a rule. */
@@ -455,23 +492,42 @@ tbody td {
   padding-top: var(--half);
   border-top: 0.5pt solid currentcolor;
   width: calc(var(--column) * 2 / 3);
+  break-inside: avoid;
 }
 
 .note p {
   font-size: var(--size-note);
-  line-height: 12pt;
+  line-height: 11pt;
   margin-bottom: 6pt;
 }
 
-/* Light and dark: the page of each is named, which marks it. A
-   page that has no name would go on the page of the box before it, so the
-   rest of the text is named too, which ends the box's pages. */
-.document-body > * {
-  page: text;
+/* Light: a box in the flow, kept whole where it fits, which draws its own
+   mark, a circle with a white centre, above its title. */
+.light {
+  margin: var(--line) 0;
+  break-inside: avoid;
 }
 
-.light {
-  page: light;
+.light::before {
+  content: "";
+  display: block;
+  width: var(--mark);
+  height: var(--mark);
+  box-sizing: border-box;
+  border: var(--rule) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.light h2:first-child {
+  margin-top: var(--half);
+}
+
+/* Dark: the box's pages are named, which marks them black. A page that has no
+   name would go on the page of the box before it, so the rest of the text is
+   named too, which ends the box's pages. */
+.document-body > * {
+  page: text;
 }
 
 .dark {
@@ -479,11 +535,11 @@ tbody td {
   color: var(--paper);
 }
 
-/* The line under the title of a page of light or dark says what to do. */
+/* The line under the title of a box of light or dark says what to do. */
 .light h2 + p,
 .dark h2 + p {
   font-size: var(--size-h3);
-  line-height: 18pt;
+  line-height: 15pt;
   font-style: italic;
   margin-bottom: var(--line);
 }
@@ -500,15 +556,15 @@ tbody td {
 }
 
 .sheets p:has(> strong:first-child) {
-  padding-left: 32mm;
+  padding-left: 24mm;
   margin-bottom: 4pt;
 }
 
 .sheets p > strong:first-child {
   float: left;
-  width: 29mm;
-  margin-left: -32mm;
-  font-size: 7.5pt;
+  width: 22mm;
+  margin-left: -24mm;
+  font-size: 7pt;
   line-height: var(--line);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -528,9 +584,9 @@ tbody td {
 
 .form li {
   margin: 0;
-  padding-top: 13pt;
+  padding-top: 12pt;
   border-bottom: 0.5pt solid var(--ink);
-  line-height: 13pt;
+  line-height: 12pt;
 }
 
 .form li em {
@@ -541,15 +597,15 @@ tbody td {
 
 .form p strong {
   font-weight: 400;
-  margin-right: 12mm;
+  margin-right: 8mm;
 }
 
 .form p strong::before {
   content: "";
   display: inline-block;
-  width: 3.2mm;
-  height: 3.2mm;
+  width: 3mm;
+  height: 3mm;
   border: 1pt solid var(--ink);
-  margin-right: 2.5mm;
+  margin-right: 2mm;
   vertical-align: -0.4mm;
 }

@@ -2,7 +2,7 @@ Draft
 
 # Images on paper: their resolution and their colours
 
-How Tampon tells a client that a photo is too coarse for the size it is
+How md2pdf tells a client that a photo is too coarse for the size it is
 printed at, and how a photo and a drawing reach a printer's PDF in its CMYK.
 The jump is in `ROADMAP.md` ("Now"); this says how.
 
@@ -17,7 +17,7 @@ walks each page's boxes, and for every replaced box whose element is an `img`
 with a raster image (PNG, JPEG) writes down:
 
 - the image's address, as the page names it (the served path, which holds
-  the image's path from the text's folder), and the number Tampon gave this
+  the image's path from the text's folder), and the number md2pdf gave this
   use of it in the page (`data-use`, in the order the text writes its images),
   which ties each measure to its line: an image used twice is two uses, each
   told at the line it is written on, never guessed from the address;
@@ -41,9 +41,9 @@ axis; the lower of the two counts (an image stretched one way is coarse that
 way). Used twice at two sizes, each use is measured and told at its own line.
 
 - The threshold is 150 dpi. A printer may give its own: in a `.joboptions`,
-  `/ColorImageMinResolution`; in a Tampon printer file, an optional line
+  `/ColorImageMinResolution`; in a md2pdf printer file, an optional line
   `min-resolution: 200` (a whole number, in dpi). A `.joboptions`'s policy
-  (`/ColorImageMinResolutionPolicy`) is not read: for a printer, Tampon
+  (`/ColorImageMinResolutionPolicy`) is not read: for a printer, md2pdf
   refuses, as the jump says.
 - Below it, in a PDF for the screen: a warning, the PDF made. In a PDF for a
   printer: a refusal, the PDF not moved in place, so the one before stays.
@@ -53,7 +53,7 @@ way). Used twice at two sizes, each use is measured and told at its own line.
   md2web's `interface-output.md` has them. The sentence says what to do:
   give a file with more pixels.
 - A warning does not change the exit status (0). `--watch` tells it each
-  round. The interface writes it to the log, as a character no font draws.
+  round.
 
 The check comes after the print, since only the print knows the size: a
 refusal for a printer is decided once WeasyPrint is done, before the PDF is
@@ -116,7 +116,7 @@ printer's CMYK, as it does the photos.
 - Where: WeasyPrint reads every colour of an SVG with one function, however
   the drawing writes it: an attribute, a `style`, a `<style>`, inherited,
   `currentColor`, the black of a shape that sets no fill. For a printer that
-  function gives the colour in the printer's CMYK, its alpha kept. Tampon
+  function gives the colour in the printer's CMYK, its alpha kept. md2pdf
   rewrites no drawing, so it keeps no grammar of colours beside WeasyPrint's:
   `drawings.ts` finds the colours of a drawing for the two things that need its
   text (inverting it for a dark page, checking a template's drawings for RGB),

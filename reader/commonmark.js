@@ -26,11 +26,15 @@
  *   headings        the deepest level of heading the engine takes, 1 to 6;
  *                   a deeper one is refused, as an extension left off is.
  *                   None: CommonMark's six levels.
+ *   lang            the text's language, a tag (fr, fr-CA): its quotes and
+ *                   its spaces are set (./typography.js). None: the text
+ *                   as typed.
  * All are optional: a text read with none is named "a text", its links as
  * written, nothing on top of CommonMark.
  */
 
 import { noting, refuse } from "./refusal.js";
+import { quotesOf, setSpaces, typesetTokens } from "./typography.js";
 import MarkdownIt from "./vendor/markdown-it/markdown-it.js";
 import footnote from "./vendor/markdown-it-footnote/markdown-it-footnote.mjs";
 import superscript from "./vendor/markdown-it-sup/markdown-it-sup.mjs";
@@ -47,6 +51,11 @@ import superscript from "./vendor/markdown-it-sup/markdown-it-sup.mjs";
 // parsed.
 const md = new MarkdownIt("commonmark", { xhtmlOut: false });
 md.enable("table").use(footnote).use(superscript);
+// Quotes and apostrophes, by markdown-it's smartquotes, each text read with
+// its language's pair (inLanguage). Its other replacements ((c) to ©, -- to
+// a dash) stay off: a text keeps what its writer typed.
+md.core.ruler.enable("smartquotes");
+md.core.ruler.disable("replacements");
 // The plugin also reads Pandoc's inline note, ^[…], a second syntax for a
 // note. A text that writes a pattern such as ^[a-z] would be read as a note
 // with no warning: only [^1] and [^1]: are a note here.
@@ -125,7 +134,7 @@ function deepestOf(level) {
 // The options, with what an engine leaves out filled in: nothing declared,
 // a text read from no file, links as written, no extension, every level of
 // heading.
-/** @typedef {{ declaration?: any, where?: (at: string) => Record<string, unknown>, link?: (href: string, at: string) => string, extensions?: ExtensionList | Extensions, headings?: number, noted?: import("./refusal.js").Refusal[] }} ReaderOptions */
+/** @typedef {{ declaration?: any, where?: (at: string) => Record<string, unknown>, link?: (href: string, at: string) => string, extensions?: ExtensionList | Extensions, headings?: number, lang?: string, noted?: import("./refusal.js").Refusal[] }} ReaderOptions */
 /** @param {ReaderOptions} [options] */
 function settle({
   declaration = { layouts: {}, modifiers: {} },
@@ -133,6 +142,7 @@ function settle({
   link = (href) => href,
   extensions = [],
   headings = LEVELS,
+  lang,
   noted,
 } = {}) {
   // An engine's list, or what this made of it already: read hands its own
@@ -143,6 +153,7 @@ function settle({
     link,
     extensions: Array.isArray(extensions) ? extensionsOf(extensions) : extensions,
     headings: deepestOf(headings),
+    lang,
     noted,
   };
 }
@@ -312,13 +323,14 @@ function inCalls(tokens, here) {
 
 // The tokens of a text, every extension read, then the engine's choice
 // applied: what it left off refused, the headings it does not take refused, a
-// note put where it asked. env is the plugin's notebook, the same one the
+// note put where it asked, the text set in its language. env is the plugin's notebook, the same one the
 // renderer is given.
 function parse(text, here, env = {}) {
-  const tokens = md.parse(text, env);
+  const tokens = inLanguage(here.lang, () => md.parse(text, env));
   const lines = text.split("\n");
   refuseExtensions(tokens, env, here, lines);
   refuseHeadings(tokens, here, lines);
+  typesetTokens(tokens, here.lang);
   return here.extensions.footnote === "call" ? inCalls(tokens, here) : tokens;
 }
 const render = (tokens, env = {}) => md.renderer.render(tokens, md.options, env);
@@ -364,15 +376,43 @@ function readLinks(tokens, { link }) {
   }
 }
 
-// A line of text, as CommonMark reads it inside a paragraph.
+// What markdown-it reads, with the quotes of a language: its one instance
+// serves every text, so the pair is set for the time of a reading. A language
+// with none reads its quotes as typed.
+/** @template T @param {string | undefined} lang @param {() => T} reading @returns {T} */
+function inLanguage(lang, reading) {
+  const quotes = quotesOf(lang);
+  md.set({ typographer: Boolean(quotes), quotes: quotes ?? md.options.quotes });
+  try {
+    return reading();
+  } finally {
+    md.set({ typographer: false });
+  }
+}
+
+// Every ASCII punctuation but the quotes, escaped: a line read as its
+// characters, never as Markdown.
+const MARKUP = /[!#$%&()*+,\-./:;<=>?@[\\\]^_`{|}~]/g;
+
+// A line that is no Markdown (a value of a header) set in its language: its
+// quotes, then its spaces.
+/** @param {string} text @param {string | undefined} lang */
+function typeset(text, lang) {
+  if (!quotesOf(lang)) return setSpaces(text, lang);
+  const [line] = inLanguage(lang, () => md.parseInline(text.replace(MARKUP, "\\$&"), {}));
+  const quoted = (line?.children ?? []).map((token) => token.content).join("");
+  return setSpaces(quoted, lang);
+}
+
+// A line of text, as CommonMark reads it inside a paragraph, set in its language.
 function inlineTokens(text, here) {
   const env = {};
-  const tokens = md.parseInline(text, env);
+  const tokens = inLanguage(here.lang, () => md.parseInline(text, env));
   refuseExtensions(tokens, env, here, [text]);
   refuseHtml(tokens, here);
   readLinks(tokens, here);
   refuseImages(tokens, here);
-  return tokens;
+  return typesetTokens(tokens, here.lang);
 }
 
 // A line as HTML.
@@ -402,4 +442,5 @@ export {
   render,
   settle,
   tell,
+  typeset,
 };

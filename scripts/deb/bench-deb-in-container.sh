@@ -3,40 +3,31 @@
 # Runs inside a clean container, called by bench-deb.sh.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
-URL="http://localhost:3000/sans-titre.art/tampon"
 
 apt-get update -qq > /dev/null
-apt-get install -y -qq /tmp/tampon.deb curl jq > /dev/null 2>&1
+apt-get install -y -qq /tmp/md2pdf.deb > /dev/null 2>&1
 
 now_ms() { date +%s%3N; }
 
-compose() { # title
-  jq -n --arg t "$1" \
-    '{markdown: "# Benchmark\n\nA paragraph.", template: "report", meta: {title: $t, date: "June 2026"}}' \
-    | curl -sf -X POST "$URL/compose" -H "Content-Type: application/json" -d @- > /dev/null
-}
+WORK=$(mktemp -d)
+cp -r /usr/lib/md2pdf/share/examples/field-notes/. "$WORK/"
 
 T0=$(now_ms)
-TAMPON_NO_BROWSER=1 tampon > /tmp/tampon.log 2>&1 &
-PID=$!
-until curl -sf "$URL" > /dev/null 2>&1; do sleep 0.05; done
+md2pdf --version > /dev/null
 T1=$(now_ms)
-compose "Benchmark 1"
+# The first print also seeds the user's folder.
+md2pdf "$WORK/field-notes.md" > /dev/null 2>&1
 T2=$(now_ms)
-compose "Benchmark 2"
+md2pdf "$WORK/field-notes.md" > /dev/null 2>&1
 T3=$(now_ms)
-kill "$PID"
-wait "$PID" 2>/dev/null || true
-T4=$(now_ms)
 
 cat <<REPORT
 ### .deb benchmark
 
 | Step | Duration |
 |---|---:|
-| Server startup | $((T1 - T0)) ms |
-| PDF export 1 (cold server) | $((T2 - T1)) ms |
-| PDF export 2 (warm server) | $((T3 - T2)) ms |
-| Shutdown | $((T4 - T3)) ms |
-| **Start + export + stop** | **$((T2 - T0 + T4 - T3)) ms** |
+| Command start (\`--version\`) | $((T1 - T0)) ms |
+| PDF export 1 (first run, seeds the user's folder) | $((T2 - T1)) ms |
+| PDF export 2 | $((T3 - T2)) ms |
+| **Start + both exports** | **$((T3 - T0)) ms** |
 REPORT

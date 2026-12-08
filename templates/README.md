@@ -1,5 +1,8 @@
 # Templates
 
+For the designer, once a first template is made: the reference of what a
+template holds. To make one, start with [the designer's guide](../docs/designer.md).
+
 A template is a folder: the stylesheet that decides how a PDF looks, with
 everything it needs and the list of what a document gives it. The folders in
 this one are yours to edit: changes apply to the next document you compose.
@@ -33,7 +36,7 @@ you want.
 
 1. Copy a folder, for example `report/`, and rename the copy and its files:
    `poster/`, `poster.css`, `poster.md`.
-2. Edit it. It appears in the menu without restarting Tampon.
+2. Edit it. It appears in the menu without restarting md2pdf.
 3. Write its starter, `poster.md`, so a client learns from it what the header
    takes.
 
@@ -52,12 +55,14 @@ template wants them. A document gives every one of them: a key missing is
 refused, and so is a key the template does not declare, with the list of those
 it takes.
 
-- The types are md2web's. Tampon takes two: `text`, the value as written, and
+- The types are md2web's. md2pdf takes two: `text`, the value as written, and
   `date`, a year or a year and a month (`2026`, `2026-06`), shown as written.
 - `title` is required, as `text`: an accessible PDF names its document.
-- `lang`, when declared, is the language of the document, which hyphenation and
-  the PDF's language follow: its value is a language tag (`fr`, `en-GB`).
-  Without it the document is in English.
+- `lang`, when declared, is the language of the document, which hyphenation,
+  the PDF's language and the engine's typography follow (its quotes and
+  apostrophes; in French, the non-breaking spaces before `; : ! ?`, inside
+  « », after a number): its value
+  is a language tag (`fr`, `en-GB`). Without it the document is in English.
 - `template` is the engine's own key, which names the template, and is never
   declared.
 
@@ -75,6 +80,7 @@ template: report
 title: Field notes
 date: June 2026
 author: Jane Doe
+lang: en
 ---
 
 # Field notes
@@ -84,9 +90,7 @@ A test reads each bundled template's starter against its declaration: it gives
 every key and is read without a refusal. To see your template while you make
 it, run `md2pdf --watch <name>.md` in its folder and open `<name>.pdf` in a PDF
 reader that reloads it (GNOME's Document Viewer, Okular, Zathura): each save of
-the stylesheet, the starter or an image makes it again. Tampon's
-`/preview/<name>` shows the same PDF in a browser, for example
-<http://localhost:3000/sans-titre.art/tampon/preview/report>.
+the stylesheet, the starter or an image makes it again.
 
 ## Boxes: `bricks/`
 
@@ -219,8 +223,9 @@ None of them is drawn in the page by itself. `base.css` turns `running-title`,
 `running-date` and `running-author` into running headers and footers with
 `position: running(...)` and places them in the page margins with
 `content: element(...)` inside `@page`. A template places each key where it
-wants it: a running head, a footer, a cover in the flow. Override those rules
-after the imports to move or restyle them.
+wants it: a running head, a footer, a cover in the flow (`letter` draws its
+author on the first page, at the top left). Override those rules after the
+imports to move or restyle them.
 
 ## What a client may write
 
@@ -266,12 +271,13 @@ with its line, when it is:
 - missing;
 - of another format, or a file whose bytes are not its format's.
 
-A text pasted into the interface has no folder, so an image in it is refused,
-saying to compose the file instead. A photo is measured at the size the
+A photo is measured at the size the
 template prints it, and told under 150 dpi: a template that leaves it its
 own size prints it at 96, however many pixels it has, so size it to its
-column (`img { max-width: 100%; height: auto; }`, as `report` and `letter`
-do), and a larger file prints sharper.
+column (`img { max-width: 100%; height: auto; }`, as `report`, `letter` and
+`booklet` do), and a larger file prints sharper: the `booklet` starter's PNG has
+pixels enough to stay sharp across its column, for the screen and for a
+printer.
 
 For a printer, a PNG or a JPEG of the text is converted to the printer's CMYK
 as the PDF is made, and so are the colours of an SVG (its fills, strokes and
@@ -295,13 +301,49 @@ numbering included (`Figure 1 : …`): the engine numbers nothing.
 An image with no caption stays `<p><img …></p>`. In a link, the `img` is in its
 `a` inside the figure.
 
+## The `letter` template
+
+A letter for a DL envelope with its window at the right, the A4 folded in
+three. The recipient is a `to` box, placed on the first page where the window
+shows it, a line of the address each (a backslash ends a line); the sender, the
+header's `author`, stands at the top left. Its starter, `letter.md`, uses the
+box:
+
+```markdown
+::: to
+Ms Claire Martin\
+Director of Cultural Affairs\
+12 rue des Exemples\
+69001 LYON
+:::
+```
+
+- **The window.** The box is 85 mm wide and 30 mm high, its corner 110 mm from
+  the left edge of the page and 50 mm from the top: `--window-*` in
+  `tokens.css`. The folded sheet slides a few millimetres in its envelope, so
+  the lines stay in the part of the window that shows whatever the slip. After
+  La Poste's *Guide pratique du courrier* (a window 13 mm or more from the
+  envelope's right edge, the lowest 20 mm of its face kept free) and
+  KOMA-Script's `NF.lco` for NF Z 11-001 (a window 100 × 45 mm, 35 mm from the
+  top); DIN 5008 form B, the German one, puts its field 50 mm from the top.
+- **The lines of the address** are set for a sorting machine, which reads them
+  through the window: lining figures and no ligature.
+- **The first page** has no running head and no folio, and its text starts
+  under the window (`@page :first`, `--margin-top-first`). From the second page
+  on, the pages have the head and the folio of `base.css`.
+- **The sender** is the `author`, drawn once at the top left of the first
+  page, not repeated in the foot of the next ones.
+- **Absolute position** is measured from the corner of the text area, which on
+  the first page is under the taller top margin: the offsets subtract it.
+
 ## The `booklet` template
 
-An example booklet: a cover, a contents, chapters, and boxes for the notes, the
-steps done in the light or in the dark, error sheets and a form. It asks for a
-header with its title, the collection the booklet belongs to (shown in the
-footer) and its language, and its starter, `booklet.md`, is an invented booklet
-that uses every box:
+An example booklet: an A5 in facing pages, as an A4 sheet folded is, with a
+cover, a contents, chapters, and boxes for the notes, the steps done in the
+light or in the dark, error sheets and a form. It asks for a header with its
+title, the collection the booklet belongs to (shown in the foot) and its
+language, and its starter, `booklet.md`, is an invented booklet that uses every
+box:
 
 ```markdown
 ---
@@ -317,23 +359,43 @@ lang: en
 | `cover` | A title (`#`), a line under it, and a last paragraph. First in the text. | The first page, which has no running head and no foot. The title sits under the bar, the last paragraph at the foot, under a rule. |
 | `contents` | A title (`# Contents`); the engine adds the list. Declares `"contents": [1, 2]`. | The titles of the first two levels after it, the number of each page at the right (`leader(" ")`), a rule above each chapter. |
 | `note` | Sources and cross-references. | Small type, under a rule two thirds of the column wide. |
-| `light` | A step done in the light. | Its pages carry a circle with a white centre in the top right margin. |
-| `dark` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black inside the grid, the text white; the head, the foot and the margins stay paper, the circle black. A drawing is drawn in inverted colours, its black lines white. |
+| `light` | A step done in the light. | A box in the flow, kept whole where it fits, with a circle with a white centre above its title. |
+| `dark` | A step done in the dark. Declares `"drawings": "inverted"`. | Its pages are black inside the grid, the text white; the head, the foot and the margins stay paper, with a black circle at the inner end of the head. A drawing is drawn in inverted colours, its black lines white. |
 | `sheets` | Error sheets: a `###` title, then paragraphs opening on bold words (`**Symptom** …`). | The bold words become a label in a column of their own. |
 | `form` | A list, each item a line to fill; an emphasised word ends the line; a paragraph of bold words. | Each item a ruled line, its `*unit*` at the right, not in italic; each bold word a box to tick, drawn in CSS so a font need not have the glyph. |
 
-Outside a box, a level-1 heading opens a page, with the bar above it. The page
-carries the running head (the title of the header) and a foot (the collection,
-then "page / pages"). `####` is a label, in spaced capitals: an accessible PDF
-wants no level skipped, so it comes after a `###`.
+Outside a box, a level-1 heading opens a right page, with the bar above it; the
+page it leaves blank, if any, has no head and no folio. The cover is the first
+page, and the contents, which is no chapter, follows it on the left page,
+facing the first chapter. Each page carries the running head (the title of the
+header) and the folio on its outer side, and the collection on its inner one.
+`####` is a label, in spaced capitals: an accessible PDF wants no level
+skipped, so it comes after a `###`.
 
 What is worth knowing when you copy it:
 
-- **Named pages.** `light` and `dark` are `page: light` and `page: dark`, and
-  the page is marked from `@page light` and `@page dark`. A box of a named page
-  starts on a page of its own. WeasyPrint puts an element with no page name on the
-  page of the box before it, so the rest of the text is named too
-  (`.document-body > * { page: text; }`) and the box's pages end with it.
+- **Facing pages.** `@page :right` and `@page :left` mirror the margins, as a
+  book's canon sets them: the inner margin and the head a ninth of the page,
+  the outer margin and the foot two ninths, so the text block is two thirds of
+  the page each way (`tokens.css`). The head and the folio are margin boxes on
+  the outer side (`@top-right` and `@bottom-right` on a right page, the other
+  two on a left one), the collection on the inner side. A running element keeps
+  its own style, so its margin box is left without a width: it takes its
+  text's, and sits on its side of the page.
+- **Chapters on a right page.** `h1 { break-before: right }`. WeasyPrint adds
+  a blank page when the one before is already a right one, and `@page :blank`
+  strips it of its head, its rule and its folio, as `@page :first` does the
+  cover. The cover and the contents say `break-before: auto` for their own
+  title.
+- **A box in the flow.** `light` is a `div` like the others: its mark, the open
+  circle, is its own `::before`, and `break-inside: avoid` keeps it whole where
+  it fits on a page, and breaks it where it is taller than one.
+- **Named pages.** `dark` is `page: dark`, and its page is marked from
+  `@page dark`, with `@page dark:left` and `@page dark:right` for its circle,
+  which stays on the inner side. A box of a named page starts on a page of its
+  own. WeasyPrint puts an element with no page name on the page of the box
+  before it, so the rest of the text is named too
+  (`.document-body > * { page: text; }`) and the box's page ends with it.
 - **Drawings on dark pages.** WeasyPrint draws no CSS `filter`, nor
   `mix-blend-mode`, nor a page's CSS inside an SVG, so a stylesheet cannot turn
   a black drawing white: the `dark` box declares its drawings inverted, and the
@@ -345,33 +407,49 @@ What is worth knowing when you copy it:
   rule down), stretched half a line past the column. A CSS gradient would not
   do: WeasyPrint cannot draw one in CMYK.
 - **The head.** The rule above it is the page's own top border. The title, a
-  running element, is the `@top-left` margin box, and the circle of a light or
-  dark page the `@top-right` one. The head stays on paper on every page, so the
-  title keeps its colour on dark pages too.
+  running element, is the margin box of the outer top corner, and the circle of
+  a dark page the one of the inner corner. The head stays on paper on every
+  page, so the title keeps its colour on dark pages too.
 - **The cover** is a box of the height of the text area, its last paragraph
   placed at its foot.
 
 ## Shared files
 
 - **`tokens.css`**: fonts, sizes, colors and margins as CSS variables
-  (`--size-body`, `--margin-x`…). Changing a value here updates every template
-  that imports it, which is the one of its own folder.
+  (`--size-body`, `--margin-x`…), and how figures are set (`--figures-text`,
+  `--figures-table`). Changing a value here updates every template that
+  imports it, which is the one of its own folder.
 - **`base.css`**: page setup, running headers and footers, tables, lists, code,
   footnotes and rules.
-- **`fonts/`**: font files. Add one, then declare it with `@font-face` (see
-  `tokens.css`). Paths are relative to the file that names them:
-  `url("fonts/MyFont.ttf")`.
+- **`fonts/`**: font files, with their licence.
+  `md2pdf font add <name> --template <template>` fetches a free font into it,
+  by its name or the address Google Fonts gives, and writes the `@font-face`
+  rules to paste (see
+  [the designer's guide](../docs/designer.md)); a file put there by hand is
+  declared with `@font-face` (see `tokens.css`). Paths are relative to the file
+  that names them: `url("fonts/MyFont.ttf")`. `report` and `letter` are set in
+  Source Serif 4, `booklet` in Atkinson Hyperlegible, their code in Source Code
+  Pro.
+- **Figures and capitals** are the font's, asked for in CSS:
+  `font-variant-numeric` for old-style or lining, proportional or tabular
+  figures, `font-variant-caps` for small capitals. `report` and `letter` set
+  old-style proportional figures in the text, lining tabular ones in a table
+  (a column of figures is aligned right in the Markdown, `---:`), and small
+  capitals in the running head and foot and a table's header row. Atkinson
+  Hyperlegible draws lining, proportional figures and no small capitals:
+  `booklet` keeps its text as the font draws it and sets a table's figures
+  tabular.
 
 Start your templates with `@import "tokens.css";` and `@import "base.css";` to
 inherit the shared settings.
 
-## What Tampon checks
+## What md2pdf checks
 
-Before composing, Tampon reads your template and refuses it, naming the file,
+Before composing, md2pdf reads your template and refuses it, naming the file,
 when something would break the PDF:
 
 - **Declaration**: `brick.json` is an object of keys and types, with a `title`
-  as `text`, a type Tampon takes, and no `template` key.
+  as `text`, a type md2pdf takes, and no `template` key.
 - **Boxes**: each folder of `bricks/` has a name a text can write and a
   `brick.json` declaring `"text": "markdown"`, and `contents` when it has it,
   a list of heading levels from 1 to 6, and `drawings` when it has it,
@@ -381,8 +459,10 @@ when something would break the PDF:
   in this folder, and its licence lets a PDF embed it. Convert a WOFF or WOFF2
   font back with any font tool.
 - **Characters**: every character of the text is drawn by one of the
-  template's fonts. On screen another font stands in, and Tampon logs it; a
-  PDF for a printer refuses the text.
+  template's fonts, the spaces the engine writes included. On screen another
+  font stands in, and md2pdf logs it; a PDF for a printer refuses the text.
+  French's narrow non-breaking space (U+202F) is printed as a full one when no
+  font of the template draws it.
 - **Colours, for a printer**: written in CMYK, `device-cmyk(c m y k)`, never
   `#hex`, `rgb()` or a colour name, in the stylesheets and in the drawings they
   draw (see above). The printer's profile gives them their meaning. On screen,
@@ -392,8 +472,8 @@ when something would break the PDF:
 
 ## Good to know
 
-- PDFs are saved to `~/Documents/Tampon/`, the parent folder.
-- Uninstalling Tampon does not delete this folder.
+- PDFs are saved to `~/Documents/md2pdf/`, the parent folder.
+- Uninstalling md2pdf does not delete this folder.
 - An upgrade adds the files it brings and never overwrites yours. A template
   of an earlier layout, a stylesheet named `template-<name>.css` beside
   `tokens.css`, is not a template any more: copy its rules into a folder.

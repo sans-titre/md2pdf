@@ -1,0 +1,159 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH MD2PDF 1 "" "md2pdf" "User Commands"
+.SH NAME
+md2pdf \- compose a Markdown file into a PDF, with its template
+.SH SYNOPSIS
+.B md2pdf
+.RB [ \-o
+.IR file.pdf ]
+.RB [ \-\-printer
+.IR name ]
+.RB [ \-\-json ]
+.RB [ \-\-watch ]
+.RB [ \-\-verbose ]
+.RB [ \-\- ]
+.IR file.md ...
+.br
+.B md2pdf font add
+.I name
+.B \-\-template
+.I template
+.RB [ \-\-weights
+.IR list ]
+.RB [ \-\-italic " | " \-\-no\-italic ]
+.RB [ \-\-json ]
+.br
+.B md2pdf
+.RB ( \-h | \-\-help | \-\-version )
+.SH DESCRIPTION
+.B md2pdf
+composes each
+.I file.md
+into the PDF beside it, named after it, with the template its header names
+.RB ( "template: letter" ).
+The text holds only what the template declares: anything else is refused, at
+its line, in the language of the system, and no PDF is made for that file;
+the next files are composed all the same.
+No md2pdf needs to be running.
+.PP
+An option that takes a value is written
+.B \-\-printer sample
+or
+.BR \-\-printer=sample .
+.SH OPTIONS
+.TP
+.BR \-o ", " \-\-output " \fIfile.pdf\fR"
+The PDF written there, for one file, instead of beside it.
+.B \-
+sends the PDF itself to the standard output, for a pipe; not with
+.B \-\-json
+nor
+.BR \-\-watch .
+A name ending in .md is refused: no Markdown file is ever written over.
+.TP
+.BI \-\-printer " name"
+A PDF for that printer: its colour profile, its bleed and its crop marks, read
+from its file in the printers' folder. A photo too coarse for print is refused.
+.TP
+.B \-\-watch
+For one file: the PDF made again at each save of the text, its images, its template or, with
+.BR \-\-printer ,
+the printers' folder. Ctrl+C stops.
+.TP
+.B \-\-json
+What happens told as lines of JSON on stdout, for an interface.
+.TP
+.B \-\-verbose
+For a developer: what the tools print, WeasyPrint's own warnings among them, and
+what the log file gets, also on stderr. Nothing else changes: stdout stays the
+PDF's path (or the PDF itself with
+.BR "\-o \-" ,
+or the lines of data with
+.BR \-\-json ).
+.TP
+.BR \-h ", " \-\-help
+What the command does and its options, then stop.
+.TP
+.B \-\-version
+The version, then stop.
+.TP
+.B \-\-
+The end of the options: every argument after it is a file, even one whose name
+starts with \-.
+.SH FONTS
+.B md2pdf font add
+.I name
+.B \-\-template
+.I template
+fetches a free font by its name, once, from Fontsource (the Google fonts and
+other open fonts), into the
+.I fonts/
+folder of that template: its regular and its bold, upright and italic, each as
+one TrueType file, the font's licence, and
+.IR name.css ,
+the
+.B @font-face
+rules to paste into the template's stylesheet. Nothing else in the template is
+changed, and a print needs no network afterwards. A name with spaces goes in
+quotes
+.RB ( "\(dqSource Serif 4\(dq" ).
+In place of a name, the address fonts.google.com gives, in quotes: the families
+it names, several making several fonts, each with the variants it chose; the
+address is kept nowhere. In a terminal, a name alone lists the variants the font
+has and asks which to keep: their numbers, Enter alone keeping the regular and
+the bold.
+.B \-\-weights
+(300,700) and
+.BR \-\-italic " or " \-\-no\-italic
+give them instead, without a question. A font under a licence other than
+OFL-1.1, Apache-2.0 or MIT, or one Fontsource does not know, is refused, and
+nothing is written; so is a template that does not exist, or an address that is
+not Google Fonts'. Files of that font already there are replaced.
+.B \-\-json
+tells the answer as one line of JSON on stdout for each font.
+.SH FILES
+.TP
+.I ~/Documents/md2pdf/templates/
+The templates: one folder each, the client's own copies of the bundled ones
+among them. An upgrade never overwrites them.
+.TP
+.I ~/Documents/md2pdf/printers/
+The printers: one file each, its requirements as the printer sends them.
+.TP
+.I ~/.local/state/md2pdf/md2pdf.log
+What failed beyond the text, for whoever looks into it.
+.SH ENVIRONMENT
+.TP
+.B MD2PDF_OUTPUT_DIR
+The folder of the templates, printers and examples, instead of
+.IR ~/Documents/md2pdf .
+.TP
+.B MD2PDF_PYTHON
+The Python that carries WeasyPrint, which has fontTools: it merges the files of a
+font
+.B font add
+fetches. The package sets it.
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+The language of the messages: the first one set. English when none is.
+.SH EXIT STATUS
+.TP
+.B 0
+Every PDF is made, or the help or version was shown.
+.TP
+.B 1
+A PDF is not made: its text, its template or its printer refused it. Or a font is
+not added: Fontsource does not know it, its licence is not taken, the network
+fails, the address is not read, or the template does not exist.
+.TP
+.B 2
+The command was not used as it is written above.
+.SH EXAMPLE
+.nf
+md2pdf letter.md
+md2pdf *.md
+md2pdf -o ~/cv.pdf notes/cv.md
+md2pdf -o - letter.md | lp
+md2pdf --printer sample booklet.md
+md2pdf font add Inter --template report
+.fi

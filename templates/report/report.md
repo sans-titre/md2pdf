@@ -3,6 +3,7 @@ template: report
 title: Annual report
 date: June 2026
 author: Jane Doe
+lang: en
 ---
 
 # Annual report
@@ -29,7 +30,7 @@ Alongside public events, the association ran _eight workshops_ for schools, reac
 ### Financial summary
 
 | Item | Budget | Actual |
-|---|---|---|
+|---|---:|---:|
 | Ticketing | €2,400 | €2,150 |
 | Grants | €8,000 | €8,000 |
 | Sponsorship | €1,500 | €2,000 |

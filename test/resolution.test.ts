@@ -13,7 +13,7 @@ import {
 const inches = (width: number, height: number) => ({ width: width * 96, height: height * 96 });
 
 const image = (use: number | null, pixels: [number, number], box: [number, number]): Measured => ({
-  src: "/sans-titre.art/tampon/files/token/photo.jpg",
+  src: "/sans-titre.art/md2pdf/files/token/photo.jpg",
   use,
   pixels: { width: pixels[0], height: pixels[1] },
   box: inches(...box),
@@ -78,7 +78,7 @@ describe("tooCoarse", () => {
     expect(tooCoarse([image(0, [1800, 1200], [6, 4])], uses, 150)).toEqual([]);
   });
 
-  test("takes the printer's threshold, not Tampon's", () => {
+  test("takes the printer's threshold, not md2pdf's", () => {
     const measured = [image(0, [1200, 800], [6, 4])];
     expect(tooCoarse(measured, uses, 150)).toEqual([]);
     expect(tooCoarse(measured, uses, 300)[0].told[0].values).toMatchObject({

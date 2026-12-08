@@ -18,8 +18,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Tampon version
-      description: Output of `dpkg -s tampon | grep Version`, or the commit if running from source.
+      label: md2pdf version
+      description: Output of `dpkg -s md2pdf | grep Version`, or the commit if running from source.
     validations:
       required: true
   - type: input
@@ -31,5 +31,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Relevant lines from `~/.local/state/tampon/tampon.log`.
+      description: Relevant lines from `~/.local/state/md2pdf/md2pdf.log`.
       render: text

@@ -1,31 +1,28 @@
-name: tampon
+name: md2pdf
 
+# The app image, where md2pdf runs with WeasyPrint and poppler-utils: make pdf
+# and make integration start it. The sources are mounted, so an edit needs no
+# rebuild.
 services:
   app:
-    container_name: tampon-dev
     build:
       context: ..
       dockerfile: docker/app/Dockerfile
       labels:
-        tampon.repo: ${TAMPON_REPO:-}
+        md2pdf.repo: ${MD2PDF_REPO:-}
       args:
         BUN_VERSION: ${BUN_VERSION}
         BUN_DIGEST: ${BUN_DIGEST}
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
       HOME: /tmp
-    ports:
-      - "${HOST_PORT:-3000}:3000"
-    command: ["bun", "--watch", "src/server.ts"]
     volumes:
       - ../src:/app/src:ro
       - ../printing:/app/printing:ro
       - ../reader:/app/reader:ro
       - ../messages:/app/messages:ro
-      - ../ui:/app/ui:ro
       - ../templates:/app/templates:ro
       - ../examples:/app/examples:ro
       - ../printers:/app/printers:ro
       - ../profiles:/app/profiles:ro
       - ../output:/app/output
-    restart: unless-stopped

@@ -1,11 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
-/* Running headers and footers */
+/* Running headers and footers, in small capitals: the capitals stay capitals,
+   as all-small-capitals would give one glyph to a letter and its capital, and
+   a PDF copied from would give both the case of the first used. */
 
 .running-title {
   position: running(running-title);
   font-family: var(--font-heading);
   font-size: var(--size-header);
+  font-variant-caps: small-caps;
+  letter-spacing: var(--caps-spacing);
   color: var(--ink-muted);
   text-align: center;
 }
@@ -14,6 +18,8 @@
   position: running(running-date);
   font-family: var(--font-heading);
   font-size: var(--size-header);
+  font-variant-caps: small-caps;
+  letter-spacing: var(--caps-spacing);
   color: var(--ink-muted);
   text-align: right;
 }
@@ -22,8 +28,9 @@
   position: running(running-author);
   font-family: var(--font-heading);
   font-size: var(--size-footer);
+  font-variant-caps: small-caps;
+  letter-spacing: var(--caps-spacing);
   color: var(--ink-muted);
-  text-align: right;
 }
 
 /* Page */
@@ -63,6 +70,7 @@
     content: counter(page) " / " counter(pages);
     font-family: var(--font-heading);
     font-size: var(--size-footer);
+    font-variant-numeric: var(--figures-text);
     color: var(--ink-muted);
     vertical-align: top;
     padding-top: 4pt;
@@ -76,13 +84,14 @@
 }
 
 body {
-  /* The hyphen of a word cut at a line's end: Atkinson Hyperlegible has no
-     U+2010, which the printer would otherwise take from another font. */
+  /* The hyphen of a word cut at a line's end is the one the door checks the
+     fonts for, not WeasyPrint's U+2010. */
   hyphenate-character: "-";
   /* The page's margins are the only ones: no browser default of 8px. */
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--size-body);
+  font-variant-numeric: var(--figures-text);
   line-height: var(--line-height);
   color: var(--ink);
 }
@@ -101,13 +110,18 @@ table {
   margin: 1em 0;
   font-size: var(--size-caption);
   font-family: var(--font-heading);
+  font-variant-numeric: var(--figures-table);
 }
 
+/* A column of figures is aligned right in the Markdown (`---:`), which
+   writes text-align on its cells, header included. */
 thead th {
   border-bottom: 1pt solid var(--rule-strong);
   padding: 4pt 6pt;
   text-align: left;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-heading);
+  font-variant-caps: small-caps;
+  letter-spacing: var(--caps-spacing);
 }
 
 tbody td {
@@ -132,6 +146,7 @@ li {
 code {
   font-family: var(--font-mono);
   font-size: 0.88em;
+  font-variant-numeric: normal;
   background: var(--tint);
   padding: 1pt 3pt;
   border-radius: 2pt;
@@ -140,6 +155,7 @@ code {
 pre {
   font-family: var(--font-mono);
   font-size: 0.88em;
+  font-variant-numeric: normal;
   background: var(--tint);
   padding: 8pt 10pt;
   overflow-x: auto;
@@ -171,6 +187,7 @@ hr {
 
 .footnote::footnote-call {
   content: counter(footnote);
+  font-variant-numeric: lining-nums;
   font-size: 0.75em;
   line-height: 0;
   vertical-align: super;

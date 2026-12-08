@@ -15,7 +15,7 @@ const SVG =
 let folder: string;
 
 beforeAll(() => {
-  const dir = mkdtempSync(join(tmpdir(), "tampon-images-"));
+  const dir = mkdtempSync(join(tmpdir(), "md2pdf-images-"));
   folder = join(dir, "memo");
   mkdirSync(join(folder, "images"), { recursive: true });
   const files: Record<string, Buffer | string> = {
@@ -39,9 +39,9 @@ beforeAll(() => {
 const where = { file: "memo.md", at: "![x](a.png)", text: "# Title\n\n![x](a.png)\n" };
 
 // The Refusal an image is refused with.
-function refusalOf(src: string, inFolder: string | null = folder): Refusal {
+function refusalOf(src: string): Refusal {
   try {
-    checkImage(src, inFolder, where);
+    checkImage(src, folder, where);
   } catch (error) {
     if (error instanceof Refusal) return error;
     throw error;
@@ -120,19 +120,13 @@ describe("checkImage, refused", () => {
     expect(refusalOf("renamed.jpg").message).toContain("named as a .jpg file");
   });
 
-  test("refuses an image in a text that has no folder, saying to compose the file", () => {
-    const refusal = refusalOf("a.png", null);
-    expect(refusal.told[0].id).toBe("image-in-pasted-text");
-    expect(refusal.message).toContain("compose that file with md2pdf");
-  });
-
   test("tells each refusal with its line in the text", () => {
     expect(refusalOf("nope.png").told[0]).toMatchObject({ file: "memo.md", line: 3 });
   });
 });
 
 describe("isImageName", () => {
-  test("is a name of a format Tampon takes, whatever the case, in a folder or not", () => {
+  test("is a name of a format md2pdf takes, whatever the case, in a folder or not", () => {
     expect(["boat.png", "images/Boat.JPG", "a.jpeg", "drawing.svg"].map(isImageName)).toEqual([
       true,
       true,

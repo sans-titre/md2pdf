@@ -1,14 +1,15 @@
-# Contributing to Tampon
+# Contributing to md2pdf
 
-Thanks for your interest in Tampon. Bug reports, template ideas and pull
-requests are welcome.
+For whoever reports a bug or changes md2pdf's code. Bug reports, template
+ideas and pull requests are welcome; to change the code, start with
+"Development setup" below.
 
 ## Reporting bugs and suggesting features
 
 Open an [issue](https://github.com/sans-titre/md2pdf/issues/new/choose). For bugs, include your distribution,
-the Tampon version (`dpkg -s tampon | grep Version`), the Markdown and template
+the md2pdf version (`dpkg -s md2pdf | grep Version`), the Markdown and template
 that trigger the problem, and the relevant lines of
-`~/.local/state/tampon/tampon.log`.
+`~/.local/state/md2pdf/md2pdf.log`.
 
 To report a security vulnerability, follow [SECURITY.md](SECURITY.md) instead.
 
@@ -21,37 +22,27 @@ You need:
 
 - [Docker](https://docs.docker.com/engine/install/) with the Compose plugin
 - `make`
-- `curl` and `jq`, used by the integration tests
+- `jq`, used by the integration tests
 
 Node and Bun are not required: everything else runs in containers.
 
 ```bash
 git clone https://github.com/sans-titre/md2pdf.git
 cd md2pdf
-make up
+make pdf MD=examples/field-notes/field-notes.md
 ```
 
-Open <http://localhost:3000/sans-titre.art/tampon>. If port 3000 is taken, for
-example by the installed app, use another one with `make up HOST_PORT=3100`.
-
-The source, UI and templates are mounted into the container and the server
-restarts when a file changes, so there is no rebuild between edits:
-
-- edit `src/`: the server restarts by itself;
-- edit `ui/` or `templates/`: refresh the browser;
-- `messages/` and `reader/` are mounted too.
-
-Stop it with `make down`, or run `make dev` to keep the logs in the foreground.
-`make pdf MD=examples/field-notes/field-notes.md` composes a file with `md2pdf`,
-the command the server does not need, in the same image; the PDF is left beside
-the file (and git ignores it under `examples/` and `templates/`); add
-`PRINTER=sample` for a PDF for a printer.
+`make pdf` runs `md2pdf` in the app image, which holds WeasyPrint and
+`poppler-utils`; the PDF is left beside the file (and git ignores it under
+`examples/` and `templates/`); add `PRINTER=sample` for a PDF for a printer.
 `make pdf watch MD=…` composes it again at each save of the file, its images,
 a template of `templates/` or, with a printer, the printers' folder, until
 Ctrl+C.
-See all targets with `make help`.
-The image is built on the first `make up`. Rebuild it with `make build` after
-changing dependencies (`package.json` or `bun.lock`); `make lock` writes
+
+The source, `templates/`, `messages/` and `reader/` are mounted into the
+container, so there is no rebuild between edits. See all targets with
+`make help`. The image is built on first use. Rebuild it with `make build`
+after changing dependencies (`package.json` or `bun.lock`); `make lock` writes
 `bun.lock` again after a change to `package.json`.
 
 ### Checks
@@ -61,11 +52,18 @@ make lint         # Biome and the TypeScript type check
 make format       # apply Biome fixes
 make test         # unit tests, then integration tests
 make unit         # unit tests (bun test) and their coverage
-make integration  # HTTP tests against the dev server, and md2pdf on the example
+make unit TESTS=test/fonts.test.ts   # one file alone, while working
+make integration  # md2pdf on files in the app image, and its PDFs read
 ```
 
 `make lint` also installs the dependencies into `node_modules/`, which gives
 your editor types and autocompletion.
+
+While working, one file with `TESTS=`; before a merge, `make test`. CI runs
+`make lint`, `unit` and `integration` on every push, and the package with
+`package` and `test-deb`, which you run by hand only when packaging or the print
+pipeline changed. On a laptop, run one suite at a time: `make integration`
+keeps a container up, `make package` builds an image.
 
 Changes to packaging or to the print pipeline should also pass the Debian
 package tests, which CI runs on every push:
@@ -74,17 +72,17 @@ package tests, which CI runs on every push:
 make package test-deb
 ```
 
-`make try-deb` runs the built package in a clean container so you can try it
-from your browser. `make clean` removes built packages, generated PDFs and
-`node_modules/`, and keeps the downloaded Python in `dist/cache`. `make docker list`
-shows the images Tampon built on this host, and for which clone; `make docker
-remove` removes this clone's and the orphans.
+`make try-deb` installs the built package in a clean container and opens a
+shell there, so you can try `md2pdf`. `make clean` removes built packages,
+generated PDFs and `node_modules/`, and keeps the downloaded Python in
+`dist/cache`. `make docker list` shows the images md2pdf built on this host, and
+for which clone; `make docker remove` removes this clone's and the orphans.
 
 ### The reader, shared with md2web
 
 `reader/` is the code md2web reads Markdown with, so a text means the same in
 both. It is written in md2web and held here as a git subtree: never edit it in
-Tampon, change it in md2web, where its tests are, and bring it with
+md2pdf, change it in md2web, where its tests are, and bring it with
 
 ```bash
 make subtree pull                 # md2web is ../02-md2web
@@ -92,10 +90,10 @@ make subtree pull FROM=<folder>   # md2web is elsewhere
 ```
 
 The first run adds `reader/`, the next ones bring what is new, squashed to one
-commit so Tampon's history stays its own. The target needs md2web's
+commit so md2pdf's history stays its own. The target needs md2web's
 `reader-split` branch (`make subtree split`, run in md2web) and a clean working
 tree. `make lint` and the license-header check leave `reader/` out.
-[docs/reader.md](../docs/reader.md) says how Tampon reads a text.
+[docs/reader.md](../docs/reader.md) says how md2pdf reads a text.
 
 ### Tests
 
@@ -105,22 +103,34 @@ reach into the inside of a module, so a rework does not break it. A flaw the
 code has today is pinned by a test whose name starts with `known flaw:`, so
 fixing it shows up.
 
-`make unit` prints the coverage of the files a test loads. Its floor,
-`coverageThreshold` in `bunfig.toml`, goes up with the tests and never down; Bun
-applies it to each file. `src/server.ts` starts the server as it is imported, so
-the integration tests cover it, not the unit tests; `src/cli.ts` runs the command
-only when it is the program started, so the unit tests check its arguments and
-what it says, and the integration tests its print.
+A test starts from a person and what they do: a step of a guide, an answer of a
+spec, a refusal they can meet, named in their words. It checks what they see
+(the PDF, the line told, the status), real where that is cheap, one test per
+case; a corner case only if it would do harm (write outside its folder, lose a
+file, print what a printer would refuse), and one claim at one level. The whole
+angle: [docs/tests.md](../docs/tests.md).
 
-The integration tests compose each template's starter and read the PDF as a
-person would: its page format, the title, date and author in it, no font but the
-template's (another is a fallback for a character the template's font lacks).
-They check the PDF, not how it is printed, so they hold whatever engine
-prints it; that is why `src/printer.ts` has no unit test. They read it with
-`poppler-utils`, in the app image, and have it validated as an accessible PDF
-(PDF/UA) by veraPDF, whose image `docker/verapdf-image` pins. A PDF for a
-printer is checked as PDF/X-4 by the rules of `test/pdfx/`: a veraPDF
-validation profile, and a policy over the features veraPDF reports.
+`make unit` prints the coverage of the files a test loads, as a report with no
+floor (`coverageThreshold = 0` in `bunfig.toml`): a file far under is looked
+at, never filled with tests written for the figure. `src/cli.ts` runs the command only when it is the
+program started, so the unit tests check its arguments and what it says, and the
+integration tests its print.
+
+The integration tests run `md2pdf` on files, in the app image, which
+`make integration` keeps idle for the time of the tests: no server, no port.
+They compose each template's starter and read the PDF as a person would: its
+page format, the title, date and author in it, no font but the template's
+(another is a fallback for a character the template's font lacks). They check
+the PDF, not how it is printed, so they hold whatever engine prints it; that is
+why `src/printer.ts` has no unit test. They read it with `poppler-utils`, in the
+app image, and have it validated as an accessible PDF (PDF/UA) by veraPDF,
+whose image `docker/verapdf-image` pins. A PDF for a printer is checked as
+PDF/X-4 by the rules of `test/pdfx/`: a veraPDF validation profile, and a
+policy over the features veraPDF reports. veraPDF starts a Java machine at
+each run, so a check does not run it: it queues its PDF (`queue_pdf ua1` or
+`pdfx`) and the script has veraPDF read the queue at its end, once per profile.
+A PDF veraPDF refuses is told with its check's sentence, after that check's `✓`
+line has been printed.
 
 `md2pdf` is run in the app container on the invented example of `examples/`,
 copied into a temporary folder of `output/`: its PDF is named after the file, in
@@ -156,27 +166,49 @@ refused for a printer, with its file and line. These tests also fail when a
 WeasyPrint update breaks the patches of `printing/print_pdf.py`.
 
 The `booklet` starter is composed the same way, beside its images, and read as a
-person reads a booklet, also as PDF/X-4 for a printer: no running head on the cover, each heading of the
-contents with the page it is on, a figure's caption, a note called in a box at
-the foot of its page, a dark page that is dark (a pixel read with `pdftoppm`)
-with its drawing in light lines, neither lost in the dark nor on a light card,
-and an accessible PDF.
+person reads a booklet, also as PDF/X-4 for a printer, `sample` included: it
+tells nothing when it is composed, its image sharp enough. Its pages are A5 in
+facing pages: the running head and the folio of each page (each word's box,
+read with `pdftotext -bbox`) on its outer side, the collection on the inner
+one, a chapter on an odd page, a page left blank bare, and no running head on
+the cover. It has each heading of the contents with the page it is on, a
+figure's caption, a note called in a box at the foot of its page, a light box
+in the flow, a dark page that is dark (a pixel read with `pdftoppm`) with its
+drawing in light lines, neither lost in the dark nor on a light card, and an
+accessible PDF. A small booklet with code and a table is composed too: its
+code in Source Code Pro, its table's figures tabular.
+
+The `letter` starter is composed too and read as a person reads a letter: one
+page, the words of its recipient inside the window of a DL envelope (each
+word's box, read with `pdftotext -bbox`), the sender at the top left, no running
+head or folio on the first page; and a longer letter with its head and folio
+from the second page on, the sender not repeated.
+
+A font `md2pdf font add` fetches comes as a file for each subset, and
+WeasyPrint prints the letters of the second as other glyphs when they stay two,
+the text extracting right all the same. So a font of the repository is cut into
+two subsets (`scripts/dev/split-font.py`) and merged by the Python that carries
+WeasyPrint, as the command merges them, and the letters `ż ł ę` are printed with
+the whole font, the merged one and the two files. Their pages are drawn
+(`pdftoppm`) and compared by their pixels (`scripts/dev/compare-pages.py`): the
+merged font matches the whole one, the two files do not. No network is asked:
+the unit tests hand over Fontsource's answer as a fixture, and `make test-deb`
+merges with the package's Python.
 
 They also read what a client is told: a text with HTML and an unknown block
-is answered with each refusal and its line, and a text with a footnote gives
+is refused with each refusal and its line, and a text with a footnote gives
 a PDF whose note is at the foot of its page. `make test-deb` has the compiled
-server tell a refusal in English and in French, so the package carries the
-reader's catalogs and Tampon's `messages/`, and has the compiled `md2pdf`, with
-no server running, compose the example, print a photo and a drawing in a
-printer's CMYK (the package's Python carries lcms) and refuse a file.
+`md2pdf` compose the example, print a photo and a drawing in a printer's CMYK
+(the package's Python carries lcms) and refuse a text in English and in French,
+so the package carries the reader's catalogs and md2pdf's `messages/`.
 
 ### Working on templates
 
 A template is a folder of `templates/`: its stylesheet, its fonts, a
 `brick.json` saying what its header takes, the `bricks/` declaring the boxes a
-text may open with `:::`, and a starter `.md`. Open
-<http://localhost:3000/sans-titre.art/tampon/preview/report> to see a template's
-PDF, printed from its starter. See [templates/README.md](../templates/README.md).
+text may open with `:::`, and a starter `.md`. Run
+`make pdf watch MD=templates/report/report.md` to see a template's PDF, printed
+from its starter, again at each save. See [templates/README.md](../templates/README.md).
 
 A text rewritten from one syntax into another must keep every word:
 `make same-text OLD=<a.md> NEW=<b.md>` says whether the two hold the same words
@@ -188,11 +220,10 @@ part. It runs through Bun in Docker, the folder of each file mounted read only.
 
 | Path | Contents |
 |---|---|
-| `src/` | Server (`server.ts`), command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, what their stylesheets style (`styled.ts`), images and the drawings a box inverts (`drawings.ts`), rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
+| `src/` | Command (`cli.ts`), the routes the printer fetches (`routes.ts`), templates and their boxes, what their stylesheets style (`styled.ts`), images and the drawings a box inverts (`drawings.ts`), rendering, printing, configuration, and `same-text.ts`, the comparison of two texts |
 | `printing/` | `print_pdf.py`, WeasyPrint run with the protocols it may fetch read as URL schemes, the size each image is printed at measured, and, for a printer, each photo printed in its CMYK |
 | `reader/` | md2web's reader, a git subtree: never edited here |
-| `messages/` | Tampon's words and sentences for what the reader refuses and what the command says, one file per language |
-| `ui/` | Web interface (plain HTML and JavaScript, no build step) |
+| `messages/` | md2pdf's words and sentences for what the reader refuses and what the command says, one file per language |
 | `templates/` | Bundled templates, one folder each: CSS Paged Media, fonts, declaration and starter |
 | `examples/` | Invented documents, each with its images beside it |
 | `printers/` | Printer files, and the guide to writing them |
@@ -220,12 +251,16 @@ By contributing, you agree that your contributions are licensed under the
 ## Releasing
 
 For maintainers. The package version comes from the Git tag, so there is no
-version number to bump by hand. Update `CHANGELOG.md`, then push a tag and the
-release workflow builds the `.deb`, tests it on clean distributions, and
-publishes it with SHA-256 checksums and a build provenance attestation:
+version number to bump by hand. Give the version its section in
+`CHANGELOG.md`, opening on a short summary for whoever installs it: the release
+page shows that summary and how to install, nothing else (`make release-notes
+TAG=v0.5.0` prints it). Then push a tag and the release workflow builds the
+`.deb`, tests it on clean distributions, and publishes it with SHA-256
+checksums and a build provenance attestation; a tag whose section has no
+summary stops it before the build:
 
 ```bash
-git tag v0.4.0 && git push origin v0.4.0
+git tag v0.5.0 && git push origin v0.5.0
 ```
 
 Tags with a suffix such as `v0.4.0-beta.1` are published as pre-releases.

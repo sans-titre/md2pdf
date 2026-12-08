@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Draws the invented photos test-server.sh prints for a printer.
+"""Draws the invented photos test-md2pdf.sh prints for a printer.
 
 Run in the app container, whose Python has Pillow: draw-photos.py FOLDER BANDS,
 BANDS being the JSON list of the colours (r, g, b) of the vertical bands of the

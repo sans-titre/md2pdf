@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // A printer's requirements, written once by the client in printers/: a
-// `key: value` file of Tampon's (`<name>.txt`), or the Adobe `.joboptions` a
+// `key: value` file of md2pdf's (`<name>.txt`), or the Adobe `.joboptions` a
 // printer sends, read for what print needs of it. A PDF for a printer is
 // PDF/X-4 in the printer's CMYK profile, found in profiles/ by the name of
 // its printing condition (`FOGRA39.icc`).
@@ -17,7 +17,7 @@ export type Printer = {
   bleed: string;
   cropMarks: boolean;
   // The least resolution, in dpi, an image may be printed at; absent when the
-  // printer gives none and Tampon's own applies.
+  // printer gives none and md2pdf's own applies.
   minResolution?: number;
 };
 
@@ -142,7 +142,7 @@ export function parsePrinterFile(text: string, file: string): Printer {
 // A .joboptions is a PostScript dictionary of `/Key value` pairs. Only the
 // entries print needs are read, the least resolution when there is one; the
 // rest of the file is the printer's, its policy for an image under that
-// resolution included, which Tampon decides itself.
+// resolution included, which md2pdf decides itself.
 export function parseJoboptions(text: string, file: string): Printer {
   // `/PDFXOutputConditionIdentifier (FOGRA39)`: the condition, in parentheses.
   const condition = /\/PDFXOutputConditionIdentifier\s*\(([^)]*)\)/.exec(text)?.[1]?.trim();

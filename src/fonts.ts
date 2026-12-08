@@ -2,7 +2,7 @@
 
 // Reads what a template's font file says of itself, as the OpenType
 // specification lays it out (https://learn.microsoft.com/typography/opentype/spec/):
-// whether it is a font Tampon reads (TrueType or OpenType), whether its licence
+// whether it is a font md2pdf reads (TrueType or OpenType), whether its licence
 // lets a PDF embed it (the OS/2 table's fsType), and which characters it draws
 // (the cmap table).
 

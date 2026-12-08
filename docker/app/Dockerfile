@@ -22,15 +22,15 @@ RUN python3 -m venv /opt/weasyprint \
 # md2pdf prints through printing/print_pdf.py, WeasyPrint with the protocols
 # it may fetch read as URL schemes (its own option refuses every data:).
 RUN printf '#!/bin/sh\nexec /opt/weasyprint/bin/python3 -I -B /app/printing/print_pdf.py "$@"\n' \
-    > /usr/local/bin/tampon-print \
-  && chmod 755 /usr/local/bin/tampon-print
-ENV TAMPON_WEASYPRINT=/usr/local/bin/tampon-print
-ENV TAMPON_ROOT=/app
-ENV TAMPON_OUTPUT_DIR=/app/output
-ENV TAMPON_LOG_DIR=/tmp/tampon
-ENV TAMPON_NO_BROWSER=1
-ENV TAMPON_HOST=0.0.0.0
-ENV PORT=3000
+    > /usr/local/bin/md2pdf-print \
+  && chmod 755 /usr/local/bin/md2pdf-print
+ENV MD2PDF_WEASYPRINT=/usr/local/bin/md2pdf-print
+# The Python that carries WeasyPrint and fontTools, which merges the files of a
+# font md2pdf font add fetches.
+ENV MD2PDF_PYTHON=/opt/weasyprint/bin/python3
+ENV MD2PDF_ROOT=/app
+ENV MD2PDF_OUTPUT_DIR=/app/output
+ENV MD2PDF_LOG_DIR=/tmp/md2pdf
 
 WORKDIR /app
 
@@ -41,6 +41,4 @@ COPY . .
 
 RUN mkdir -p output
 
-EXPOSE 3000
-
-CMD ["bun", "run", "src/server.ts"]
+CMD ["bun", "run", "src/cli.ts", "--help"]

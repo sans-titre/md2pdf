@@ -1,9 +1,9 @@
 [test]
 coverage = true
 
-# The floor a file must reach, it goes up with the tests and never down.
+# No floor: the coverage is a report, a test is written for a case (docs/tests.md).
 coverageThreshold = 0
 
 # reader/ is md2web's, held as a subtree and tested there: the coverage here
-# is of Tampon's own code.
+# is of md2pdf's own code.
 coveragePathIgnorePatterns = ["reader/**"]
