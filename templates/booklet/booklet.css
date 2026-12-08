@@ -1,0 +1,555 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+@import "tokens.css";
+
+/* The page.
+   The running head sits above a thick rule that is the page's own top border,
+   so it runs the width of the column whatever the head holds. The head is
+   two margin boxes: the title at the left, then, on the pages a box marks, a
+   circle at the right. */
+
+@page {
+  size: A4 portrait;
+  margin: calc(var(--margin-top) - var(--head-gap) - var(--rule)) var(--margin-x)
+    var(--margin-bottom);
+  padding-top: var(--head-gap);
+  border-top: var(--rule) solid var(--ink);
+
+  font-family: var(--font);
+  color: var(--ink);
+
+  @top-left {
+    content: element(running-title);
+    width: calc(var(--column) - var(--mark));
+    vertical-align: bottom;
+    padding-bottom: 2mm;
+  }
+
+  /* The collection, then the page and the number of pages. */
+  @bottom-left {
+    content: element(running-collection);
+    vertical-align: top;
+    padding-top: 7mm;
+  }
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    vertical-align: top;
+    padding-top: 7mm;
+    font-size: var(--size-small);
+    color: var(--ink-muted);
+  }
+
+  @footnote {
+    margin-top: var(--line);
+    padding-top: var(--half);
+    border-top: 0.5pt solid currentcolor;
+  }
+}
+
+/* The first page is the cover: no running head, no foot. */
+@page :first {
+  border-top: none;
+
+  @top-left {
+    content: none;
+  }
+  @bottom-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
+/* Light: a circle with a white centre, in the top right margin. */
+@page light {
+  @top-right {
+    content: "";
+    width: var(--mark);
+    height: var(--mark);
+    margin-bottom: var(--mark-lift);
+    box-sizing: border-box;
+    border: var(--rule) solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper);
+  }
+}
+
+/* Dark: a black page and its black circle. The black is the grid's,
+   from the running head's rule down, half a line wider than the column on
+   each side and below it so that the text does not touch its edge; the head,
+   the foot and the margins stay paper. A page's background colour would
+   cover the whole sheet, bleed included, so the black is an image, which
+   lies where it is placed: dark.svg, a square of device-cmyk black. */
+@page dark {
+  background: url("dark.svg") no-repeat border-box;
+  background-position: calc(-1 * var(--half)) 0;
+  background-size: calc(100% + 2 * var(--half)) calc(100% + var(--half));
+
+  @top-right {
+    content: "";
+    width: var(--mark);
+    height: var(--mark);
+    margin-bottom: var(--mark-lift);
+    box-sizing: border-box;
+    border: var(--rule) solid var(--ink);
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  @footnote {
+    border-top-color: var(--paper);
+  }
+}
+
+/* The running head and foot are the header's values, taken out of the flow by
+   the engine's markup: the title, the collection. */
+
+.running-title {
+  position: running(running-title);
+  font-size: var(--size-head);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.running-collection {
+  position: running(running-collection);
+  font-size: var(--size-small);
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* The text */
+
+html {
+  font-family: var(--font);
+  font-size: var(--size-body);
+  line-height: var(--line);
+  color: var(--ink);
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+}
+
+body {
+  /* The hyphen of a word cut at a line's end: Atkinson Hyperlegible has no
+     U+2010, which the printer would otherwise take from another font. */
+  hyphenate-character: "-";
+  margin: 0;
+}
+
+p {
+  margin: 0 0 var(--half);
+  text-align: left;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  orphans: 2;
+  widows: 2;
+}
+
+strong {
+  font-weight: 700;
+}
+
+em {
+  font-style: italic;
+}
+
+/* A link takes the text's colour: the browser's blue is RGB, which a PDF for
+   a printer refuses. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+hr {
+  border: none;
+  border-top: 0.5pt solid var(--rule-light);
+  margin: var(--line) 0;
+}
+
+blockquote {
+  margin: var(--line) 0 var(--line) 6mm;
+  padding-left: 4mm;
+  border-left: var(--rule) solid currentcolor;
+  font-style: italic;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+pre {
+  margin: var(--line) 0;
+  white-space: pre-wrap;
+}
+
+/* Headings */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font);
+  font-weight: 700;
+  hyphens: manual;
+  break-after: avoid;
+  break-inside: avoid;
+}
+
+/* A chapter: the bar, the bold title, a thick rule under it. It opens a page. */
+h1 {
+  break-before: page;
+  font-size: var(--size-h1);
+  line-height: 30pt;
+  margin: 0 0 calc(var(--line) * 2);
+  padding: calc(var(--line) * 2) 0 9pt;
+  border-bottom: var(--rule) solid currentcolor;
+}
+
+h1::before {
+  content: "";
+  display: block;
+  width: var(--bar-length);
+  height: var(--bar-thickness);
+  background: currentcolor;
+  margin-bottom: var(--line);
+}
+
+h2 {
+  font-size: var(--size-h2);
+  line-height: 21pt;
+  margin: calc(var(--line) * 2) 0 var(--half);
+}
+
+h1 + h2 {
+  margin-top: 0;
+}
+
+h3 {
+  font-size: var(--size-h3);
+  line-height: var(--line);
+  margin: calc(var(--line) * 1.5) 0 var(--half);
+}
+
+h2 + h3 {
+  margin-top: var(--half);
+}
+
+/* A label: bold capitals, spaced. */
+h4 {
+  font-size: 8pt;
+  line-height: var(--line);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: var(--line) 0 0;
+}
+
+h3 + h4 {
+  margin-top: 0;
+}
+
+/* Lists */
+
+ul,
+ol {
+  margin: 0 0 var(--half);
+  padding-left: 6mm;
+}
+
+ul {
+  list-style: none;
+}
+
+ul > li::before {
+  content: "•";
+  display: inline-block;
+  width: 6mm;
+  margin-left: -6mm;
+}
+
+ol > li::marker {
+  font-weight: 700;
+}
+
+li {
+  margin: 0 0 2pt;
+}
+
+li > p {
+  margin: 0;
+}
+
+/* Figures: the caption is the client's words, numbering included. */
+
+figure,
+p:has(> img:only-child) {
+  margin: var(--line) 0;
+  text-align: center;
+  break-inside: avoid;
+}
+
+img {
+  max-width: 100%;
+  max-height: 110mm;
+  height: auto;
+}
+
+figcaption {
+  margin-top: var(--half);
+  font-size: var(--size-note);
+  line-height: 12pt;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* A figure stays with the heading before it. */
+h2 + figure,
+h3 + figure,
+h4 + figure,
+h2 + p:has(> img:only-child),
+h3 + p:has(> img:only-child),
+h4 + p:has(> img:only-child) {
+  margin-top: var(--half);
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--line) 0;
+  font-size: 9.5pt;
+  line-height: 13pt;
+  break-inside: avoid;
+}
+
+thead th {
+  text-align: left;
+  font-weight: 700;
+  padding: 0 4pt 4pt 0;
+  border-bottom: var(--rule) solid var(--ink);
+}
+
+tbody td {
+  padding: 3pt 4pt 3pt 0;
+  border-bottom: 0.5pt solid var(--rule-light);
+}
+
+/* Footnotes: the text of a note sits at its call, and print puts it at the
+   foot of its page, numbered across the document. */
+
+.footnote {
+  float: footnote;
+  font-size: var(--size-note);
+  line-height: 12pt;
+  text-align: left;
+}
+
+.footnote::footnote-call {
+  content: counter(footnote);
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.footnote::footnote-marker {
+  content: counter(footnote) ". ";
+  font-weight: 700;
+}
+
+/* The boxes of bricks/ */
+
+/* The cover: the first page, whose foot holds the last paragraph under a
+   rule. */
+.cover {
+  position: relative;
+  height: var(--cover-height);
+  padding-top: 55mm;
+  box-sizing: border-box;
+  break-after: page;
+}
+
+.cover h1 {
+  break-before: auto;
+  font-size: var(--size-cover);
+  line-height: 42pt;
+  padding-top: 0;
+  margin-bottom: var(--line);
+}
+
+.cover h1::before {
+  margin-bottom: calc(var(--line) * 1.5);
+}
+
+.cover h1 + p {
+  font-size: var(--size-h3);
+  line-height: 18pt;
+}
+
+.cover p:last-of-type {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--column) * 2 / 3);
+  margin: 0;
+  padding-top: var(--half);
+  border-top: var(--rule) solid var(--ink);
+  font-size: var(--size-note);
+  line-height: 12pt;
+  color: var(--ink-muted);
+}
+
+/* The contents: each entry a link, with the number of its page at the right. */
+.contents {
+  break-after: page;
+}
+
+.contents h1 {
+  break-before: auto;
+  padding-top: 0;
+  margin-bottom: var(--line);
+}
+
+.contents ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.contents li {
+  margin: 0;
+}
+
+.contents li a::after {
+  content: leader(" ") target-counter(attr(href), page);
+  font-weight: 400;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.contents li.level-1 {
+  font-weight: 700;
+  margin-top: 5pt;
+  padding-top: 2pt;
+  border-top: 0.5pt solid var(--rule-light);
+}
+
+.contents li.level-1:first-child {
+  margin-top: 0;
+}
+
+.contents li.level-2 {
+  font-size: 9pt;
+  line-height: 11.5pt;
+  padding-left: 6mm;
+}
+
+/* A note: renvois and sources, in small type under a rule. */
+.note {
+  margin: var(--line) 0;
+  padding-top: var(--half);
+  border-top: 0.5pt solid currentcolor;
+  width: calc(var(--column) * 2 / 3);
+}
+
+.note p {
+  font-size: var(--size-note);
+  line-height: 12pt;
+  margin-bottom: 6pt;
+}
+
+/* Light and dark: the page of each is named, which marks it. A
+   page that has no name would go on the page of the box before it, so the
+   rest of the text is named too, which ends the box's pages. */
+.document-body > * {
+  page: text;
+}
+
+.light {
+  page: light;
+}
+
+.dark {
+  page: dark;
+  color: var(--paper);
+}
+
+/* The line under the title of a page of light or dark says what to do. */
+.light h2 + p,
+.dark h2 + p {
+  font-size: var(--size-h3);
+  line-height: 18pt;
+  font-style: italic;
+  margin-bottom: var(--line);
+}
+
+/* Sheets: "**Label** text" shows its label in a column of its own. */
+.sheets h3 {
+  margin-top: calc(var(--line) * 2);
+  padding-top: var(--half);
+  border-top: var(--rule) solid var(--ink);
+}
+
+.sheets h2 + h3 {
+  margin-top: var(--half);
+}
+
+.sheets p:has(> strong:first-child) {
+  padding-left: 32mm;
+  margin-bottom: 4pt;
+}
+
+.sheets p > strong:first-child {
+  float: left;
+  width: 29mm;
+  margin-left: -32mm;
+  font-size: 7.5pt;
+  line-height: var(--line);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* A form to fill in: each list item is a line to write on. An emphasised word
+   at its end is a unit, and a bold one a box to tick. */
+.form ul {
+  padding: 0;
+  margin: 0 0 var(--line);
+  width: calc(var(--column) * 2 / 3);
+}
+
+.form ul > li::before {
+  content: none;
+}
+
+.form li {
+  margin: 0;
+  padding-top: 13pt;
+  border-bottom: 0.5pt solid var(--ink);
+  line-height: 13pt;
+}
+
+.form li em {
+  float: right;
+  font-style: normal;
+  color: var(--ink-muted);
+}
+
+.form p strong {
+  font-weight: 400;
+  margin-right: 12mm;
+}
+
+.form p strong::before {
+  content: "";
+  display: inline-block;
+  width: 3.2mm;
+  height: 3.2mm;
+  border: 1pt solid var(--ink);
+  margin-right: 2.5mm;
+  vertical-align: -0.4mm;
+}

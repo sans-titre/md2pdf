@@ -1,0 +1,247 @@
+# Roadmap
+
+Where Tampon goes, at a high level: each line gets detailed and chosen in a
+work session. Tampon and md2web are run the same way: the same `make`
+targets, CI, checks and way of testing.
+
+What `00-foundations/` asks of every output: the client writes in a shared
+base syntax, the designer declares what exists beyond it, the engine refuses
+the rest with a message the client understands. Print does not wait on the
+Markdown: a rendering engine takes HTML and CSS, wherever they come from.
+
+## Now: a guide for the client, and one for the designer
+
+For the real case: a partner tries Tampon from the command line on his own
+text, and a designer makes a template. The README holds a long `md2pdf`
+section, `docs/try.md` a trying guide, `templates/README.md` a reference of
+four hundred lines: no plain path from nothing to a PDF.
+
+- `docs/user.md`, the client's guide: a text and its header, what it may
+  hold, its images, making the PDF, the preview, for a printer, what a
+  refusal says and what to do. Each step says in a line what happens behind.
+  `docs/try.md` is folded in.
+- `docs/designer.md`, the designer's first steps: copy a template, change
+  its CSS, see it with `--watch` on its starter, what Tampon checks; the
+  reference stays `templates/README.md`.
+- The README keeps the install and points at both; what it said of `md2pdf`
+  moves to the client's guide, said once.
+- Shared out: the main agent alone, as the guides are a rereading of what is
+  written, not a volume of code.
+
+## Print, left
+
+- **Print needs, left**: a printer file and the PDF/X-4 it asks are in
+  place. Left: a printer's preflight, later, on test PDFs with invented
+  content only (a report, a letter, a page with a photo, a bleed and a
+  link), through a printer's online check. WeasyPrint names the output
+  condition after the profile's description ("ISO Coated v2 (basICColor)"),
+  not the printer's (`FOGRA39`): valid with
+  the profile embedded, which it is, and a note in its code to let it be
+  chosen, to contribute upstream if a preflight minds.
+- **Checking a PDF/X, left**: a link in a text is an annotation in the
+  print area, which the rules veraPDF reads leave aside: a printer's
+  preflight says.
+- **Warned or refused**: a print check warns in a PDF for the screen and
+  refuses in one for a printer, as md2web's preview warns and its send
+  refuses. Kept light: no mode of its own, a PDF is for a printer when the
+  client gives a printer's requirements.
+- **The printer in the header** (`printer: offset-lyon`), after md2web: a
+  finish, once `--printer` is in use.
+
+## Next: what the booklet left
+
+- **What stays of the reading**: each engine prepares its own files, md2web
+  an image for a screen, Tampon for paper (full resolution, enough for its
+  printed size); a video is refused. A page break, its form to choose. A
+  language's non-breaking spaces (before `; : ! ?`, inside « », between a
+  number and its unit) are the engine's, with no syntax.
+- **A key described**: a line describing each key of a template, for the
+  client's sheet, decided with md2web's.
+- **A template's other blocks**: its `bricks/` declares boxes today; the
+  other kinds of md2web's `:::` (lines, pairs, a group of images), a box's
+  options (`{wide}`), and a `.html` for a designer who wants another
+  structure than the plain one the engine writes. A format is a template: an
+  A4 and an A5 letter are two folders.
+- **Messages for the client**: the language is the writer's, not the
+  document's (for md2web too).
+
+## Open
+
+- **The interface**: set aside, as in md2web, and realigned on the file as
+  the source at the end of the whole rework. A text editor to suggest to the client, the same for
+  both projects, is to choose.
+- **Comments** in a text (`<!-- -->` or another form): decided for both
+  engines at once.
+- **A box inside a box**: refused by the reader; the memo needed none once
+  its last note was put after its error sheets.
+- **Invoices** (Factur-X, `00-foundations/md2pdf.md`): after the print needs.
+- **A preview whose example is refused**: `/preview/<template>` answers a
+  failure when the template's own example is refused; tell it as a compose does.
+- **One answer for the door and the reader**: a character no font draws (for a
+  printer) and a refusal of the reader are told in two answers; tell them
+  together.
+- **The interface and `told`**: each refusal comes with its line as data; the
+  interface could point at that line in the text box.
+
+## Later
+
+- `md2pdf --help`, exiting 0 with the usage.
+- A usage error under `--json` as a data line, if the interface wants it.
+- An image the system will not let Tampon read, said as a refusal.
+- A pasted text opening on a `---` header, read as the file's is.
+- Symlinks in an image's folder: followed today, the policy to decide.
+- WeasyPrint's CMYK image with transparency, and lossless: to contribute
+  upstream, then drop the patch in `printing/print_pdf.py`.
+- WeasyPrint drops an SVG gradient whose stops are CMYK and writes its
+  transparency groups in DeviceRGB: to contribute upstream, then drop the
+  patches in `printing/print_pdf.py`.
+- A CSS gradient whose stops are `device-cmyk()` makes WeasyPrint fail the whole
+  PDF: drawn in CMYK as an SVG's are, or refused at the door.
+- WeasyPrint reads the default radius of an SVG radial gradient (`50%`) against
+  the diagonal of its box, not its side: a client's gradient is wider than in a
+  browser, to report upstream.
+- An SVG a template's stylesheet holds as a `data:` address is not read by the
+  door's check for RGB.
+- WeasyPrint's `--allowed-protocols` refuses every `data:` (it reads a
+  protocol up to `://`): to report upstream, then drop `printing/print_pdf.py`.
+- `figure` and `figcaption` styled in the report and letter templates.
+- The starters' PNG (the report's example, the booklet's) are small, and
+  warned of at each compose: larger invented ones.
+- Creep for a saddle-stitched booklet: pdfimpose (AGPL-3.0) to take in, or
+  written in md2pdf; its licence and how it computes creep to read first.
+- A photo cropped by `object-fit` is measured by its box, not by what it shows.
+- A 16-bit grey PNG prints black in a PDF for the screen (WeasyPrint reads no such
+  mode): converted as the printer's is, or refused.
+- `md2pdf --watch` for a printer watches `profiles/` too: a profile dropped
+  there makes the PDF again.
+- A screenshot of the `booklet` in the README.
+- `make same-text` in md2web too, as both are run the same way.
+- A refusal for a printer says no PDF was made, and that the one beside the
+  text, if any, is the one before.
+- The user's copies of the bundled templates never get a fix of them (an
+  upgrade never overwrites): say it, or offer the new version beside.
+- A character no font draws is told at each line it is on, not its first only.
+- `make pdf` reads the repository's templates, never the user's folder: a
+  client's template is tried with the `.deb` installed.
+- The client gets his templates through his own path, not this repository;
+  a template names its designer and how to reach him.
+
+## Out of scope for now
+
+- A text overflowing its block is not checked.
+
+## Already in place
+
+Strict typing, Biome, license headers checked by `make lint`; unit tests with
+coverage, input and output only; integration tests against the development
+server, reading the PDF each example gives as a person would; the Debian
+package built and tested on clean Debian and Ubuntu by the CI, and published
+as a release at each `v*` tag (a pre-release when its version has a dash); images and
+actions pinned; `make docker list` and `remove`. Nothing in a document
+comes from the engine. PDFs are printed by WeasyPrint, chosen over Paged.js
+in Chromium for what print asks natively (PDF/X with a CMYK output intent,
+`device-cmyk()`, bleed and crop marks, a PDF/UA veraPDF passes); the `.deb`
+carries it with a Python of its own, as Debian and Ubuntu package versions
+too old for PDF/X, and lets it fetch over HTTP and HTTPS only, and a
+`data:` picture a drawing carries inside itself (`printing/print_pdf.py`
+reads each address's scheme, which WeasyPrint's own option misreads). A
+PDF's profile follows where it goes: for the screen PDF/UA, accessible, which
+veraPDF validates in the integration tests; for a printer PDF/X-4; for an
+invoice, once there are any, PDF/A-3. A document without a title is refused,
+as PDF/UA needs one. A PDF for a printer is in its CMYK profile, with its
+bleed and, if asked, crop marks: the client writes the printer's
+requirements once in `printers/`, a `key: value` file or the `.joboptions` a
+printer sends; the profile is found in
+`profiles/` by its printing condition (`FOGRA39.icc`). Tampon carries only
+profiles free to redistribute, basICColor's under Zlib: no ECI or US profile
+was found free, so the client adds those, by dropping a file. The templates
+write their colours in CMYK. No free validator reads PDF/X, and Tampon writes
+no general one: it keeps its own perimeter, checking what comes in so what
+goes out stays within what it can check. Its PDF/X-4 is read by veraPDF in
+the integration tests, on the rules of the standard as the Library of
+Congress sums up ISO 15930
+(<https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml>):
+`test/pdfx/profile.xml`, a validation profile, for what veraPDF sees of the
+content (no colour outside the CMYK output intent, fonts embedded, no
+encryption or embedded file); `test/pdfx/policy.sch`, a policy, for the
+features it reports (the output intent's embedded profile, the trim box
+inside the bleed box, the trapping key, the XMP naming PDF/X-4 with its
+dates, title and ids). The thresholds a press adds (images' resolution,
+total ink, the thinnest line, the smallest text) are the Ghent Workgroup's,
+for members only: they come from the printer's file. At the door, before
+composing: a template's
+fonts (TrueType or OpenType, in its folder, a licence that lets a PDF embed
+them), every character of the text drawn by them (logged for the screen,
+refused for a printer), its colours in CMYK for a printer (an RGB one is the
+designer's error), a printer's profile a CMYK output one; read by Tampon
+itself, from the OpenType and ICC specifications, with no dependency.
+
+The text a client pastes is read by md2web's reader, which Tampon holds as a
+git subtree (`reader/`, brought by `make subtree pull`, never edited here):
+CommonMark through markdown-it, with tables, footnotes and superscripts, each
+borrowed from an existing flavour and turned on in one place. Beyond the base
+of `md.md`, a heading of level 4 to 6, a table, a note and a superscript are
+taken only if a selector of the template's stylesheets names `h4`…`h6`,
+`table`, `.footnote`, `sup`, and refused at their line otherwise, so the CSS is
+the declaration. HTML is refused,
+with no exception and one message, and so is a `:::` block or an image's
+`{…}` the template does not declare. Every refusal of a text is told at
+once, one per line, naming its line, in the order of the text, in Tampon's words (a template, a
+document) and in the system's language (`messages/`, English and French); the
+interface shows them as it shows any error and the answer carries them as
+data. A footnote is the whole text's, written at the end or anywhere, a
+`:::` block between it and its call; it is set at the foot of its page,
+numbered across pages, in a PDF that stays accessible. The examples give the same pages as before the
+change. `docs/reader.md` is how Tampon reads a text.
+
+A text is a file: `md2pdf memo.md` writes `memo.pdf` beside it, with no
+Tampon running, and tells its refusals as sentences in the system's language
+or, with `--json`, as md2web's lines of data. `md2pdf --watch` is the
+preview, for the client and the designer alike: the PDF made again at each
+save of the text, its images or its template, in a PDF reader that reloads it,
+a refusal told over the PDF before it. A PDF for a printer is made from a file
+too, `md2pdf --printer <name>`, the printer read as `POST /compose` reads it
+and watched with the rest. A photo printed under 150 dpi (a printer's file or
+`.joboptions` gives its own) is told at its line, measured at the size the
+layout gives it: a warning for the screen, a refusal for a printer. A photo for a
+printer is in its CMYK profile: each PNG or JPEG of the text is converted as
+WeasyPrint reads it (its own profile, else sRGB; relative colorimetric with
+black point compensation), its pixels and transparency kept, the client's
+file never touched, a PDF for the screen keeping its RGB, and an image already
+in CMYK left alone. WeasyPrint embeds CMYK only as a JPEG with no
+transparency, so `printing/print_pdf.py` patches its raster image: a PNG stays
+lossless, a JPEG stays a high-quality JPEG, an alpha becomes a soft mask.
+WeasyPrint is pinned and the integration tests fail if an update breaks the
+patch. A drawing (SVG) is printed in the printer's colours too: each colour
+WeasyPrint reads in it is the printer's CMYK, a grey going to black ink alone,
+a gradient in CMYK is drawn (WeasyPrint drops it) and a picture a drawing
+holds inside itself is converted as a photo is; a drawing of the template
+written in RGB is refused at the door, as its CSS is. Its header names the
+template and gives every key the template declares, any other refused with the
+list of those it takes. A template is a folder, whole, shared by copying it:
+its CSS, its fonts, a `brick.json` declaring its keys with md2web's types
+(`text`, `date`, read by `reader/`), a starter `.md` a test reads against it;
+each key reaches the page as a `running-<key>` the template places. Images are
+files of the text's folder or below it, checked by their extension and their
+first bytes against one table of formats (SVG, PNG, JPEG), and served to
+WeasyPrint alone, so HTTP stays its only way in. `templates/README.md` is how a
+template is made; `docs/user.md` and `docs/designer.md` are the client's and
+the designer's guides, each step with what happens behind it.
+
+A booklet is a `.md` with no HTML: a `:::` box holds Markdown (paragraphs,
+headings, lists, tables, figures, notes, the text's own notes among them),
+read by md2web's `reader/`, and a template declares its boxes in its
+`bricks/`, one of them maybe a contents, which the engine follows with the
+text's headings, linked, the template numbering their pages. An image with a
+caption is a figure, its caption shown. The `booklet` template is an example
+of one, its text and images invented: a cover, a contents, notes, light and
+dark pages (a dark page is black inside its grid only, its margins paper; a
+box may have its drawings inverted, as CSS's `filter: invert(1)
+hue-rotate(180deg)` would draw them, which WeasyPrint does not), sheets, a
+form. A client's own templates live with the client, in the user's templates
+folder, never in this repository: Sans Titre's development memo (DEV1) is
+made from nothing but a `.md` and Sans Titre's `livret`, installed there, in
+one `md2pdf` command. The memo and the livret are the client's and not to be
+shared: they never enter this repository, and are tried by hand. `make same-text` says
+whether two texts hold the same words, markup aside, for a text rewritten in
+another syntax.

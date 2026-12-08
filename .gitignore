@@ -1,0 +1,11 @@
+output/
+node_modules/
+bun.lockb
+dist/
+
+# What `make pdf` writes beside a text of the repository
+examples/**/*.pdf
+templates/**/*.pdf
+
+# Local agent configuration
+.claude/

@@ -1,0 +1,33 @@
+{
+  "words": {
+    "this_theme": "ce thème",
+    "this_site": "ce site",
+    "this_page": "cette page"
+  },
+  "file-line": "{{file}}, ligne {{line}}",
+  "frontmatter-not-closed": "{{file}} : l'en-tête s'ouvre par une ligne « --- » et ne se ferme jamais ; ajoutez une ligne « --- » après son dernier champ.",
+  "unknown-field": "{{file}} : la ligne d'en-tête « {{line}} » n'est pas un champ de {{this_page}} ; une ligne est un champ, deux-points, sa valeur : title: Lignes de nuit. Champs possibles : {{known}}.",
+  "field-twice": "{{file}} : le champ « {{field}} » est écrit deux fois dans l'en-tête ; gardez-en seulement un.",
+  "field-empty": "{{file}} : le champ « {{field}} » est vide ; remplissez-le ou supprimez la ligne.",
+  "year-format": "{{file}} : l'année « {{value}} » ne s'écrit ni 2026 ni 2026-01 (l'année, puis le mois).",
+  "image-two-layouts": "{{file}} : {{{first}}} et {{{second}}} sont deux mises en page pour une seule image ; gardez-en une.",
+  "image-modifier": "{{file}} : l'option {{{modifier}}} de l'image n'existe pas dans {{this_theme}}. Existants : {{known}}.",
+  "fence-modifier": "{{file}} : l'option {{{modifier}}} n'existe pas pour ce bloc dans {{this_theme}}. Existants : {{known}}.",
+  "image-in-text": "{{file}} : l'image {{image}} doit être seule sur sa ligne.",
+  "images-together": "{{file}} : {{count}} images se suivent sans ligne vide ; séparez-les par une ligne vide, ou mettez-les dans un groupe « ::: … ».",
+  "html-in-text": "{{file}} : « {{html}} » est du HTML ; un texte s'écrit seulement en Markdown. Pour écrire le signe <, mettez \\ devant : \\<.",
+  "table-in-text": "{{file}} : « {{table}} » ouvre un tableau ; {{this_site}} n'accepte pas les tableaux. Écrivez ce qu'il montre en phrases ou en liste.",
+  "footnote-in-text": "{{file}} : « {{note}} » est une note de bas de page ; {{this_site}} n'accepte pas les notes de bas de page. Écrivez ce qu'elle dit dans le texte même, ou, pour écrire les signes [^ eux-mêmes, mettez \\ devant : \\[^.",
+  "superscript-in-text": "{{file}} : « {{superscript}} » est un exposant ; {{this_site}} n'accepte pas les exposants. Écrivez-le dans le texte tel qu'il se lit, ou, pour écrire le signe ^ lui-même, mettez \\ devant : \\^.",
+  "heading-level": "{{file}} : un titre de niveau {{level}} ({{marks}}) n'existe pas dans {{this_theme}} ; ses titres vont jusqu'au niveau {{deepest}} ({{deepestMarks}}). Écrivez celui-ci au niveau {{deepest}} au plus, ou en simple paragraphe.",
+  "footnote-no-note": "{{file}} : « {{call}} » appelle une note qui n'existe nulle part ; ajoutez une ligne « {{call}}: … » avec son texte, ou, pour écrire les signes [^ eux-mêmes, mettez \\ devant : \\[^.",
+  "footnote-no-call": "{{file}} : la note « {{call}}: … » n'est appelée nulle part ; écrivez « {{call}} » dans le texte à sa place, ou supprimez la note.",
+  "footnote-twice": "{{file}} : la note « {{call}}: … » est écrite deux fois ; gardez-en une, ou donnez à l'autre son propre nom.",
+  "footnote-too-long": "{{file}} : la note « {{call}} » contient plus d'un paragraphe de texte ; une note se place à son appel en un seul paragraphe, sans liste, citation, code ni autre note. Raccourcissez-la.",
+  "group-unknown": "{{file}} : « ::: {{name}} » n'existe pas. Existants : {{known}}.",
+  "group-none": "{{file}} : « ::: {{name}} » n'existe pas ; {{this_site}} n'a aucun bloc « ::: … ».",
+  "group-not-image": "{{file}} : dans « ::: {{name}} », « {{line}} » n'est pas une image ; ce groupe ne contient que des images, une par ligne.",
+  "pair-no-colon": "{{file}} : dans « ::: {{name}} », « {{line}} » n'est pas une paire ; ce bloc contient une paire « libellé : valeur » par ligne.",
+  "group-not-closed": "{{file}} : « ::: {{name}} » n'est jamais fermé ; ajoutez une ligne « ::: » à sa fin.",
+  "box-in-box": "{{file}} : « {{inner}} » ouvre un bloc dans « ::: {{name}} » ; un encadré n'en contient pas d'autre. Fermez le premier par une ligne « ::: » avant d'ouvrir le suivant."
+}

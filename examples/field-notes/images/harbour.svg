@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150" viewBox="0 0 240 150">
+  <title>A small boat at anchor</title>
+  <rect width="240" height="150" fill="#ecf0f4"/>
+  <rect y="90" width="240" height="60" fill="#2e5e8c"/>
+  <path d="M60 86 H180 L160 108 H80 Z" fill="#8c5a2e"/>
+  <rect x="118" y="36" width="4" height="50" fill="#3c3c3c"/>
+  <path d="M122 40 L162 80 H122 Z" fill="#ffffff" stroke="#3c3c3c" stroke-width="2"/>
+  <circle cx="200" cy="30" r="14" fill="#f2c14e"/>
+</svg>

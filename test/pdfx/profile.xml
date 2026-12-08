@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The PDF/X-4 rules (ISO 15930-7) a PDF of Tampon's could break, that a
+     veraPDF validation profile can see: colours, fonts, the output profile,
+     encryption, embedded files. The page boxes, the trapping key and the XMP
+     are in policy.sch, read from veraPDF's report of the file's features. The
+     expressions are those of veraPDF's own PDF/A profiles for the same rules. -->
+<profile xmlns="http://www.verapdf.org/ValidationProfile" flavour="NO_FLAVOUR">
+    <details creator="Tampon">
+        <name>PDF/X-4, as Tampon checks it</name>
+        <description>The rules of ISO 15930-7 a Tampon PDF could break</description>
+    </details>
+    <hash></hash>
+    <rules>
+        <rule object="PDDeviceRGB">
+            <id specification="ISO_19005_2" clause="X4-colour" testNumber="1"/>
+            <description>A colour is in RGB, outside the printer's CMYK output intent</description>
+            <test>gOutputCS != null &amp;&amp; gOutputCS == "RGB "</test>
+            <error><message>DeviceRGB is used under a CMYK output intent</message><arguments/></error>
+            <references/>
+        </rule>
+        <rule object="PDDeviceCMYK">
+            <id specification="ISO_19005_2" clause="X4-colour" testNumber="2"/>
+            <description>A CMYK colour is printed in the output intent's profile</description>
+            <test>gOutputCS != null &amp;&amp; gOutputCS == "CMYK"</test>
+            <error><message>DeviceCMYK is used without a CMYK output intent</message><arguments/></error>
+            <references/>
+        </rule>
+        <rule object="ICCOutputProfile">
+            <id specification="ISO_19005_2" clause="X4-intent" testNumber="1"/>
+            <description>The output intent's profile is a printer's CMYK one</description>
+            <test>deviceClass == "prtr" &amp;&amp; colorSpace == "CMYK"</test>
+            <error><message>The output profile is %1 %2, not a printer's CMYK one</message><arguments><argument>deviceClass</argument><argument>colorSpace</argument></arguments></error>
+            <references/>
+        </rule>
+        <rule object="PDFont">
+            <id specification="ISO_19005_2" clause="X4-fonts" testNumber="1"/>
+            <description>Every font is embedded</description>
+            <test>Subtype == "Type3" || Subtype == "Type0" || renderingMode == 3 || containsFontFile == true</test>
+            <error><message>The font %1 is not embedded</message><arguments><argument>fontName</argument></arguments></error>
+            <references/>
+        </rule>
+        <rule object="CosTrailer">
+            <id specification="ISO_19005_2" clause="X4-encryption" testNumber="1"/>
+            <description>The file is not encrypted</description>
+            <test>isEncrypted != true</test>
+            <error><message>The file is encrypted</message><arguments/></error>
+            <references/>
+        </rule>
+        <rule object="CosDocument">
+            <id specification="ISO_19005_2" clause="X4-files" testNumber="1"/>
+            <description>No file is embedded</description>
+            <test>containsEmbeddedFiles == false</test>
+            <error><message>The file embeds other files</message><arguments/></error>
+            <references/>
+        </rule>
+    </rules>
+    <variables>
+        <!-- The colour space of the PDF/X output intent's profile. -->
+        <variable name="gOutputCS" object="ICCOutputProfile">
+            <defaultValue>null</defaultValue>
+            <value>S == "GTS_PDFX" ? colorSpace : gOutputCS</value>
+        </variable>
+    </variables>
+</profile>
