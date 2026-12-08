@@ -1,0 +1,33 @@
+{
+  "words": {
+    "this_theme": "this theme",
+    "this_site": "this site",
+    "this_page": "this page"
+  },
+  "file-line": "{{file}}, line {{line}}",
+  "frontmatter-not-closed": "{{file}}: the header opens with a \"---\" line and never closes; add a \"---\" line after its last field.",
+  "unknown-field": "{{file}}: the header line \"{{line}}\" is not a field of {{this_page}}; a line is a field, a colon, its value: title: Night Lines. Fields it can have: {{known}}.",
+  "field-twice": "{{file}}: the field \"{{field}}\" is written twice in the header; keep one.",
+  "field-empty": "{{file}}: the field \"{{field}}\" is empty; fill it in or remove the line.",
+  "year-format": "{{file}}: the year \"{{value}}\" is written neither 2026 nor 2026-01 (the year, then the month).",
+  "image-two-layouts": "{{file}}: {{{first}}} and {{{second}}} are two layouts for one image; keep one.",
+  "image-modifier": "{{file}}: the image option {{{modifier}}} does not exist in {{this_theme}}. Possible: {{known}}.",
+  "fence-modifier": "{{file}}: the option {{{modifier}}} does not exist for this block in {{this_theme}}. Possible: {{known}}.",
+  "image-in-text": "{{file}}: the image {{image}} must be alone on its line.",
+  "images-together": "{{file}}: {{count}} images follow each other with no blank line; separate them with a blank line, or put them in a \"::: …\" group.",
+  "html-in-text": "{{file}}: \"{{html}}\" is HTML; a text is written in Markdown only. To write the sign <, put \\ before it: \\<.",
+  "table-in-text": "{{file}}: \"{{table}}\" opens a table; {{this_site}} does not take tables. Write what it shows as sentences or as a list.",
+  "footnote-in-text": "{{file}}: \"{{note}}\" is a footnote; {{this_site}} does not take footnotes. Write what it says in the text itself, or, to write the signs [^ themselves, put \\ before them: \\[^.",
+  "superscript-in-text": "{{file}}: \"{{superscript}}\" is a superscript; {{this_site}} does not take superscripts. Write it in the text as it reads, or, to write the sign ^ itself, put \\ before it: \\^.",
+  "heading-level": "{{file}}: a heading of level {{level}} ({{marks}}) is not in {{this_theme}}; its headings go down to level {{deepest}} ({{deepestMarks}}). Write this one at level {{deepest}} at most, or as a plain paragraph.",
+  "footnote-no-note": "{{file}}: \"{{call}}\" calls a note that is nowhere; add a line \"{{call}}: …\" with its text, or, to write the signs [^ themselves, put \\ before them: \\[^.",
+  "footnote-no-call": "{{file}}: the note \"{{call}}: …\" is called nowhere; write \"{{call}}\" in the text where it belongs, or remove the note.",
+  "footnote-twice": "{{file}}: the note \"{{call}}: …\" is written twice; keep one, or give the other its own name.",
+  "footnote-too-long": "{{file}}: the note \"{{call}}\" holds more than a paragraph of text; a note stands at its call as one paragraph, with no list, quote, code or other note in it. Shorten it.",
+  "group-unknown": "{{file}}: \"::: {{name}}\" does not exist. Possible: {{known}}.",
+  "group-none": "{{file}}: \"::: {{name}}\" does not exist; {{this_site}} has no \"::: …\" block.",
+  "group-not-image": "{{file}}: in \"::: {{name}}\", \"{{line}}\" is not an image; this group holds images only, one per line.",
+  "pair-no-colon": "{{file}}: in \"::: {{name}}\", \"{{line}}\" is not a pair; this block holds one \"label: value\" per line.",
+  "group-not-closed": "{{file}}: \"::: {{name}}\" is never closed; add a \":::\" line at its end.",
+  "box-in-box": "{{file}}: \"{{inner}}\" opens a block inside \"::: {{name}}\"; a box holds no other. Close the first with a \":::\" line before opening the next."
+}
