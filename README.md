@@ -8,9 +8,9 @@ document; md2pdf makes a PDF for the screen or the printer, and refuses in
 plain words whatever the template does not allow.
 
 Today md2pdf is a command, typed in a terminal. The goal is an application
-for the client: one interface over md2pdf and md2web alike, plugged on these
-commands, so the client never types them. What comes next is in the
-[roadmap](ROADMAP.md).
+for the client and the designer: one interface over md2pdf and md2web alike,
+plugged on these commands, so neither has to type one. What comes next is in
+the [roadmap](ROADMAP.md).
 
 ## Three roles
 
