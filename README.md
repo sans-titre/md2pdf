@@ -3,8 +3,9 @@
 [![CI](https://github.com/sans-titre/md2pdf/actions/workflows/ci.yml/badge.svg)](https://github.com/sans-titre/md2pdf/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
-**The designer sets what a document allows. The client writes plain text,
-and cannot break it.** A PDF ready to read or to print comes out.
+**Unbreakable page layout.** A client writes plain text, a designer shapes the
+document; md2pdf makes a PDF for the screen or the printer, and refuses in
+plain words whatever the template does not allow.
 
 ## Three roles
 
@@ -38,11 +39,17 @@ prices.md, line 13: a heading of level 5 (#####) is not in this template; its he
 
 ![A page composed with the report template](docs/screenshots/report.png)
 
-## One text, print and the web
+## One Markdown, shared with md2web
 
-The same text makes a PDF with md2pdf and a page with
-[md2web](https://github.com/sans-titre/md2web): both read it with the same
-code, the same rules, the same refusals ([the reader](docs/reader.md)).
+md2pdf and [md2web](https://github.com/sans-titre/md2web), its twin for
+light websites, read a text with the same brick, the reader: plain Markdown
+(CommonMark), with a small layer on top for what a designer declares
+(`::: note` boxes, `{…}` modifiers). The same rules, the same refusals in the
+same words, the same typography, down to French's non-breaking spaces. A
+client learns one way of writing, for their documents and for their site.
+Each tool says what it takes, a template its deepest heading, a theme its
+blocks; the reader refuses the rest. It is written in md2web and held here as
+a git subtree: [the reader](docs/reader.md).
 
 ## A PDF checked before it leaves
 
