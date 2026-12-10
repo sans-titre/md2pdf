@@ -198,6 +198,10 @@ Shared out: the main agent alone, a small jump in both repositories.
 
 ## Later
 
+- **Completion in the shell**: the package installs `_md2pdf` in
+  `/usr/share/zsh/vendor-completions/` and its bash counterpart in
+  `/usr/share/bash-completion/completions/` (the options, the templates, `font
+  add`), with md2web's (its ROADMAP, "Features"), in a minor release of each.
 - An image that is a symbolic link in the text's folder is followed, even
   out of it: a shared folder of images, kept, or a door to close.
 - An image's `{wide}` is told at the first line holding that text, a fence's
