@@ -205,7 +205,9 @@ Shared out: the main agent alone, a small jump in both repositories.
 - **A photo's weight on the screen**: a PDF for the screen (PDF/UA) is read on
   a display, so a photo goes in at 150 dpi at most of the size the layout
   gives it, resampled when printing, the client's file untouched; whoever
-  needs more needs another file than a PDF. For a printer, still open.
+  needs more needs another file than a PDF. For a printer, 300 dpi at most,
+  or the printer's own (`/ColorImageResolution` in a `.joboptions`, a line in
+  its file), resampled only above 1.5 times that, as Acrobat's presets do.
 - An image that is a symbolic link in the text's folder is followed, even
   out of it: a shared folder of images, kept, or a door to close.
 - An image's `{wide}` is told at the first line holding that text, a fence's
