@@ -10,7 +10,7 @@ import { printToPdf } from "./printer";
 import { type Printer, profileRoute } from "./printers";
 import { type Told, together } from "./refusals";
 import { renderFile } from "./renderer";
-import { DEFAULT_MIN_RESOLUTION, type Measured, tooCoarse } from "./resolution";
+import { DEFAULT_MIN_RESOLUTION, finestFor, type Measured, tooCoarse } from "./resolution";
 import { type Composition, hold, imagesRoute, release } from "./routes";
 
 // Where a PDF goes, as every Unix tool spells it: a path, or "-", the
@@ -75,13 +75,12 @@ async function printPage(
   try {
     const origin = `http://127.0.0.1:${port}`;
     const variant = printer ? "pdf/x-4" : "pdf/ua-1";
-    const cmyk = printer
-      ? {
-          profile: `${origin}${profileRoute(printer.profile)}`,
-          images: `${origin}${imagesRoute(token)}`,
-        }
-      : undefined;
-    await printToPdf(`${origin}${BASE}/print/${token}`, path, variant, measuresPath, cmyk);
+    await printToPdf(`${origin}${BASE}/print/${token}`, path, variant, {
+      address: `${origin}${imagesRoute(token)}`,
+      finest: finestFor(printer),
+      measures: measuresPath,
+      ...(printer && { profile: `${origin}${profileRoute(printer.profile)}` }),
+    });
   } finally {
     release(token);
   }

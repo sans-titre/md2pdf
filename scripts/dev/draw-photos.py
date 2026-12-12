@@ -27,6 +27,17 @@ def striped(size):
 # Pixels enough for 150 dpi on a column of the report's width.
 striped((1600, 1000)).save(f"{folder}/photo.png")
 
+# A phone's photo, far finer than its column needs, its grain what a JPEG weighs.
+grain = Image.effect_noise((4000, 2500), 12).convert("RGB")
+Image.blend(striped((4000, 2500)), grain, 0.1).save(f"{folder}/phone.jpg", quality=92)
+
+# A screenshot: flat colours and thin lines, which blended edges make heavier.
+screenshot = Image.new("RGB", (1600, 1000), "white")
+for y in range(10, 1000, 7):
+    for x in range(10, 1600, 11):
+        ImageDraw.Draw(screenshot).line((x, y, x + 5, y + 4), fill=(20, 20, 40))
+screenshot.save(f"{folder}/screenshot.png")
+
 # A magenta frame round a clear middle (black, with no alpha), and a half-clear
 # red inside it, left of the middle.
 logo = Image.new("RGBA", (1600, 1000), (0, 0, 0, 0))

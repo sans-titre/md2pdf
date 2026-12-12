@@ -277,7 +277,9 @@ own size prints it at 96, however many pixels it has, so size it to its
 column (`img { max-width: 100%; height: auto; }`, as `report`, `letter` and
 `booklet` do), and a larger file prints sharper: the `booklet` starter's PNG has
 pixels enough to stay sharp across its column, for the screen and for a
-printer.
+printer. One finer than 150 dpi on the screen, or 300 for a printer, is
+lightened as the PDF is made; an image of your stylesheet goes in as you made
+it, so size it yourself.
 
 For a printer, a PNG or a JPEG of the text is converted to the printer's CMYK
 as the PDF is made, and so are the colours of an SVG (its fills, strokes and

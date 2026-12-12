@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A printer's file takes `max-resolution`, the resolution a finer photo is
+  brought down to; `/ColorImageResolution` is read in a `.joboptions`.
+
+### Changed
+
+- A PDF with photos is light enough to send: a photo finer than the size it is
+  printed at asks goes in at 150 dpi for the screen, at 300 for a printer (or
+  the printer's own), the client's file untouched.
+
 ## [0.5.0] - 2026-12-08
 
 md2pdf turns a plain text into a PDF ready to read or to print. The designer

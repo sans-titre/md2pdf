@@ -769,7 +769,7 @@ images=$(images_of photo)
 check_printer_pdf "${md2pdf_dir#output/}/photo.pdf"
 close_to_original photo "$bands_samples"
 space_md2pdf "$md2pdf_dir/photo.md" > /dev/null || fail "md2pdf does not compose a photo for the screen"
-awk '$3 == "image" && $4 == 1600 && $6 == "rgb" { found = 1 } END { exit !found }' <<< "$(images_of photo)" \
+awk '$3 == "image" && $6 == "rgb" { found = 1 } END { exit !found }' <<< "$(images_of photo)" \
   || fail "the photo of a PDF for the screen is not left in RGB"
 passed "A photo for a printer has no RGB left, its pixels, its colours close to the original, veraPDF's PDF/X-4 passing; the screen's stays RGB"
 
@@ -779,6 +779,53 @@ photos_text jpeg photo.jpg
 space_md2pdf --printer lenient "$md2pdf_dir/jpeg.md" > /dev/null || fail "md2pdf does not compose a JPEG photo for a printer"
 close_to_original jpeg "$bands_samples"
 passed "A JPEG photo for a printer keeps its colours"
+
+# A phone's photo is finer than its size asks: it goes in at 150 dpi for the
+# screen, at 300 for a printer, or at the printer's own, its colours kept and the
+# client's file untouched. One and a half times finer than a printer asks, it is
+# left its pixels; so is a screenshot, which would weigh more.
+dpi_of() { images_of "$1" | awk '$3 == "image" { print $13; exit }'; }
+photos_text phone phone.jpg
+before=$(sha256sum "$md2pdf_dir/phone.jpg")
+space_md2pdf "$md2pdf_dir/phone.md" > /dev/null || fail "md2pdf does not compose a phone's photo for the screen"
+[ "$(dpi_of phone)" = 150 ] || fail "a phone's photo is at $(dpi_of phone) dpi on the screen, not 150"
+[ "$(stat -c %s "$md2pdf_dir/phone.pdf")" -lt "$(($(stat -c %s "$md2pdf_dir/phone.jpg") / 2))" ] \
+  || fail "a PDF for the screen weighs as much as the phone's photo it holds"
+queue_pdf ua1 "${md2pdf_dir#output/}/phone.pdf"
+close_to_original phone "$bands_samples"
+printf 'profile: FOGRA39\nbleed: 3mm\nmarks: none\nmax-resolution: 200\n' > "$space/printers/coarser.txt"
+printf 'profile: FOGRA39\nbleed: 3mm\nmarks: none\nmax-resolution: 600\n' > "$space/printers/finer.txt"
+for asked in "coarser 200" "finer 78[0-9]" "sample 300"; do
+  space_md2pdf --printer "${asked% *}" "$md2pdf_dir/phone.md" > /dev/null || fail "md2pdf does not compose a phone's photo for the printer ${asked% *}"
+  grep -qx "${asked#* }" <<< "$(dpi_of phone)" || fail "a phone's photo is at $(dpi_of phone) dpi for the printer ${asked% *}, not ${asked#* }"
+done
+check_printer_pdf "${md2pdf_dir#output/}/phone.pdf"
+close_to_original phone "$bands_samples"
+[ "$(sha256sum "$md2pdf_dir/phone.jpg")" = "$before" ] || fail "md2pdf changed the client's photo"
+photos_text screenshot screenshot.png
+space_md2pdf "$md2pdf_dir/screenshot.md" > /dev/null || fail "md2pdf does not compose a screenshot"
+[ "$(images_of screenshot | awk '{ print $4; exit }')" = 1600 ] || fail "a screenshot is resampled, which makes it heavier"
+passed "A photo finer than its size asks goes in at 150 dpi for the screen, at 300 or the printer's own for a printer; a screenshot is left as it is"
+
+# A photo drawn at two sizes keeps the pixels its largest needs, and a picture in
+# a half-clear group of a drawing those of the size it is seen at.
+printf '\nimg[alt="Small"] { width: 2cm; }\n' >> "$space/templates/wide/wide.css"
+photos_text twice phone.jpg
+sed -i 's/^!\[A picture\](phone.jpg)$/![Small](phone.jpg)\n\n&/' "$md2pdf_dir/twice.md"
+space_md2pdf "$md2pdf_dir/twice.md" > /dev/null || fail "md2pdf does not compose a photo drawn at two sizes"
+images_of twice | awk '$3 == "image" && $13 == 150 { found = 1 } $3 == "image" && $13 < 150 { bad = 1 } END { exit !found || bad }' \
+  || fail "a photo drawn at two sizes is coarse at its largest: $(images_of twice)"
+{
+  printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 25" width="640" height="400"><g opacity="0.5"><image width="40" height="25" href="data:image/jpeg;base64,'
+  base64 -w 0 "$md2pdf_dir/phone.jpg"
+  printf '"/></g></svg>'
+} > "$md2pdf_dir/group.svg"
+photos_text group group.svg
+space_md2pdf "$md2pdf_dir/group.md" > /dev/null || fail "md2pdf does not compose a drawing that holds a photo"
+# The drawing fills its column, 5.1 inches wide.
+width=$(images_of group | awk '$3 == "image" { print $4; exit }')
+{ [ "$width" -ge 740 ] && [ "$width" -le 800 ]; } || fail "a photo in a half-clear group of a drawing is $width pixels wide, not what 150 dpi asks"
+passed "A photo drawn at two sizes keeps what its largest needs, and one in a drawing what the size it is seen at needs"
 
 # A transparency is kept: the clear middle of a logo, black underneath, is the
 # page's white and not black; the half-clear red is the red mixed with white.
@@ -1013,12 +1060,12 @@ while IFS= read -r chapter; do
   [ $(($(heading_page "$chapter") % 2)) = 1 ] || fail "booklet: the chapter \"$chapter\" does not open a right page"
 done <<< "$chapters"
 
-# A figure's caption is shown, and the PNG is in the PDF, at 300 dpi or more at
-# the size it is printed.
+# A figure's caption is shown, and the PNG is in the PDF, at the 150 dpi a screen
+# needs at the size it is shown.
 [ -n "$(page_with "Figure 1: A seed tray on a windowsill")" ] || fail "booklet: a figure's caption is missing"
 [ -n "$(page_with "Figure 3: Six stages of a seedling")" ] || fail "booklet: the caption of the PNG figure is missing"
-in_app pdfimages -list "/app/output/$file" | awk 'NR > 2 { n++; if ($3 != "image" || $13 < 300 || $14 < 300) bad = 1 } END { exit bad || n != 1 }' \
-  || fail "booklet: the PNG of the starter is not in its PDF, or not at 300 dpi"
+in_app pdfimages -list "/app/output/$file" | awk 'NR > 2 { n++; if ($3 != "image" || $13 != 150 || $14 != 150) bad = 1 } END { exit bad || n != 1 }' \
+  || fail "booklet: the PNG of the starter is not in its PDF, or not at 150 dpi"
 
 # A note called in a box sits at the foot of its page, under the body, and is
 # numbered after the one called in the text.
@@ -1068,7 +1115,7 @@ drawn=$(light_above "$dark" "Figure")
 in_app pdffonts "/app/output/$file" | tail -n +3 | awk '$(NF-4) != "yes" || $1 !~ /'"$BOOKLET_FONTS"'/ { bad = 1 } END { exit bad }' \
   || fail "booklet: a font is not the template's, or not embedded"
 queue_pdf ua1 "$file"
-passed "Composes the booklet starter in A5 facing pages: folios and running heads outside, chapters on right pages, the blank page bare, a cover with no running head, a contents with each heading's page, a note in a box, a dark page with its drawing light, its PNG at 300 dpi, accessible (PDF/UA), and no word from md2pdf"
+passed "Composes the booklet starter in A5 facing pages: folios and running heads outside, chapters on right pages, the blank page bare, a cover with no running head, a contents with each heading's page, a note in a box, a dark page with its drawing light, its PNG at 150 dpi, accessible (PDF/UA), and no word from md2pdf"
 rm -rf "$md2pdf_dir"
 
 # The booklet's code is in the bundled monospace font, with no system font

@@ -11,13 +11,14 @@ the file's name without its extension.
 
 ## A printer file
 
-`<name>.txt`, one `key: value` per line, every key required but the last:
+`<name>.txt`, one `key: value` per line, every key required but the last two:
 
 ```
 profile: FOGRA39
 bleed: 3mm
 marks: none
 min-resolution: 200
+max-resolution: 300
 ```
 
 - `profile`: the printing condition the printer gives, which names its colour
@@ -30,14 +31,18 @@ min-resolution: 200
   whole number. A photo under it is refused, at its line, before a blurred page
   comes out. Left out, it is 150, which md2pdf also warns of in a PDF for the
   screen.
+- `max-resolution`: the resolution a finer photo is brought down to, a whole
+  number, so a PDF does not weigh for nothing. A photo is left as it is up to
+  one and a half times that. Left out, it is 300.
 
 `sample.txt` is one to copy.
 
 ## A printer's own file
 
 A printer may send a `.joboptions` file, made for Adobe InDesign. Put it here
-as it is: md2pdf reads the printing condition, the bleed, the crop marks and the
-least resolution of colour images (`/ColorImageMinResolution`) from it. What the
+as it is: md2pdf reads the printing condition, the bleed, the crop marks, the
+least resolution of colour images (`/ColorImageMinResolution`) and the one they
+are brought down to (`/ColorImageResolution`) from it. What the
 printer wants done with an image under it (`/ColorImageMinResolutionPolicy`) is
 not read: md2pdf refuses it.
 
@@ -60,8 +65,8 @@ A photo of the text (PNG, JPEG) is converted to the printer's profile as the
 PDF is made, so no RGB image reaches a printer. Its colours are read from the
 profile it carries, else as sRGB, as a browser reads an untagged image, and
 turned to the printer's by relative colorimetric intent with black point
-compensation, the default of Adobe's prepress colour settings. Its pixels are
-as many, so its resolution is the one told. A PNG's transparency is kept. Your
+compensation, the default of Adobe's prepress colour settings. A photo
+finer than `max-resolution` asks is brought down to it. A PNG's transparency is kept. Your
 file is never touched. An image already in CMYK is left as it is: its colours
 are its designer's. Printing the colours of a screen in ink loses some of the
 most saturated ones, a vivid blue most of all: that is the profile's gamut, not

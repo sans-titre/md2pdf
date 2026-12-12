@@ -182,6 +182,8 @@ Correct the line and run it again. What you may be told:
   name says.
 - **A photo too coarse** for the size it is printed at (under 150 dpi): a
   warning for the screen, the PDF is made; give a file with more pixels.
+  One too fine is never told: md2pdf lightens it in the PDF, to 150 dpi for
+  the screen and 300 for a printer, and leaves your file as it is.
 - **The template has a fault**: the sentence is for its designer; send it on.
 
 `md2pdf` exits 0 when the PDF is made, its path on stdout; 1 when it is not,
@@ -209,7 +211,7 @@ read it). The PDF for a printer is PDF/X-4: its colours, photos and drawings
 converted to the printer's CMYK, its bleed and marks as asked. md2pdf is
 stricter for a printer: a coarse photo, a character none of the template's
 fonts draw, a colour of the template in RGB are refused, not warned of. A
-printer may ask more or less than 150 dpi in its file, and its word wins
+printer may ask for other resolutions in its file, and its word wins
 ([how a photo is measured](image-resolution.md)).
 
 ## 8. Something went wrong

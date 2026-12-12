@@ -3,12 +3,35 @@
 // The resolution an image is printed at: its pixels over the size of its box
 // on the page, which only the layout knows (docs/image-resolution.md).
 // printing/print_pdf.py measures each image once the pages are laid out; this
-// tells which of them are too coarse, each at its own line of the text.
+// tells which of them are too coarse, each at its own line of the text, and how
+// fine one may go into the PDF.
 
+import type { Printer } from "./printers";
 import { noting, type Refusal, refuse } from "./refusals";
 
 // What a print needs to stay sharp when a printer says nothing.
 export const DEFAULT_MIN_RESOLUTION = 150;
+
+// What a screen shows and what a press prints: past it, a photo only weighs.
+const SCREEN_MAX_RESOLUTION = 150;
+const PRINTER_MAX_RESOLUTION = 300;
+
+// For a printer, a photo little finer than it needs is left as it is, rather
+// than encoded again for little: the threshold of Acrobat's presets.
+const PRINTER_TOLERANCE = 1.5;
+
+// An image above `above` dpi goes into the PDF at `dpi`.
+export type Finest = { dpi: number; above: number };
+
+// Never under what the printer asks at least: a photo it takes stays one it takes.
+export function finestFor(printer: Printer | null): Finest {
+  if (!printer) return { dpi: SCREEN_MAX_RESOLUTION, above: SCREEN_MAX_RESOLUTION };
+  const dpi = Math.max(
+    printer.maxResolution ?? PRINTER_MAX_RESOLUTION,
+    printer.minResolution ?? DEFAULT_MIN_RESOLUTION,
+  );
+  return { dpi, above: dpi * PRINTER_TOLERANCE };
+}
 
 const CSS_PIXELS_PER_INCH = 96;
 

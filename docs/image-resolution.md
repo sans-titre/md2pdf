@@ -3,7 +3,8 @@ Draft
 # Images on paper: their resolution and their colours
 
 How md2pdf tells a client that a photo is too coarse for the size it is
-printed at, and how a photo and a drawing reach a printer's PDF in its CMYK.
+printed at, how it lightens one finer than that size asks, and how a photo and a
+drawing reach a printer's PDF in its CMYK.
 The jump is in `ROADMAP.md` ("Now"); this says how.
 
 ## The size an image is printed at
@@ -59,14 +60,39 @@ The check comes after the print, since only the print knows the size: a
 refusal for a printer is decided once WeasyPrint is done, before the PDF is
 moved in place.
 
+## A photo finer than it needs
+
+A phone's photo holds several times the pixels its size on a page asks, and a
+few of them make a PDF too heavy to send. Past what the PDF's reader can show,
+a photo is resampled as the PDF is made; the client's file is never touched.
+
+- For the screen: above 150 dpi, to 150. Whoever needs more needs another file
+  than a PDF.
+- For a printer: above 1.5 times 300 dpi, to 300. The 1.5 is the threshold of
+  Acrobat's presets: a photo little finer than asked is not encoded again for
+  little. A printer gives its own: `/ColorImageResolution` in a `.joboptions`
+  (unless it says `/DownsampleColorImages false`), `max-resolution: 300` in a
+  printer file. It is never brought under the least resolution the printer
+  takes.
+- The resolution is the lower of the two axes, as above, at the largest size
+  the image is drawn at. It is read as WeasyPrint draws, not from the boxes: a
+  `transform`, an `object-fit` and the scale of a drawing all count.
+- An image the resampling does not lighten goes in as it is: a screenshot, flat
+  colours and letters in a PNG, weighs more once its edges are blended, and
+  reads less well.
+- A JPEG stays a JPEG, a PNG stays without loss, a transparency is kept. A
+  picture a drawing holds is treated as a photo. The images of a template's
+  stylesheet are its designer's, left alone.
+- What is told of a photo too coarse is measured on the client's file, before.
+
 ## A photo in the printer's colours
 
 For a printer only, each raster image of the text is converted from its
 colours to the printer's CMYK profile as WeasyPrint reads it, with Pillow's
 `ImageCms` (lcms). Nothing is written to the disk: the client's file is never
 touched, and a PDF for the screen fetches the image as it is. `print_pdf.py`
-takes the profile's address and the address the text's images are fetched
-under (`--cmyk`), and fetches the profile over HTTP like everything else. Its
+takes the profile's address (`--cmyk`) and the one the text's images are fetched
+under (`--text-images`), and fetches the profile over HTTP like everything else. Its
 fetcher marks the raster images of that address, which are the text's, and
 leaves the template's (a CSS background) and the drawings alone; the patched
 image class below converts the ones it marked, since only there has WeasyPrint
@@ -82,7 +108,8 @@ turned the image as its EXIF says.
 - Relative colorimetric with black point compensation: the default of
   Adobe's prepress colour settings (Europe Prepress 3), which a printer
   expects.
-- The pixels stay the same in number, so the measure above is unchanged.
+- A photo finer than it needs is resampled first, then converted, so it is
+  encoded once.
 - Transparency is kept: a logo over a coloured box stays a logo.
 - WeasyPrint takes CMYK only as a JPEG (it reads the Adobe marker Pillow
   writes and inverts the channels back), never with an alpha, and Pillow has
@@ -100,7 +127,8 @@ turned the image as its EXIF says.
 The integration tests read it as a person would: a PDF for a printer whose
 photo has no RGB left (veraPDF's PDF/X-4 profile already refuses an RGB
 image), whose colours are close to the original once rendered, whose
-transparency is kept, and whose pixels are as many. "Close" is a tolerance:
+transparency is kept, and whose pixels are as many when it is not too fine.
+"Close" is a tolerance:
 a profile cannot print every colour of a screen (a saturated blue is the
 furthest), and the renderer draws CMYK by its own rule. The tolerance leaves
 room for that and not for a conversion lost, which is off by a whole channel:

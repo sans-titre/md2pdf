@@ -37,10 +37,18 @@ describe("parsePrinterFile", () => {
     }
   });
 
+  test("reads the resolution a finer photo is brought down to, and refuses one under the least", () => {
+    const text = "profile: FOGRA39\nbleed: 3mm\nmarks: none\nmin-resolution: 200\n";
+    expect(parsePrinterFile(`${text}max-resolution: 350\n`, "offset.txt").maxResolution).toBe(350);
+    expect(() => parsePrinterFile(`${text}max-resolution: 150\n`, "offset.txt")).toThrow(
+      "offset.txt: the max-resolution 150 is under the min-resolution 200",
+    );
+  });
+
   test("refuses a line it does not know, listing the keys it takes", () => {
     const text = "profile: FOGRA39\nbleed: 3mm\nmarks: none\npaper: coated\n";
     expect(() => parsePrinterFile(text, "offset.txt")).toThrow(
-      'offset.txt, line 4: "paper: coated" is not a line of a printer file; it takes profile, bleed, marks, min-resolution',
+      'offset.txt, line 4: "paper: coated" is not a line of a printer file; it takes profile, bleed, marks, min-resolution, max-resolution',
     );
   });
 
@@ -123,6 +131,16 @@ describe("parseJoboptions", () => {
     expect(parseJoboptions(onlyPolicy, "offset.joboptions")).not.toHaveProperty("minResolution");
     const zero = JOBOPTIONS.replace("/AddCropMarks true", "/ColorImageMinResolution 0");
     expect(parseJoboptions(zero, "offset.joboptions")).not.toHaveProperty("minResolution");
+  });
+
+  test("reads the resolution colour images are brought down to, unless the file brings none down", () => {
+    const text = JOBOPTIONS.replace(
+      "/AddCropMarks true",
+      "/AddCropMarks true\n  /DownsampleColorImages true\n  /ColorImageResolution 350",
+    );
+    expect(parseJoboptions(text, "offset.joboptions").maxResolution).toBe(350);
+    const kept = text.replace("/DownsampleColorImages true", "/DownsampleColorImages false");
+    expect(parseJoboptions(kept, "offset.joboptions")).not.toHaveProperty("maxResolution");
   });
 
   test("leaves the crop marks out when the printer does", () => {

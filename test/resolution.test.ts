@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_MIN_RESOLUTION,
   dpiOf,
+  finestFor,
   type ImageUse,
   type Measured,
   tooCoarse,
@@ -43,6 +44,23 @@ describe("dpiOf", () => {
 
   test("is nothing to worry about for a box with no size", () => {
     expect(dpiOf(image(0, [100, 100], [0, 0]))).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe("finestFor", () => {
+  const printer = { profile: "FOGRA39", bleed: "3mm", cropMarks: false };
+
+  test("is 150 dpi for the screen", () => {
+    expect(finestFor(null)).toEqual({ dpi: 150, above: 150 });
+  });
+
+  test("is 300 dpi for a printer, or its own, past one and a half times that", () => {
+    expect(finestFor(printer)).toEqual({ dpi: 300, above: 450 });
+    expect(finestFor({ ...printer, maxResolution: 400 })).toEqual({ dpi: 400, above: 600 });
+  });
+
+  test("is never under the least the printer takes", () => {
+    expect(finestFor({ ...printer, minResolution: 400 })).toEqual({ dpi: 400, above: 600 });
   });
 });
 

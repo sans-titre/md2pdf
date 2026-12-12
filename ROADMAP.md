@@ -154,17 +154,18 @@ with every pixel it has, and the PDF is too heavy to send. md2pdf measures a
 photo at its printed size to tell one too coarse; the same measure tells one
 too heavy, which is resampled as the PDF is made, the client's file untouched.
 
-1. **For the screen**: 150 dpi at most at the size the layout gives the photo;
-   whoever needs more needs another file than a PDF.
-2. **For a printer**: 300 dpi at most, or the printer's own
+1. **For the screen**, delivered: 150 dpi at most at the size the layout
+   gives the photo; whoever needs more needs another file than a PDF.
+2. **For a printer**, delivered: 300 dpi at most, or the printer's own
    (`/ColorImageResolution` in a `.joboptions`, `max-resolution: 300` in its
    file), resampled only above 1.5 times that, as Acrobat's presets do; its
    CMYK and its transparency kept.
-3. **What holds for both**: a photo used twice keeps the pixels its largest
-   size needs; a photo under the limit goes in as it is, never enlarged; the
+3. **What holds for both**, delivered: a photo used twice keeps the pixels
+   its largest size needs; a photo under the limit goes in as it is, never
+   enlarged, as does an image resampling makes heavier (a screenshot); the
    warning and the refusal of a photo too coarse still read the client's file.
-4. **Proved on a real case**: a report of phone-sized photos, its PDF weighed
-   before and after, its pages looked at, its PDF/UA and PDF/X-4 still valid.
+4. **Proved on a real case**, delivered: a report of phone-sized photos, its
+   PDF weighed before and after, its pages looked at, its PDF/UA and PDF/X-4 still valid.
 
 Shared out: the main agent alone: little code, most of it in WeasyPrint's
 internals.
@@ -191,8 +192,8 @@ internals.
 ## Next: what the booklet left
 
 - **What stays of the reading**: each engine prepares its own files, md2web
-  an image for a screen, md2pdf for paper (full resolution, enough for its
-  printed size); a video is refused. A page break, its form to choose.
+  an image for a screen, md2pdf for paper (the resolution its printed size
+  asks); a video is refused. A page break, its form to choose.
 - **A key described**: a line describing each key of a template, for the
   client's sheet, decided with md2web's.
 - **A template's other blocks**: its `bricks/` declares boxes today; the
@@ -224,6 +225,8 @@ internals.
   `/usr/share/zsh/vendor-completions/` and its bash counterpart in
   `/usr/share/bash-completion/completions/` (the options, the templates, `font
   add`), with md2web's (its ROADMAP, "Features"), in a minor release of each.
+- `--watch` tells its first PDF before it watches the folder: a save in between
+  is lost, and `make integration` fails on it now and then.
 - An image that is a symbolic link in the text's folder is followed, even
   out of it: a shared folder of images, kept, or a door to close.
 - An image's `{wide}` is told at the first line holding that text, a fence's
@@ -373,10 +376,12 @@ a refusal told over the PDF before it. A PDF for a printer is made from a file
 too, `md2pdf --printer <name>`, the printer read from its file and watched with
 the rest. A photo printed under 150 dpi (a printer's file or
 `.joboptions` gives its own) is told at its line, measured at the size the
-layout gives it: a warning for the screen, a refusal for a printer. A photo for a
+layout gives it: a warning for the screen, a refusal for a printer. One finer
+than that size asks is resampled in the PDF, to 150 dpi for the screen, 300 or
+the printer's own for a printer, unless it would weigh more. A photo for a
 printer is in its CMYK profile: each PNG or JPEG of the text is converted as
 WeasyPrint reads it (its own profile, else sRGB; relative colorimetric with
-black point compensation), its pixels and transparency kept, the client's
+black point compensation), its transparency kept, the client's
 file never touched, a PDF for the screen keeping its RGB, and an image already
 in CMYK left alone. WeasyPrint embeds CMYK only as a JPEG with no
 transparency, so `printing/print_pdf.py` patches its raster image: a PNG stays
