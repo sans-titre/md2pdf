@@ -147,6 +147,28 @@ to install it; the trials that led there stay in git.
 
 Shared out: the main agent alone, a small jump in both repositories.
 
+## Jump: a photo's weight
+
+For the client whose report holds photos from a phone: each goes into the PDF
+with every pixel it has, and the PDF is too heavy to send. md2pdf measures a
+photo at its printed size to tell one too coarse; the same measure tells one
+too heavy, which is resampled as the PDF is made, the client's file untouched.
+
+1. **For the screen**: 150 dpi at most at the size the layout gives the photo;
+   whoever needs more needs another file than a PDF.
+2. **For a printer**: 300 dpi at most, or the printer's own
+   (`/ColorImageResolution` in a `.joboptions`, `max-resolution: 300` in its
+   file), resampled only above 1.5 times that, as Acrobat's presets do; its
+   CMYK and its transparency kept.
+3. **What holds for both**: a photo used twice keeps the pixels its largest
+   size needs; a photo under the limit goes in as it is, never enlarged; the
+   warning and the refusal of a photo too coarse still read the client's file.
+4. **Proved on a real case**: a report of phone-sized photos, its PDF weighed
+   before and after, its pages looked at, its PDF/UA and PDF/X-4 still valid.
+
+Shared out: the main agent alone: little code, most of it in WeasyPrint's
+internals.
+
 ## Print, left
 
 - **Print needs, left**: a printer file and the PDF/X-4 it asks are in
@@ -202,12 +224,6 @@ Shared out: the main agent alone, a small jump in both repositories.
   `/usr/share/zsh/vendor-completions/` and its bash counterpart in
   `/usr/share/bash-completion/completions/` (the options, the templates, `font
   add`), with md2web's (its ROADMAP, "Features"), in a minor release of each.
-- **A photo's weight on the screen**: a PDF for the screen (PDF/UA) is read on
-  a display, so a photo goes in at 150 dpi at most of the size the layout
-  gives it, resampled when printing, the client's file untouched; whoever
-  needs more needs another file than a PDF. For a printer, 300 dpi at most,
-  or the printer's own (`/ColorImageResolution` in a `.joboptions`, a line in
-  its file), resampled only above 1.5 times that, as Acrobat's presets do.
 - An image that is a symbolic link in the text's folder is followed, even
   out of it: a shared folder of images, kept, or a door to close.
 - An image's `{wide}` is told at the first line holding that text, a fence's
