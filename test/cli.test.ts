@@ -331,6 +331,22 @@ describe("md2pdf --watch", () => {
     }
   });
 
+  test("a save made as soon as the first round is told is followed, not lost", async () => {
+    const file = refusedText();
+    const rounds: Outcome[] = [];
+    const stop = await watchFile(
+      { file, json: false },
+      (outcome) => {
+        if (rounds.push(outcome) === 2) writeFileSync(file, REFUSED.replace("colour", "size"));
+      },
+      20,
+    );
+    for (let tries = 0; tries < 100 && rounds.length < 3; tries++) await Bun.sleep(20);
+    stop();
+    expect(rounds).toHaveLength(3);
+    expect(rounds[2].err[0]).toContain("size");
+  });
+
   test("with --json, tells the rounds' lines of data alone", async () => {
     const rounds: Outcome[] = [];
     const job = { file: refusedText(), json: true };

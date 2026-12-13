@@ -335,7 +335,9 @@ export async function watchFile(
   const server = startServer();
   const round = async (): Promise<void> => tell(await compose(job, server.port));
   tell(watchingOutcome(job));
-  await round();
+  // Watched before the first round, so that no save is lost: one made during it
+  // waits for its end.
+  let first: Promise<void> | undefined;
   let stopWatching: () => void;
   try {
     stopWatching = onSaves(
@@ -344,13 +346,20 @@ export async function watchFile(
         { folder: TEMPLATES_DIR },
         ...(printer === undefined ? [] : [{ folder: PRINTERS_DIR }]),
       ],
-      round,
+      async () => {
+        await first;
+        await round();
+      },
       quiet,
     );
   } catch (error) {
+    // What cannot be watched is still composed once, and told.
+    await round();
     server.stop(true);
     throw error;
   }
+  first = round();
+  await first;
   return () => {
     stopWatching();
     server.stop(true);

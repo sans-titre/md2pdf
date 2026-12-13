@@ -225,8 +225,6 @@ internals.
   `/usr/share/zsh/vendor-completions/` and its bash counterpart in
   `/usr/share/bash-completion/completions/` (the options, the templates, `font
   add`), with md2web's (its ROADMAP, "Features"), in a minor release of each.
-- `--watch` tells its first PDF before it watches the folder: a save in between
-  is lost, and `make integration` fails on it now and then.
 - An image that is a symbolic link in the text's folder is followed, even
   out of it: a shared folder of images, kept, or a door to close.
 - An image's `{wide}` is told at the first line holding that text, a fence's

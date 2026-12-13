@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   printed at asks goes in at 150 dpi for the screen, at 300 for a printer (or
   the printer's own), the client's file untouched.
 
+### Fixed
+
+- `md2pdf --watch` follows a save made while, or just after, it makes its first
+  PDF, which it could miss.
+
 ## [0.5.0] - 2026-12-08
 
 md2pdf turns a plain text into a PDF ready to read or to print. The designer
