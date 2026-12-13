@@ -284,7 +284,7 @@ function documentHtml(
 <html lang="${lang}">
 <head>
   <meta charset="utf-8">
-  <title>${escapeHtml(values.title ?? "")}</title>
+  <title>${escapeHtml(typeset(values.title ?? "", lang))}</title>
   <link rel="stylesheet" href="${BASE}/templates/${name}/${name}.css">
   ${printer ? printerStyle(printer) : ""}
 </head>

@@ -498,6 +498,11 @@ describe("a document in its language", () => {
     );
   });
 
+  test("the title a PDF reader shows is set as the page's", () => {
+    const { html } = composeMemo('title: L\'été "chaud"\nlang: en\nsubtitle: Notes', "Hello.");
+    expect(html).toContain("<title>L’été “chaud”</title>");
+  });
+
   test("in English, the quotes and apostrophes typed straight are printed as English's own", () => {
     expect(bodyOf("plain", 'He said "Hello" and it\'s fine.')).toContain(
       "<p>He said “Hello” and it’s fine.</p>",
