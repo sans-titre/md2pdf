@@ -1,11 +1,8 @@
-Draft
-
 # Images on paper: their resolution and their colours
 
 How md2pdf tells a client that a photo is too coarse for the size it is
 printed at, how it lightens one finer than that size asks, and how a photo and a
 drawing reach a printer's PDF in its CMYK.
-The jump is in `ROADMAP.md` ("Now"); this says how.
 
 ## The size an image is printed at
 
@@ -45,7 +42,7 @@ way). Used twice at two sizes, each use is measured and told at its own line.
   `/ColorImageMinResolution`; in a md2pdf printer file, an optional line
   `min-resolution: 200` (a whole number, in dpi). A `.joboptions`'s policy
   (`/ColorImageMinResolutionPolicy`) is not read: for a printer, md2pdf
-  refuses, as the jump says.
+  refuses.
 - Below it, in a PDF for the screen: a warning, the PDF made. In a PDF for a
   printer: a refusal, the PDF not moved in place, so the one before stays.
 - Told at the image's line, as the image's other refusals are, with one id,

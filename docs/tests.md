@@ -1,6 +1,3 @@
-**Draft** — the rules of the jump "tests a laptop runs" (ROADMAP); once
-delivered, what stays goes to `.github/CONTRIBUTING.md`.
-
 # Tests a laptop runs
 
 The developer works on a laptop with little memory. The loop of work is one
