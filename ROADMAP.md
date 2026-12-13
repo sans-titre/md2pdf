@@ -170,6 +170,28 @@ too heavy, which is resampled as the PDF is made, the client's file untouched.
 Shared out: the main agent alone: little code, most of it in WeasyPrint's
 internals.
 
+## Jump: completion in the shell
+
+For whoever types `md2pdf` in a terminal and does not know its options, nor the
+names of their printers, by heart: Tab says what can follow, in bash and in
+zsh, as md2web's does.
+
+1. **What Tab gives**: the `.md` files, the options, the printers after
+   `--printer`, the PDFs and folders after `--output`; `font`, then `add`, its
+   own options and no other, the templates after `--template`. The printers and
+   the templates are the person's own. In zsh, a line says what each option
+   does.
+2. **Installed with the command**, by the package, in the folders both shells
+   read by themselves: nothing to set up.
+3. **Never behind the command**: one file per shell, written by hand as the
+   `man` page is; a test holds both to the options the command reads, and the
+   package's test presses Tab in a real bash and a real zsh.
+4. **The PDF's title, set as the page's**: `title: L'été` keeps its straight
+   apostrophe in the PDF's properties, which a reader shows in its window; it
+   goes through the shared reader's typography, as the page's title does.
+
+Shared out: the main agent alone, two short files and their tests.
+
 ## Print, left
 
 - **Print needs, left**: a printer file and the PDF/X-4 it asks are in
@@ -221,10 +243,6 @@ internals.
 
 ## Later
 
-- **Completion in the shell**: the package installs `_md2pdf` in
-  `/usr/share/zsh/vendor-completions/` and its bash counterpart in
-  `/usr/share/bash-completion/completions/` (the options, the templates, `font
-  add`), with md2web's (its ROADMAP, "Features"), in a minor release of each.
 - An image that is a symbolic link in the text's folder is followed, even
   out of it: a shared folder of images, kept, or a door to close.
 - An image's `{wide}` is told at the first line holding that text, a fence's
@@ -241,7 +259,6 @@ internals.
   letter's margins set it: a larger size, or the margins of NF Z 11-001.
 - A number's thousands (`1 000 €`) kept on one line, with a narrow
   non-breaking space between its groups.
-- Completion of `md2pdf`'s options and templates in the shell.
 - `make pdf V=1` passing `--verbose`, as md2web's targets do with `V=1`.
 - `overflow-x: auto` in the report and letter stylesheets (`base.css`) is a
   property WeasyPrint ignores and says so at each print, as `--verbose` shows:
