@@ -13,7 +13,7 @@ tag=${1:?usage: release-notes.sh <tag>, such as v0.5.0}
 version=${tag#v}
 repo=https://github.com/sans-titre/md2pdf
 
-# The summary: the lines after "## [0.5.0] - <date>", up to the first
+# The summary: the lines after "## [0.5.0]", up to the first
 # "### Added" (or other heading) or the next version's "## [".
 summary=$(awk -v heading="## [${version}]" '
   index($0, heading) == 1 { inside = 1; next }

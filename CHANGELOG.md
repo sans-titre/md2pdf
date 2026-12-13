@@ -31,7 +31,7 @@ bash and in zsh.
 - `md2pdf --watch` follows a save made while, or just after, it makes its first
   PDF, which it could miss.
 
-## [0.5.0] - 2026-12-08
+## [0.5.0]
 
 md2pdf turns a plain text into a PDF ready to read or to print. The designer
 makes a template, the client writes plain text, and `md2pdf text.md` gives the
@@ -120,7 +120,7 @@ a sentence the client understands.
   again, on the file as the source.
 - `make up`, `make down`, `make dev` and `make debug`.
 
-## [0.4.0] - 2026-12-01
+## [0.4.0]
 
 First release from this repository. Earlier pre-releases, up to 0.3.0-rc.1,
 were published from the previous repository with a French interface.
