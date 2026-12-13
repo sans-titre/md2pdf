@@ -255,8 +255,6 @@ Shared out: the main agent alone, two short files and their tests.
   files, or merge it.
 - `make font NAME=Inter TEMPLATE=report`, as `make pdf` runs md2pdf, for a
   developer who has Docker and no Bun.
-- A release under the name md2pdf: the latest is still Tampon's, which the
-  README's install line does not find.
 - The measure of `letter` is long (about ninety characters a line), as a
   letter's margins set it: a larger size, or the margins of NF Z 11-001.
 - A number's thousands (`1 000 €`) kept on one line, with a narrow

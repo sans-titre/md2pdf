@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0]
+
 A PDF full of photos is light enough to send, and Tab completes `md2pdf` in
 bash and in zsh.
 
