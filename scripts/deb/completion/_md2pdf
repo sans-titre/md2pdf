@@ -1,0 +1,65 @@
+#compdef md2pdf
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What Tab gives after md2pdf, in zsh: the Markdown files, the options, each
+# with a line that says what it is, the person's own printers and templates.
+# Its options are src/cli.ts's, which test/completion.test.ts holds it to.
+# bash's is beside it (md2pdf.bash).
+#
+# The package puts it in /usr/share/zsh/vendor-completions/, which Debian's zsh
+# reads.
+
+# The person's own folder, or before the first run the package's.
+_md2pdf_space() {
+  REPLY=${MD2PDF_OUTPUT_DIR:-$HOME/Documents/md2pdf}
+  [[ -d $REPLY/templates ]] || REPLY=/usr/lib/md2pdf/share
+}
+
+_md2pdf_printers() {
+  local REPLY
+  _md2pdf_space
+  local -a printers=($REPLY/printers/*.(txt|joboptions)(N:t:r))
+  _wanted printers expl 'printer' compadd -a printers
+}
+
+_md2pdf_templates() {
+  local REPLY
+  _md2pdf_space
+  local -a templates=($REPLY/templates/*/brick.json(N:h:t))
+  _wanted templates expl 'template' compadd -a templates
+}
+
+_md2pdf_texts() {
+  local -a alternatives=('files:Markdown file:_files -g "*.(#i)md(-.)"')
+  ((CURRENT == 2)) && alternatives+=('commands:command:((font\:"fetch a free font by its name, into a template"))')
+  _alternative $alternatives
+}
+
+_md2pdf() {
+  local -a everywhere=(
+    '--json[what happens told as lines of data, for an interface]'
+    '(- *)'{-h,--help}'[what the command does, and its options]'
+    '(- *)--version[the version]'
+  )
+
+  if ((CURRENT > 2)) && [[ $words[2] == font ]]; then
+    shift words
+    ((CURRENT--))
+    _arguments -S $everywhere \
+      '--template=[the template the font goes in]:template:_md2pdf_templates' \
+      '--weights=[the weights to keep, such as 300,700]:weights: ' \
+      '(--no-italic)--italic[the italic ones too]' \
+      '(--italic)--no-italic[the upright ones alone]' \
+      '1:command:((add\:"fetch a free font by its name, into a template"))' \
+      "2:name of the font:_guard '^-*' 'name of the font'"
+    return
+  fi
+
+  _arguments -S $everywhere \
+    '--watch[make the PDF again at each save]' \
+    '--verbose[what the tools print, for a developer]' \
+    '--printer=[make the PDF for this printer]:printer:_md2pdf_printers' \
+    '(-o --output)'{-o+,--output=}'[write the PDF there]:PDF:_files -g "*.(#i)pdf(-.)"' \
+    '*:Markdown file:_md2pdf_texts'
+}
+
+_md2pdf "$@"

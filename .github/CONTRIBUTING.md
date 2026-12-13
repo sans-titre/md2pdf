@@ -206,6 +206,11 @@ a PDF whose note is at the foot of its page. `make test-deb` has the compiled
 (the package's Python carries lcms) and refuse a text in English and in French,
 so the package carries the reader's catalogs and md2pdf's `messages/`.
 
+What Tab gives after `md2pdf` is written by hand, a file per shell
+(`scripts/deb/completion/`), as the `man` page is: an option added to the command
+is added there too. A unit test holds both to the options `src/cli.ts` reads and
+runs bash's; `make test-deb` presses Tab in a real zsh (`scripts/deb/tab.zsh`).
+
 ### Working on templates
 
 A template is a folder of `templates/`: its stylesheet, its fonts, a

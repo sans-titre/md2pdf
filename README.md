@@ -77,7 +77,8 @@ md2pdf hello.md
 ```
 
 md2pdf answers what the text lacks; follow it: [your first
-PDF](docs/user.md). The templates that come with it are `report`, `letter`
+PDF](docs/user.md). Tab completes the options and the names of your
+printers, in bash and in zsh. The templates that come with it are `report`, `letter`
 (for a window envelope) and `booklet` (an A5 in facing pages). A designer
 starts at [making a template](docs/designer.md).
 

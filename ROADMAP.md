@@ -176,19 +176,21 @@ For whoever types `md2pdf` in a terminal and does not know its options, nor the
 names of their printers, by heart: Tab says what can follow, in bash and in
 zsh, as md2web's does.
 
-1. **What Tab gives**: the `.md` files, the options, the printers after
-   `--printer`, the PDFs and folders after `--output`; `font`, then `add`, its
-   own options and no other, the templates after `--template`. The printers and
-   the templates are the person's own. In zsh, a line says what each option
+1. **What Tab gives**, delivered: the `.md` files, the options, the printers
+   after `--printer`, the PDFs and folders after `--output`; `font`, then `add`,
+   its own options and no other, the templates after `--template`. The printers
+   and the templates are the person's own. In zsh, a line says what each option
    does.
-2. **Installed with the command**, by the package, in the folders both shells
-   read by themselves: nothing to set up.
-3. **Never behind the command**: one file per shell, written by hand as the
-   `man` page is; a test holds both to the options the command reads, and the
-   package's test presses Tab in a real bash and a real zsh.
-4. **The PDF's title, set as the page's**: `title: L'été` keeps its straight
-   apostrophe in the PDF's properties, which a reader shows in its window; it
-   goes through the shared reader's typography, as the page's title does.
+2. **Installed with the command**, delivered: by the package, in the system's
+   folders both shells read by themselves; nothing in the person's own folder,
+   nor in their `.zshrc`.
+3. **Never behind the command**, delivered: one file per shell, written by hand
+   as the `man` page is; a test holds both to the options the command reads and
+   runs bash's, and the package's test presses Tab in a real zsh.
+4. **The PDF's title, set as the page's**, delivered: `title: L'été` kept its
+   straight apostrophe in the PDF's properties, which a reader shows in its
+   window; it goes through the shared reader's typography, as the page's title
+   does.
 
 Shared out: the main agent alone, two short files and their tests.
 

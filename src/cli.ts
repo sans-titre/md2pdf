@@ -40,7 +40,7 @@ import { onSaves, QUIET_MS } from "./watch";
 
 // md2pdf's options, read by node:util's parseArgs as every GNU command reads
 // them: -o x and -ox, --output x and --output=x, -- ending the options.
-const OPTIONS = {
+export const OPTIONS = {
   help: { type: "boolean", short: "h" },
   version: { type: "boolean" },
   json: { type: "boolean" },
@@ -370,7 +370,7 @@ export async function watchFile(
 const FONT_COMMAND = "font";
 const FONT_ACTION = "add";
 
-const FONT_OPTIONS = {
+export const FONT_OPTIONS = {
   help: { type: "boolean", short: "h" },
   version: { type: "boolean" },
   json: { type: "boolean" },

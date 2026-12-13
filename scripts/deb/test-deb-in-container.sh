@@ -23,7 +23,7 @@ ls /usr/lib/md2pdf/python/lib/python3.*/LICENSE.txt > /dev/null
 [ ! -e /usr/share/applications/md2pdf.desktop ]
 [ ! -e /usr/share/icons/hicolor/scalable/apps/md2pdf.svg ]
 # Every file installed is under md2pdf's name, but the system's own folders.
-SYSTEM_FOLDERS='/\.|/usr(/bin|/lib|/share(/doc|/man(/man1)?)?)?'
+SYSTEM_FOLDERS='/\.|/usr(/bin|/lib|/share(/doc|/man(/man1)?|/bash-completion(/completions)?|/zsh(/vendor-completions)?)?)?'
 [ -z "$(dpkg -L md2pdf | grep -v md2pdf | grep -vxE "$SYSTEM_FOLDERS")" ]
 echo "✓ Copyright and md2pdf alone, under its one name, with no desktop entry or icon"
 
@@ -58,6 +58,39 @@ echo "✓ md2pdf composes the example beside its images"
 echo "✓ Templates, examples, guide, printers and profiles seeded into ~/Documents/md2pdf"
 [ -w "$USER_SPACE/templates/report/report.css" ]
 echo "✓ Seeded files are writable"
+
+# Tab, at the prompt of each shell as the package sets it up, the word typed but
+# for its end: an option of each command, a text, the person's own printers and
+# templates.
+apt-get install -y -qq --no-install-recommends bash-completion zsh > /dev/null 2>&1
+cp "$USER_SPACE/printers/sample.txt" "$USER_SPACE/printers/offset.txt"
+cd "$WORK"
+cat > /tmp/whole <<'LINES'
+md2pdf field-notes.md
+md2pdf --printer
+md2pdf --watch
+md2pdf --verbose
+md2pdf --output
+md2pdf --json
+md2pdf field-notes.md --version
+md2pdf --printer offset
+md2pdf --printer=offset
+md2pdf font
+md2pdf font add
+md2pdf font add Inter --template
+md2pdf font add Inter --template booklet
+md2pdf font add Inter --weights
+md2pdf font add Inter --no-italic
+LINES
+sed 's/.$//' /tmp/whole | zsh -f /tmp/tab.zsh | sed 's/[ =]*$//' > /tmp/zsh.out
+diff /tmp/whole /tmp/zsh.out
+bash -c '
+source /usr/share/bash-completion/bash_completion
+if declare -F _comp_load > /dev/null; then _comp_load md2pdf; else __load_completion md2pdf; fi
+complete -p md2pdf' | grep -q _md2pdf
+cd /
+rm "$USER_SPACE/printers/offset.txt"
+echo "✓ Tab completes md2pdf in bash and in zsh"
 
 for template in report letter; do
   cp "$USER_SPACE/templates/$template/$template.md" "$WORK/"
@@ -180,6 +213,8 @@ hash -r
 [ ! -e /usr/bin/md2pdf ]
 [ ! -e /usr/lib/md2pdf ]
 [ ! -e /usr/share/doc/md2pdf ]
+[ ! -e /usr/share/bash-completion/completions/md2pdf ]
+[ ! -e /usr/share/zsh/vendor-completions/_md2pdf ]
 ! dpkg -s md2pdf > /dev/null 2>&1 || false
 echo "✓ Clean uninstall, nothing left under /usr"
 

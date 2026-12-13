@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+A PDF full of photos is light enough to send, and Tab completes `md2pdf` in
+bash and in zsh.
+
 ### Added
 
+- Tab gives the texts, the options, your printers after `--printer` and your
+  templates after `font add … --template`; in zsh, with a line on each option.
+  The package installs it, nothing to set up.
 - A printer's file takes `max-resolution`, the resolution a finer photo is
   brought down to; `/ColorImageResolution` is read in a `.joboptions`.
 
@@ -20,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The title in the PDF's properties is set in the text's language, as the page's
+  is: it kept its straight quotes and apostrophes.
 - `md2pdf --watch` follows a save made while, or just after, it makes its first
   PDF, which it could miss.
 

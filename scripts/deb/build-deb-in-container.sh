@@ -92,6 +92,10 @@ cp LICENSE THIRD-PARTY-NOTICES.md "$DEB/usr/share/doc/md2pdf/"
 mkdir -p "$DEB/usr/share/man/man1"
 gzip -9n < scripts/deb/md2pdf.1 > "$DEB/usr/share/man/man1/md2pdf.1.gz"
 
+# What Tab gives after md2pdf, where bash-completion and Debian's zsh look.
+install -D -m 644 scripts/deb/completion/md2pdf.bash "$DEB/usr/share/bash-completion/completions/md2pdf"
+install -D -m 644 scripts/deb/completion/_md2pdf "$DEB/usr/share/zsh/vendor-completions/_md2pdf"
+
 INSTALLED_SIZE_KB=$(du -sk "$DEB/usr" | cut -f1)
 cat > "$DEB/DEBIAN/control" <<CONTROL
 Package: md2pdf

@@ -69,6 +69,7 @@ The `.deb` carries everything it runs: nothing else to install.
 | Where | What | Whose |
 |---|---|---|
 | `/usr/bin/md2pdf` | A small script that starts the command with its paths. | The package's |
+| `/usr/share/bash-completion/`, `/usr/share/zsh/` | What Tab gives after `md2pdf`, a file per shell: the options, the texts, the user's printers and templates. | The package's |
 | `/usr/lib/md2pdf/bin/` | The command, compiled with `bun build --compile` into one file, and the script that runs WeasyPrint. | The package's |
 | `/usr/lib/md2pdf/python/` | A Python of its own with WeasyPrint and fontTools, as Debian's and Ubuntu's are too old for PDF/X. | The package's |
 | `/usr/lib/md2pdf/share/` | The bundled templates, examples, printers, colour profiles and messages. | The package's |

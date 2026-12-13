@@ -12,6 +12,7 @@ for IMAGE in debian:bookworm ubuntu:24.04; do
   echo "═══ $IMAGE ═══"
   docker run --rm \
     -v "$PWD/$DEB":/tmp/md2pdf.deb:ro \
+    -v "$PWD/scripts/deb/tab.zsh":/tmp/tab.zsh:ro \
     -v "$PWD/scripts/deb/test-deb-in-container.sh":/tmp/test.sh:ro \
     "$IMAGE" \
     bash /tmp/test.sh
